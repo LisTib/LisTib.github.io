@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Függvénygyakorló – másodfokú függvények</title>
+<title>Függvénygyakorló – másodfokú és abszolútérték-függvények</title>
 <style>
 :root{
   --main:#be185d; --main-d:#9d174d; --main-l:#fce7f3;
@@ -23,6 +23,9 @@ main{max-width:880px;margin:-16px auto 40px;padding:0 14px}
 .tab{border:2px solid var(--main);background:#fff;color:var(--main);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.95rem;font-family:inherit}
 .tab.on{background:var(--main);color:#fff}
 .tab:hover:not(.on){background:var(--main-l)}
+.fn .tab{border-color:#0f766e;color:#0f766e}
+.fn .tab.on{background:#0f766e;color:#fff}
+.fn .tab:hover:not(.on){background:#e6f4f2}
 .dir .tab{border-color:#475569;color:#334155}
 .dir .tab.on{background:#475569;color:#fff}
 .dir .tab:hover:not(.on){background:#eef2f7}
@@ -95,11 +98,13 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 14px 30px
 <body>
 <header>
   <h1>Függvénygyakorló</h1>
-  <p>Másodfokú függvények: hozzárendelési szabály a parabolából – és parabola a szabályból</p>
+  <p>Másodfokú és abszolútérték-függvények: hozzárendelési szabály a grafikonról – és grafikon a szabályból</p>
 </header>
 <main>
   <section class="card">
-    <p class="label">Feladat iránya</p>
+    <p class="label">Függvény</p>
+    <div class="tabs fn" id="fns"></div>
+    <p class="label" style="margin-top:14px">Feladat iránya</p>
     <div class="tabs dir" id="dirs"></div>
     <div class="row">
       <div>
@@ -121,7 +126,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 14px 30px
     <div class="expr m" id="tExpr"></div>
     <div class="graph" id="graph" tabindex="0" aria-label="Koordináta-rendszer"></div>
     <div class="legend" id="legend"></div>
-    <div class="refbox"><label><input type="checkbox" id="refChk" checked> Az alapfüggvény (x²) mutatása szaggatott vonallal</label></div>
+    <div class="refbox"><label><input type="checkbox" id="refChk" checked> Az alapfüggvény (<span id="refName">x²</span>) mutatása szaggatott vonallal</label></div>
     <div class="ctrl" id="ctrl"></div>
     <div class="answer m" id="tAns"></div>
     <div class="note" id="tNote"></div>
@@ -142,7 +147,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 14px 30px
     </details>
   </section>
 </main>
-<footer>A parabolák f(x) = a(x − u)² + v alakúak, ahol a, u, v egész számok. A csúcspont: C(u; v).</footer>
+<footer>A függvények f(x) = a(x − u)² + v, illetve f(x) = a|x − u| + v alakúak, ahol a, u, v egész számok. A csúcspont: C(u; v).</footer>
 
 <script>
 /* ===================== Alapok ===================== */
@@ -157,13 +162,29 @@ const pt = (x, y) => `(${num(x)}; ${num(y)})`;
 const COL = { user: '#be185d', ok: '#2e8b57', ref: '#9aa3b2', task: '#be185d', xs: '#d97706', ys: '#2563eb', st: '#7c3aed' };
 
 /* hozzárendelési szabály szövege: a(x − u)² + v */
-function rule(a, u, v) {
-  const inner = u === 0 ? 'x' : `(x ${u > 0 ? MN : '+'} ${Math.abs(u)})`;
-  let s = a === 1 ? inner + '²' : a === -1 ? MN + inner + '²' : num(a) + inner + '²';
+function innerTxt(u, t) {
+  if (t === 'abs') return u === 0 ? '|x|' : `|x ${u > 0 ? MN : '+'} ${Math.abs(u)}|`;
+  return u === 0 ? 'x²' : `(x ${u > 0 ? MN : '+'} ${Math.abs(u)})²`;
+}
+function rule(a, u, v, t) {
+  const inner = innerTxt(u, t);
+  let s = a === 1 ? inner : a === -1 ? MN + inner : num(a) + inner;
   if (v !== 0) s += ` ${v > 0 ? '+' : MN} ${Math.abs(v)}`;
   return s;
 }
-const f = t => 'f(x) = ' + rule(t.a, t.u, t.v);
+const f = t => 'f(x) = ' + rule(t.a, t.u, t.v, t.t);
+const base = t => t === 'abs' ? '|x|' : 'x²';
+const shape = (t, d) => t === 'abs' ? Math.abs(d) : d * d;
+/* „parabola” vagy „grafikon” a megfelelő raggal */
+const GW = {
+  sq:  { n: 'parabola', acc: 'parabolát', ig: 'paraboláig', d: 'parabolád', nal: 'parabolánál' },
+  abs: { n: 'grafikon', acc: 'grafikont', ig: 'grafikonig', d: 'grafikonod', nal: 'grafikonnál' }
+};
+const W = () => GW[S.task && S.task.t === 'abs' ? 'abs' : 'sq'];
+/* zárójel vagy abszolútérték-jel */
+const BR = () => S.task && S.task.t === 'abs'
+  ? { in: 'az abszolútérték-jelen belül', into: 'Az abszolútérték-jelen belülre', none: 'Az abszolútérték-jelen belül csak x marad' }
+  : { in: 'a zárójelben', into: 'A zárójelbe', none: 'A zárójel elhagyható' };
 
 /* ===================== Rajzolás ===================== */
 let uid = 0;
@@ -197,8 +218,11 @@ function graphSVG(o) {
   g += `<g clip-path="url(#${cp})">`;
   for (const c of (o.curves || [])) {
     let d = '';
-    for (let x = -R - 0.5; x <= R + 0.5001; x += 0.05) {
-      let y = c.a * (x - c.u) ** 2 + c.v;
+    const xs = [];
+    for (let x = -R - 0.5; x <= R + 0.5001; x += 0.05) xs.push(x);
+    xs.push(c.u); xs.sort((p, q) => p - q);
+    for (const x of xs) {
+      let y = c.a * shape(c.t, x - c.u) + c.v;
       y = Math.max(-R - 3, Math.min(R + 3, y));
       d += (d ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(y).toFixed(1);
     }
@@ -232,7 +256,12 @@ const MODES = [
   { id: 'neg', t: 'Szorzás (−1)-gyel' },
   { id: 'mix', t: 'Vegyes' }
 ];
-const S = { dir: 'read', mode: 'x', task: null, kind: 'read', user: null, counted: false, done: false, hint: false, shown: false, good: 0, tot: 0, streak: 0 };
+const FNS = [
+  { id: 'sq', t: 'Másodfokú: x²' },
+  { id: 'abs', t: 'Abszolútérték: |x|' },
+  { id: 'rand', t: 'Vegyesen' }
+];
+const S = { fn: 'sq', dir: 'read', mode: 'x', task: null, kind: 'read', user: null, counted: false, done: false, hint: false, shown: false, good: 0, tot: 0, streak: 0 };
 
 /* a csúcs y-koordinátájának tartománya úgy, hogy a csúcs melletti rácspontok is látsszanak */
 const vRange = a => a > 0 ? [-6, 7 - a] : [-7 + Math.abs(a), 6];
@@ -251,7 +280,8 @@ function gen(mode) {
       if (u === 0 && v === 0) u = nz(-5, 5);
     }
   }
-  return { a, u, v };
+  const t = S.fn === 'rand' ? pick(['sq', 'abs']) : S.fn;
+  return { a, u, v, t };
 }
 
 /* ===================== Felület ===================== */
@@ -283,23 +313,25 @@ function fields() {
 }
 
 function newTask() {
+  $('rules').innerHTML = rulesHTML();
   let t;
-  do t = gen(S.mode); while (S.task && t.a === S.task.a && t.u === S.task.u && t.v === S.task.v);
+  do t = gen(S.mode); while (S.task && t.a === S.task.a && t.u === S.task.u && t.v === S.task.v && t.t === S.task.t);
   S.task = t;
   S.kind = S.dir === 'rand' ? pick(['read', 'place']) : S.dir;
-  S.user = { a: 1, u: 0, v: 0 };
+  S.user = { a: 1, u: 0, v: 0, t: t.t };
   S.counted = false; S.done = false; S.hint = false; S.shown = false;
   clearFb();
   $('steps').style.display = 'none'; $('steps').innerHTML = '';
-  $('tMode').textContent = MODES.find(m => m.id === S.mode).t;
+  $('tMode').textContent = (t.t === 'abs' ? 'Abszolútérték' : 'Másodfokú') + ' · ' + MODES.find(m => m.id === S.mode).t;
+  $('refName').textContent = base(t.t);
   if (S.kind === 'read') {
-    $('tTitle').textContent = 'Add meg a parabola hozzárendelési szabályát!';
+    $('tTitle').textContent = `Add meg a ${W().n} hozzárendelési szabályát!`;
     $('tExpr').textContent = '';
     $('ctrl').innerHTML = '';
     buildAnswer();
     $('graph').classList.remove('edit');
   } else {
-    $('tTitle').textContent = 'Helyezd el a parabolát a koordináta-rendszerben!';
+    $('tTitle').textContent = `Helyezd el a ${W().acc} a koordináta-rendszerben!`;
     $('tExpr').textContent = f(S.task);
     $('tAns').innerHTML = '';
     $('tNote').textContent = 'Kattints a rácsra (vagy húzd a pontot) a csúcspont helyére, majd válaszd ki a szorzót. A nyilakkal is mozgathatod.';
@@ -314,8 +346,9 @@ function buildAnswer() {
   const F = fields();
   let h = '<span>f(x) =</span>';
   if (F.a) h += '<input id="iA" inputmode="text" autocomplete="off" aria-label="szorzó">';
-  if (F.u) h += '<span>(x</span><button class="sgn" id="sIn" type="button">' + MN + '</button><input id="iP" inputmode="numeric" autocomplete="off" aria-label="x irányú eltolás"><span>)²</span>';
-  else h += '<span>x²</span>';
+  const ab = S.task.t === 'abs';
+  if (F.u) h += `<span>${ab ? '|x' : '(x'}</span><button class="sgn" id="sIn" type="button">${MN}</button><input id="iP" inputmode="numeric" autocomplete="off" aria-label="x irányú eltolás"><span>${ab ? '|' : ')²'}</span>`;
+  else h += `<span>${base(S.task.t)}</span>`;
   if (F.v) h += '<button class="sgn" id="sOut" type="button">+</button><input id="iQ" inputmode="numeric" autocomplete="off" aria-label="y irányú eltolás">';
   $('tAns').innerHTML = h;
   $('tNote').textContent = F.a
@@ -377,15 +410,15 @@ function updCtrl() {
 function nearPts(t, color) {
   const d = [];
   for (const k of [-2, -1, 1, 2]) {
-    const x = t.u + k, y = t.v + t.a * k * k;
+    const x = t.u + k, y = t.v + t.a * shape(t.t, k);
     if (Math.abs(x) <= 7 && Math.abs(y) <= 7) d.push({ x, y, color, fill: color, r: 3.6, sw: 1 });
   }
   return d;
 }
 function draw() {
   const t = S.task, o = { curves: [], dots: [], arrows: [] };
-  if ($('refChk').checked) o.curves.push({ a: 1, u: 0, v: 0, color: COL.ref, dash: '7 6', w: 2 });
-  let leg = $('refChk').checked ? `<span><i style="border-color:${COL.ref};border-top-style:dashed"></i>alapfüggvény: x²</span>` : '';
+  if ($('refChk').checked) o.curves.push({ a: 1, u: 0, v: 0, t: t.t, color: COL.ref, dash: '7 6', w: 2 });
+  let leg = $('refChk').checked ? `<span><i style="border-color:${COL.ref};border-top-style:dashed"></i>alapfüggvény: ${base(t.t)}</span>` : '';
   if (S.kind === 'read') {
     o.curves.push({ ...t, color: COL.task, w: 3.2 });
     o.dots.push(...nearPts(t, COL.task));
@@ -407,8 +440,8 @@ function draw() {
     o.curves.push({ ...u, color: S.done ? COL.ok : COL.user, w: 3.2 });
     o.dots.push(...nearPts(u, S.done ? COL.ok : COL.user));
     o.dots.push({ x: u.u, y: u.v, color: S.done ? COL.ok : COL.user, fill: '#fff', r: 8, sw: 3.5, label: 'C' });
-    leg += `<span><i style="border-color:${COL.user}"></i>a te parabolád</span>`;
-    if (S.shown && !S.done) leg += `<span><i style="border-color:${COL.ok};border-top-style:dashed"></i>a helyes parabola</span>` + stepLegend(t);
+    leg += `<span><i style="border-color:${COL.user}"></i>a te ${W().d}</span>`;
+    if (S.shown && !S.done) leg += `<span><i style="border-color:${COL.ok};border-top-style:dashed"></i>a helyes ${W().n}</span>` + stepLegend(t);
     updCtrl();
   }
   $('graph').innerHTML = graphSVG(o);
@@ -432,26 +465,26 @@ function stepLegend(t) {
 const xShiftTxt = u => u === 0 ? 'nincs eltolás az x-tengely mentén' : `${Math.abs(u)} egységgel ${u > 0 ? 'jobbra' : 'balra'}`;
 const yShiftTxt = v => v === 0 ? 'nincs eltolás az y-tengely mentén' : `${Math.abs(v)} egységgel ${v > 0 ? 'felfelé' : 'lefelé'}`;
 function mulTxt(a) {
-  if (a === 1) return 'a = 1: ugyanolyan alakú, mint az x², és felfelé nyílik.';
-  if (a === -1) return 'a = −1: az x² tükörképe az x-tengelyre, ezért lefelé nyílik.';
-  return `a = ${num(a)}: ${a < 0 ? 'negatív, ezért lefelé nyílik' : 'pozitív, ezért felfelé nyílik'}, és ${Math.abs(a)}-szor „meredekebb”, mint az x²: a csúcsból 1-et oldalra lépve ${Math.abs(a)}-t kell ${a < 0 ? 'lefelé' : 'felfelé'} lépni.`;
+  const b = base(S.task.t);
+  if (a === 1) return `a = 1: ugyanolyan alakú, mint az ${b}, és felfelé nyílik.`;
+  if (a === -1) return `a = −1: az ${b} tükörképe az x-tengelyre, ezért lefelé nyílik.`;
+  return `a = ${num(a)}: ${a < 0 ? 'negatív, ezért lefelé nyílik' : 'pozitív, ezért felfelé nyílik'}, és ${Math.abs(a)}-szor „meredekebb”, mint az ${b}: a csúcsból 1-et oldalra lépve ${Math.abs(a)}-t kell ${a < 0 ? 'lefelé' : 'felfelé'} lépni.`;
 }
-function innerTxt(u) { return u === 0 ? 'x²' : `(x ${u > 0 ? MN : '+'} ${Math.abs(u)})²`; }
 
 function stepsHTML() {
   const t = S.task; let h = '<h3>A megoldás lépései</h3>'; let n = 1;
   if (S.kind === 'read') {
-    h += `<div class="step">${n++}. Keresd meg a parabola csúcspontját (a legalsó vagy legfelső pontját): <b class="mm m">C${pt(t.u, t.v)}</b>.</div>`;
-    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${xShiftTxt(t.u)}. ${t.u === 0 ? 'A zárójel elhagyható: <span class="mm m">x²</span>.' : `A zárójelbe az <b>ellenkező</b> előjel kerül: <span class="mm m">${innerTxt(t.u)}</span>.`}</div>`;
-    if (fields().a) h += `<div class="step">${n++}. A szorzó: lépj a csúcsból 1 egységet oldalra, és nézd meg, mennyit kell fel- vagy lefelé lépni a paraboláig (lila nyilak). ${mulTxt(t.a)}</div>`;
+    h += `<div class="step">${n++}. Keresd meg a ${W().n} csúcspontját (a legalsó vagy legfelső pontját): <b class="mm m">C${pt(t.u, t.v)}</b>.</div>`;
+    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${xShiftTxt(t.u)}. ${t.u === 0 ? `${BR().none}: <span class="mm m">${base(t.t)}</span>.` : `${BR().into} az <b>ellenkező</b> előjel kerül: <span class="mm m">${innerTxt(t.u, t.t)}</span>.`}</div>`;
+    if (fields().a) h += `<div class="step">${n++}. A szorzó: lépj a csúcsból 1 egységet oldalra, és nézd meg, mennyit kell fel- vagy lefelé lépni a ${W().ig} (lila nyilak). ${mulTxt(t.a)}</div>`;
     h += `<div class="step">${n++}. Eltolás az y-tengely mentén: ${yShiftTxt(t.v)}. ${t.v === 0 ? 'A végére nem írunk semmit.' : `A végére <span class="mm m">${t.v > 0 ? '+' : MN} ${Math.abs(t.v)}</span> kerül (ugyanaz az előjel).`}</div>`;
     h += `<div class="final m">${f(t)}</div>`;
   } else {
-    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${t.u === 0 ? 'nincs zárójel, nincs eltolás.' : `a zárójelben <span class="mm m">${innerTxt(t.u).replace('²', '')}</span> áll → az <b>ellenkező</b> előjel miatt ${xShiftTxt(t.u)} kell tolni.`}</div>`;
+    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${t.u === 0 ? (t.t === 'abs' ? 'az abszolútérték-jelen belül csak x áll, nincs eltolás.' : 'nincs zárójel, nincs eltolás.') : `${BR().in} <span class="mm m">${innerTxt(t.u, t.t).replace('²', '').replace(/^\(|\)$/g, '')}</span> áll → az <b>ellenkező</b> előjel miatt ${xShiftTxt(t.u)} kell tolni.`}</div>`;
     h += `<div class="step">${n++}. Eltolás az y-tengely mentén: ${t.v === 0 ? 'a végén nincs szám, nincs eltolás.' : `a végén <span class="mm m">${t.v > 0 ? '+' : MN} ${Math.abs(t.v)}</span> áll → ${yShiftTxt(t.v)} kell tolni.`}</div>`;
     h += `<div class="step">${n++}. A csúcspont tehát: <b class="mm m">C${pt(t.u, t.v)}</b>.</div>`;
-    h += `<div class="step">${n++}. A parabola alakja: ${mulTxt(t.a)}</div>`;
-    h += `<div class="final">A helyes parabolát zöld szaggatott vonal mutatja a rajzon.</div>`;
+    h += `<div class="step">${n++}. A ${W().n} alakja: ${mulTxt(t.a)}</div>`;
+    h += `<div class="final">A helyes ${W().acc} zöld szaggatott vonal mutatja a rajzon.</div>`;
   }
   return h;
 }
@@ -460,16 +493,16 @@ function stepsHTML() {
 function errors(us) {
   const t = S.task, e = [];
   if (us.u !== t.u) {
-    if (us.u === -t.u) e.push(`Az x-tengely menti eltolásnál figyelj az előjelre! ${S.kind === 'read' ? `Ha a parabola ${t.u > 0 ? 'jobbra' : 'balra'} tolódik, a zárójelben ${t.u > 0 ? 'kivonás (−)' : 'összeadás (+)'} áll.` : `A zárójelben lévő szám ellenkezőjével kell tolni: ${innerTxt(t.u)} → ${t.u > 0 ? 'jobbra' : 'balra'}.`}`);
-    else e.push(S.kind === 'read' ? 'Az x-tengely menti eltolás nem jó. Nézd meg a csúcspont x-koordinátáját!' : 'A csúcspont x-koordinátája nem jó. Nézd meg a zárójelben lévő számot!');
+    if (us.u === -t.u) e.push(`Az x-tengely menti eltolásnál figyelj az előjelre! ${S.kind === 'read' ? `Ha a ${W().n} ${t.u > 0 ? 'jobbra' : 'balra'} tolódik, ${BR().in} ${t.u > 0 ? 'kivonás (−)' : 'összeadás (+)'} áll.` : `${BR().in[0].toUpperCase() + BR().in.slice(1)} lévő szám ellenkezőjével kell tolni: ${innerTxt(t.u, t.t)} → ${t.u > 0 ? 'jobbra' : 'balra'}.`}`);
+    else e.push(S.kind === 'read' ? 'Az x-tengely menti eltolás nem jó. Nézd meg a csúcspont x-koordinátáját!' : 'A csúcspont x-koordinátája nem jó. Nézd meg ' + (S.task.t === 'abs' ? 'az abszolútérték-jelen belüli' : 'a zárójelben lévő') + ' számot!');
   }
   if (us.v !== t.v) {
-    if (us.v === -t.v) e.push(S.kind === 'read' ? `Az y-tengely menti eltolás előjele nem jó: ha a parabola ${t.v > 0 ? 'felfelé' : 'lefelé'} tolódik, a végén ${t.v > 0 ? '+' : MN} jel áll.` : `Az y irányú eltolás iránya nem jó: a végén ${t.v > 0 ? '+' : MN} ${Math.abs(t.v)} áll, tehát ${t.v > 0 ? 'felfelé' : 'lefelé'} kell tolni.`);
+    if (us.v === -t.v) e.push(S.kind === 'read' ? `Az y-tengely menti eltolás előjele nem jó: ha a ${W().n} ${t.v > 0 ? 'felfelé' : 'lefelé'} tolódik, a végén ${t.v > 0 ? '+' : MN} jel áll.` : `Az y irányú eltolás iránya nem jó: a végén ${t.v > 0 ? '+' : MN} ${Math.abs(t.v)} áll, tehát ${t.v > 0 ? 'felfelé' : 'lefelé'} kell tolni.`);
     else e.push(S.kind === 'read' ? 'Az y-tengely menti eltolás nem jó. Nézd meg a csúcspont y-koordinátáját!' : 'A csúcspont y-koordinátája nem jó. Nézd meg a szabály végén álló számot!');
   }
   if (us.a !== t.a) {
-    if (us.a === -t.a) e.push(`A parabola nyílása nem jó: ${t.a < 0 ? 'lefelé nyíló parabolánál negatív' : 'felfelé nyíló parabolánál pozitív'} a szorzó.`);
-    else e.push('A szorzó nem jó. Lépj a csúcsból 1 egységet oldalra: ahányat fel- vagy lefelé kell lépni a paraboláig, annyi a szorzó.');
+    if (us.a === -t.a) e.push(`A ${W().n} nyílása nem jó: ${t.a < 0 ? 'lefelé nyíló ' + W().nal + ' negatív' : 'felfelé nyíló ' + W().nal + ' pozitív'} a szorzó.`);
+    else e.push(`A szorzó nem jó. Lépj a csúcsból 1 egységet oldalra: ahányat fel- vagy lefelé kell lépni a ${W().ig}, annyi a szorzó.`);
   }
   return e;
 }
@@ -479,7 +512,7 @@ function check() {
   if (S.kind === 'read') {
     us = readUser();
     if ([us.a, us.u, us.v].some(Number.isNaN)) { fb('info', 'Csak egész számokat írj a mezőkbe!'); return; }
-    if (us.a === 0) { fb('info', 'A szorzó nem lehet 0 (akkor nem parabola lenne).'); return; }
+    if (us.a === 0) { fb('info', 'A szorzó nem lehet 0 (akkor vízszintes egyenes lenne).'); return; }
   } else us = { ...S.user };
   const e = errors(us);
   if (e.length === 0) {
@@ -495,11 +528,11 @@ function check() {
 function hint() {
   const t = S.task; S.hint = true;
   if (S.kind === 'read') {
-    fb('info', `Keresd meg a csúcspontot (C betű a rajzon)! Ennek x-koordinátája adja a zárójelben lévő eltolást (ellenkező előjellel), y-koordinátája a végén lévő számot.` +
-      (fields().a ? ' A szorzóhoz lépj a csúcsból 1-et jobbra, és számold meg, hányat kell fel- vagy lefelé lépni a paraboláig.' : ''));
+    fb('info', `Keresd meg a csúcspontot (C betű a rajzon)! Ennek x-koordinátája adja ${BR().in} lévő eltolást (ellenkező előjellel), y-koordinátája a végén lévő számot.` +
+      (fields().a ? ` A szorzóhoz lépj a csúcsból 1-et jobbra, és számold meg, hányat kell fel- vagy lefelé lépni a ${W().ig}.` : ''));
   } else {
-    fb('info', `Először a csúcspontot keresd meg: a zárójelben lévő számnak az ellenkezője az x-koordináta, a szabály végén álló szám az y-koordináta.` +
-      (S.mode !== 'x' && S.mode !== 'y' ? ' Utána a szorzó dönti el, hogy fel- vagy lefelé nyílik, és milyen meredek a parabola.' : ''));
+    fb('info', `Először a csúcspontot keresd meg: ${BR().in} lévő számnak az ellenkezője az x-koordináta, a szabály végén álló szám az y-koordináta.` +
+      (S.mode !== 'x' && S.mode !== 'y' ? ` Utána a szorzó dönti el, hogy fel- vagy lefelé nyílik, és milyen meredek a ${W().n}.` : ''));
   }
   draw();
 }
@@ -539,24 +572,38 @@ $('graph').addEventListener('keydown', e => {
 
 /* ===================== Szabályok ===================== */
 function rulesHTML() {
-  const mini = (curves, dots) => graphSVG({ R: 4, S: 18, M: 10, labels: false, curves, dots });
-  const ref = { a: 1, u: 0, v: 0, color: COL.ref, dash: '6 5', w: 2 };
-  const C = (a, u, v) => ({ a, u, v, color: COL.task, w: 3 });
-  const items = [
-    ['Alapfüggvény', 'f(x) = x²', 'Csúcspontja C(0; 0), felfelé nyílik. 1-et jobbra → 1-et fel, 2-t jobbra → 4-et fel.', [C(1, 0, 0)]],
-    ['Eltolás az x-tengely mentén', 'f(x) = (x − 2)²', 'A zárójelben lévő szám ellenkezője a lényeg: (x − 2)² → 2-vel <b>jobbra</b>, (x + 2)² → 2-vel <b>balra</b>.', [ref, C(1, 2, 0)]],
-    ['Eltolás az y-tengely mentén', 'f(x) = x² + 2', 'A végén álló szám előjele marad: + 2 → 2-vel <b>felfelé</b>, − 2 → 2-vel <b>lefelé</b>.', [ref, C(1, 0, 2)]],
-    ['Szorzás egész számmal', 'f(x) = 2x²', 'Keskenyebb, meredekebb parabola: a csúcsból 1-et oldalra lépve 2-t kell fellépni (3x²-nél 3-at).', [ref, C(2, 0, 0)]],
-    ['Szorzás (−1)-gyel', 'f(x) = −x²', 'Tükrözés az x-tengelyre: a parabola <b>lefelé</b> nyílik. Negatív szorzó → lefelé nyílik.', [ref, C(-1, 0, 0)]],
-    ['Minden együtt', 'f(x) = a(x − u)² + v', 'A csúcspont C(u; v). Például −(x − 1)² + 3 csúcsa C(1; 3), és lefelé nyílik.', [ref, C(-1, 1, 3)]]
-  ];
-  return items.map(([b, r, s, cs]) => `<div class="rule"><b>${b}</b><div class="mm m">${r}</div>${mini(cs, [])}<small>${s}</small></div>`).join('');
+  const mini = cs => graphSVG({ R: 4, S: 18, M: 10, labels: false, curves: cs, dots: [] });
+  const set = (t, items) => {
+    const ref = { a: 1, u: 0, v: 0, t, color: COL.ref, dash: '6 5', w: 2 };
+    const C = (a, u, v) => ({ a, u, v, t, color: COL.task, w: 3 });
+    return items.map(([b, r, x, cs]) => `<div class="rule"><b>${b}</b><div class="mm m">${r}</div>${mini(cs(C, ref))}<small>${x}</small></div>`).join('');
+  };
+  const sq = set('sq', [
+    ['Alapfüggvény', 'f(x) = x²', 'Csúcspontja C(0; 0), felfelé nyílik. 1-et jobbra → 1-et fel, 2-t jobbra → 4-et fel.', C => [C(1, 0, 0)]],
+    ['Eltolás az x-tengely mentén', 'f(x) = (x − 2)²', 'A zárójelben lévő szám ellenkezője a lényeg: (x − 2)² → 2-vel <b>jobbra</b>, (x + 2)² → 2-vel <b>balra</b>.', (C, r) => [r, C(1, 2, 0)]],
+    ['Eltolás az y-tengely mentén', 'f(x) = x² + 2', 'A végén álló szám előjele marad: + 2 → 2-vel <b>felfelé</b>, − 2 → 2-vel <b>lefelé</b>.', (C, r) => [r, C(1, 0, 2)]],
+    ['Szorzás egész számmal', 'f(x) = 2x²', 'Keskenyebb, meredekebb parabola: a csúcsból 1-et oldalra lépve 2-t kell fellépni (3x²-nél 3-at).', (C, r) => [r, C(2, 0, 0)]],
+    ['Szorzás (−1)-gyel', 'f(x) = −x²', 'Tükrözés az x-tengelyre: a parabola <b>lefelé</b> nyílik. Negatív szorzó → lefelé nyílik.', (C, r) => [r, C(-1, 0, 0)]],
+    ['Minden együtt', 'f(x) = a(x − u)² + v', 'A csúcspont C(u; v). Például −(x − 1)² + 3 csúcsa C(1; 3), és lefelé nyílik.', (C, r) => [r, C(-1, 1, 3)]]
+  ]);
+  const ab = set('abs', [
+    ['Alapfüggvény', 'f(x) = |x|', 'V alakú, csúcspontja C(0; 0), felfelé nyílik. 1-et jobbra → 1-et fel, 2-t jobbra → 2-t fel.', C => [C(1, 0, 0)]],
+    ['Eltolás az x-tengely mentén', 'f(x) = |x − 2|', 'Az abszolútérték-jelen belüli szám ellenkezője a lényeg: |x − 2| → 2-vel <b>jobbra</b>, |x + 2| → 2-vel <b>balra</b>.', (C, r) => [r, C(1, 2, 0)]],
+    ['Eltolás az y-tengely mentén', 'f(x) = |x| + 2', 'A végén álló szám előjele marad: + 2 → 2-vel <b>felfelé</b>, − 2 → 2-vel <b>lefelé</b>.', (C, r) => [r, C(1, 0, 2)]],
+    ['Szorzás egész számmal', 'f(x) = 2|x|', 'Meredekebb V: a csúcsból 1-et oldalra lépve 2-t kell fellépni (3|x|-nél 3-at).', (C, r) => [r, C(2, 0, 0)]],
+    ['Szorzás (−1)-gyel', 'f(x) = −|x|', 'Tükrözés az x-tengelyre: a V „fejjel lefelé” áll, <b>lefelé</b> nyílik.', (C, r) => [r, C(-1, 0, 0)]],
+    ['Minden együtt', 'f(x) = a|x − u| + v', 'A csúcspont C(u; v). Például −|x − 1| + 3 csúcsa C(1; 3), és lefelé nyílik.', (C, r) => [r, C(-1, 1, 3)]]
+  ]);
+  const head = t => `<p class="label" style="grid-column:1/-1;margin:6px 0 0">${t}</p>`;
+  if (S.fn === 'sq') return sq;
+  if (S.fn === 'abs') return ab;
+  return head('Másodfokú függvény') + sq + head('Abszolútérték-függvény') + ab;
 }
 
 /* ===================== Indítás ===================== */
+tabs($('fns'), FNS, 'fn');
 tabs($('dirs'), DIRS, 'dir');
 tabs($('modes'), MODES, 'mode');
-$('rules').innerHTML = rulesHTML();
 $('bCheck').onclick = check;
 $('bHint').onclick = hint;
 $('bSteps').onclick = showSteps;
