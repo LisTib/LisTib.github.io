@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Függvénygyakorló – másodfokú függvények</title>
+<style>
+:root{
+  --main:#be185d; --main-d:#9d174d; --main-l:#fce7f3;
+  --ok:#2e8b57; --ok-l:#e4f5eb; --bad:#c0392b; --bad-l:#fcebe8; --warn:#a96a10; --warn-l:#fdf3e1;
+  --info:#2f5f9e; --info-l:#e8f0fb;
+  --bg:#fbf4f7; --card:#fff; --text:#2d1f28; --muted:#7a6170; --border:#f0d3e1;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:linear-gradient(135deg,var(--main),var(--main-d));color:#fff;padding:22px 16px 30px;text-align:center}
+header h1{margin:0;font-size:1.75rem;letter-spacing:.01em}
+header p{margin:6px 0 0;opacity:.92}
+main{max-width:880px;margin:-16px auto 40px;padding:0 14px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 2px 12px rgba(120,30,70,.08);padding:18px;margin-bottom:16px;border:1px solid var(--border)}
+.label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{border:2px solid var(--main);background:#fff;color:var(--main);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.95rem;font-family:inherit}
+.tab.on{background:var(--main);color:#fff}
+.tab:hover:not(.on){background:var(--main-l)}
+.dir .tab{border-color:#475569;color:#334155}
+.dir .tab.on{background:#475569;color:#fff}
+.dir .tab:hover:not(.on){background:#eef2f7}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin-top:14px}
+.score{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.pill{background:var(--main-l);color:var(--main-d);padding:6px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
+.task-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.task-title{font-weight:700;color:var(--main-d);margin:0;font-size:1.08rem}
+.task-mode{font-size:.85rem;color:var(--muted);background:var(--main-l);padding:2px 10px;border-radius:999px}
+.m{font-family:"Cambria Math","STIX Two Math","Times New Roman",Georgia,serif}
+.expr{font-size:2rem;padding:10px 6px 4px;text-align:center;overflow-x:auto;white-space:nowrap}
+.expr:empty{display:none}
+.graph{max-width:520px;margin:8px auto 0;border-radius:12px;outline:none}
+.graph svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:12px}
+.graph.edit svg{cursor:crosshair;touch-action:none}
+.graph:focus-visible svg{box-shadow:0 0 0 3px var(--main-l);border-color:var(--main)}
+.refbox{display:flex;justify-content:center;margin-top:8px;color:var(--muted);font-size:.92rem}
+.refbox label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.answer{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:1.8rem;padding:10px 0 2px}
+.answer input{width:2.6em;font-size:1.2rem;padding:6px 4px;border:2px solid var(--border);border-radius:8px;text-align:center;font-family:system-ui,Arial,sans-serif;background:#fffafc;color:var(--text)}
+.answer input:focus{outline:none;border-color:var(--main);background:#fff}
+.answer input:disabled{background:#f6f6f6}
+.sgn{font-size:1.5rem;width:1.6em;height:1.6em;border-radius:9px;border:2px solid var(--main);background:#fff;color:var(--main);cursor:pointer;font-weight:700;line-height:1;font-family:inherit;padding:0}
+.sgn:hover:not(:disabled){background:var(--main-l)}
+.note{text-align:center;color:var(--muted);font-size:.88rem;margin-top:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:16px 26px;justify-content:center;margin-top:12px}
+.ctrl .grp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctrl .bs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.cb{min-width:2.6em;height:2.4em;border-radius:9px;border:2px solid var(--main);background:#fff;color:var(--main);cursor:pointer;font-weight:700;font-size:1.05rem;font-family:inherit}
+.cb:hover:not(:disabled){background:var(--main-l)}
+.cb.on{background:var(--main);color:#fff}
+.cb:disabled{opacity:.5;cursor:default}
+.vx{font-weight:700;color:var(--main-d);font-size:1.1rem;min-width:7em;text-align:center}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.btn{border:none;border-radius:10px;padding:10px 18px;font-weight:600;font-size:1rem;cursor:pointer;font-family:inherit}
+.btn.p{background:var(--main);color:#fff}
+.btn.p:hover{background:var(--main-d)}
+.btn.s{background:var(--main-l);color:var(--main-d)}
+.btn.s:hover{background:#f9d2e6}
+.btn.g{background:#fff;border:2px solid var(--border);color:var(--text)}
+.btn.g:hover{border-color:var(--main)}
+.fb{margin-top:14px;padding:10px 14px;border-radius:10px;display:none;font-weight:500}
+.fb ul{margin:6px 0 0;padding-left:20px}
+.fb.ok{display:block;background:var(--ok-l);color:var(--ok);border-left:5px solid var(--ok)}
+.fb.bad{display:block;background:var(--bad-l);color:var(--bad);border-left:5px solid var(--bad)}
+.fb.info{display:block;background:var(--info-l);color:var(--info);border-left:5px solid var(--info)}
+.steps{display:none;margin-top:16px;border-top:1px dashed var(--border);padding-top:10px}
+.steps h3{margin:4px 0 6px;font-size:1rem;color:var(--main-d)}
+.step{margin:10px 0;padding-left:12px;border-left:3px solid var(--main-l)}
+.step .mm{font-size:1.25rem}
+.final{margin-top:10px;background:var(--main-l);border-radius:10px;padding:8px 12px;font-size:1.35rem;overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:.88rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+details.rules summary{cursor:pointer;font-weight:700;color:var(--main-d);font-size:1.02rem}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}
+.rule{background:#fffafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.rule > b{color:var(--main-d);display:block;margin-bottom:4px}
+.rule small b{color:var(--main-d)}
+.rule .mm{font-size:1.2rem}
+.rule svg{display:block;width:150px;height:auto;margin:6px auto}
+.rule small{color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 14px 30px}
+@media (max-width:560px){
+  .expr{font-size:1.5rem}
+  .answer{font-size:1.4rem}
+  .answer input{width:2.3em;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Függvénygyakorló</h1>
+  <p>Másodfokú függvények: hozzárendelési szabály a parabolából – és parabola a szabályból</p>
+</header>
+<main>
+  <section class="card">
+    <p class="label">Feladat iránya</p>
+    <div class="tabs dir" id="dirs"></div>
+    <div class="row">
+      <div>
+        <p class="label">Transzformáció</p>
+        <div class="tabs" id="modes"></div>
+      </div>
+      <div class="score">
+        <span class="pill" id="sc">Helyes: 0 / 0</span>
+        <span class="pill" id="st">Sorozat: 0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="taskCard">
+    <div class="task-head">
+      <p class="task-title" id="tTitle"></p>
+      <span class="task-mode" id="tMode"></span>
+    </div>
+    <div class="expr m" id="tExpr"></div>
+    <div class="graph" id="graph" tabindex="0" aria-label="Koordináta-rendszer"></div>
+    <div class="legend" id="legend"></div>
+    <div class="refbox"><label><input type="checkbox" id="refChk" checked> Az alapfüggvény (x²) mutatása szaggatott vonallal</label></div>
+    <div class="ctrl" id="ctrl"></div>
+    <div class="answer m" id="tAns"></div>
+    <div class="note" id="tNote"></div>
+    <div class="btns">
+      <button class="btn p" id="bCheck">Ellenőrzés</button>
+      <button class="btn s" id="bHint">Segítség</button>
+      <button class="btn s" id="bSteps">Megoldás lépései</button>
+      <button class="btn g" id="bNew">Új feladat</button>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="card">
+    <details class="rules">
+      <summary>Szabályok, transzformációk (kattints a megnyitáshoz)</summary>
+      <div class="rgrid" id="rules"></div>
+    </details>
+  </section>
+</main>
+<footer>A parabolák f(x) = a(x − u)² + v alakúak, ahol a, u, v egész számok. A csúcspont: C(u; v).</footer>
+
+<script>
+/* ===================== Alapok ===================== */
+const MN = '−';
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const nz = (lo, hi) => { let x; do x = rnd(lo, hi); while (x === 0); return x; };
+const $ = id => document.getElementById(id);
+const num = n => n < 0 ? MN + Math.abs(n) : String(n);
+const pt = (x, y) => `(${num(x)}; ${num(y)})`;
+
+const COL = { user: '#be185d', ok: '#2e8b57', ref: '#9aa3b2', task: '#be185d', xs: '#d97706', ys: '#2563eb', st: '#7c3aed' };
+
+/* hozzárendelési szabály szövege: a(x − u)² + v */
+function rule(a, u, v) {
+  const inner = u === 0 ? 'x' : `(x ${u > 0 ? MN : '+'} ${Math.abs(u)})`;
+  let s = a === 1 ? inner + '²' : a === -1 ? MN + inner + '²' : num(a) + inner + '²';
+  if (v !== 0) s += ` ${v > 0 ? '+' : MN} ${Math.abs(v)}`;
+  return s;
+}
+const f = t => 'f(x) = ' + rule(t.a, t.u, t.v);
+
+/* ===================== Rajzolás ===================== */
+let uid = 0;
+function graphSVG(o) {
+  const R = o.R || 8, S = o.S || 30, M = o.M || 16, W = 2 * R * S + 2 * M;
+  const X = x => M + (x + R) * S, Y = y => M + (R - y) * S;
+  const cp = 'cp' + (++uid);
+  let g = `<svg viewBox="0 0 ${W} ${W}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Arial,sans-serif">`;
+  g += `<defs><clipPath id="${cp}"><rect x="${M}" y="${M}" width="${2 * R * S}" height="${2 * R * S}"/></clipPath></defs>`;
+  for (let i = -R; i <= R; i++) {
+    g += `<line x1="${X(i)}" y1="${Y(-R)}" x2="${X(i)}" y2="${Y(R)}" stroke="#eee3e9" stroke-width="1"/>`;
+    g += `<line x1="${X(-R)}" y1="${Y(i)}" x2="${X(R)}" y2="${Y(i)}" stroke="#eee3e9" stroke-width="1"/>`;
+  }
+  // tengelyek
+  const ax = '#334155';
+  g += `<line x1="${X(-R)}" y1="${Y(0)}" x2="${X(R) + M - 4}" y2="${Y(0)}" stroke="${ax}" stroke-width="1.6"/>`;
+  g += `<line x1="${X(0)}" y1="${Y(-R)}" x2="${X(0)}" y2="${Y(R) - M + 4}" stroke="${ax}" stroke-width="1.6"/>`;
+  g += `<polygon points="${X(R) + M - 2},${Y(0)} ${X(R) + M - 10},${Y(0) - 4} ${X(R) + M - 10},${Y(0) + 4}" fill="${ax}"/>`;
+  g += `<polygon points="${X(0)},${Y(R) - M + 2} ${X(0) - 4},${Y(R) - M + 10} ${X(0) + 4},${Y(R) - M + 10}" fill="${ax}"/>`;
+  const fs = o.fs || 11;
+  g += `<text x="${X(R) + 2}" y="${Y(0) - 6}" font-size="${fs + 2}" font-style="italic" fill="${ax}" text-anchor="end">x</text>`;
+  g += `<text x="${X(0) + 7}" y="${Y(R) + 4}" font-size="${fs + 2}" font-style="italic" fill="${ax}">y</text>`;
+  if (o.labels !== false) {
+    for (let i = -R + 1; i <= R - 1; i++) {
+      if (i === 0) continue;
+      g += `<text x="${X(i)}" y="${Y(0) + fs + 3}" font-size="${fs}" fill="#64748b" text-anchor="middle">${num(i)}</text>`;
+      g += `<text x="${X(0) - 4}" y="${Y(i) + fs / 3}" font-size="${fs}" fill="#64748b" text-anchor="end">${num(i)}</text>`;
+    }
+    g += `<text x="${X(0) - 4}" y="${Y(0) + fs + 3}" font-size="${fs}" fill="#64748b" text-anchor="end">0</text>`;
+  }
+  g += `<g clip-path="url(#${cp})">`;
+  for (const c of (o.curves || [])) {
+    let d = '';
+    for (let x = -R - 0.5; x <= R + 0.5001; x += 0.05) {
+      let y = c.a * (x - c.u) ** 2 + c.v;
+      y = Math.max(-R - 3, Math.min(R + 3, y));
+      d += (d ? 'L' : 'M') + X(x).toFixed(1) + ',' + Y(y).toFixed(1);
+    }
+    g += `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="${c.w || 3}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ''} stroke-linecap="round"/>`;
+  }
+  for (const a of (o.arrows || [])) {
+    const x1 = X(a.x1), y1 = Y(a.y1), x2 = X(a.x2), y2 = Y(a.y2);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) continue;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = 10;
+    g += `<line x1="${x1}" y1="${y1}" x2="${x2 - ux * h * .8}" y2="${y2 - uy * h * .8}" stroke="${a.color}" stroke-width="3"/>`;
+    g += `<polygon points="${x2},${y2} ${x2 - ux * h - uy * 5},${y2 - uy * h + ux * 5} ${x2 - ux * h + uy * 5},${y2 - uy * h - ux * 5}" fill="${a.color}"/>`;
+  }
+  for (const p of (o.dots || [])) {
+    g += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 4.5}" fill="${p.fill || p.color}" stroke="${p.color}" stroke-width="${p.sw || 2}"/>`;
+    if (p.label) g += `<text x="${X(p.x) + 9}" y="${Y(p.y) - 8}" font-size="15" font-weight="700" fill="${p.color}" paint-order="stroke" stroke="#fff" stroke-width="4">${p.label}</text>`;
+  }
+  g += `</g></svg>`;
+  return g;
+}
+
+/* ===================== Állapot ===================== */
+const DIRS = [
+  { id: 'read', t: 'Grafikonról → szabály' },
+  { id: 'place', t: 'Szabályról → grafikon' },
+  { id: 'rand', t: 'Véletlen irány' }
+];
+const MODES = [
+  { id: 'x', t: 'Eltolás x mentén' },
+  { id: 'y', t: 'Eltolás y mentén' },
+  { id: 'mul', t: 'Szorzás egész számmal' },
+  { id: 'neg', t: 'Szorzás (−1)-gyel' },
+  { id: 'mix', t: 'Vegyes' }
+];
+const S = { dir: 'read', mode: 'x', task: null, kind: 'read', user: null, counted: false, done: false, hint: false, shown: false, good: 0, tot: 0, streak: 0 };
+
+/* a csúcs y-koordinátájának tartománya úgy, hogy a csúcs melletti rácspontok is látsszanak */
+const vRange = a => a > 0 ? [-6, 7 - a] : [-7 + Math.abs(a), 6];
+function gen(mode) {
+  let a = 1, u = 0, v = 0;
+  const vv = a => { const [lo, hi] = vRange(a); return nz(lo, hi); };
+  const r = Math.random();
+  switch (mode) {
+    case 'x': u = nz(-5, 5); break;
+    case 'y': v = vv(1); break;
+    case 'mul': a = pick([-3, -2, 2, 3]); if (r < .3) v = vv(a); else if (r < .55) u = nz(-4, 4); break;
+    case 'neg': a = -1; if (r < .1) { } else if (r < .4) v = vv(a); else if (r < .7) u = nz(-5, 5); else { u = nz(-5, 5); v = vv(a); } break;
+    default: {
+      a = pick([1, 1, -1, -1, 2, -2, 3, -3]);
+      u = rnd(-5, 5); const [lo, hi] = vRange(a); v = rnd(lo, hi);
+      if (u === 0 && v === 0) u = nz(-5, 5);
+    }
+  }
+  return { a, u, v };
+}
+
+/* ===================== Felület ===================== */
+function tabs(el, list, key) {
+  el.innerHTML = list.map(m => `<button class="tab${S[key] === m.id ? ' on' : ''}" data-id="${m.id}">${m.t}</button>`).join('');
+  el.onclick = e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    S[key] = b.dataset.id; tabs(el, list, key); newTask();
+  };
+}
+function score() {
+  $('sc').textContent = `Helyes: ${S.good} / ${S.tot}`;
+  $('st').textContent = `Sorozat: ${S.streak}`;
+}
+function record(ok) {
+  if (S.counted) return;
+  S.counted = true; S.tot++;
+  if (ok) { S.good++; S.streak++; } else S.streak = 0;
+  score();
+}
+function fb(cls, html) { const e = $('fb'); e.className = 'fb ' + cls; e.innerHTML = html; }
+function clearFb() { $('fb').className = 'fb'; $('fb').innerHTML = ''; }
+
+/* melyik mezők kellenek a "grafikonról" feladatban */
+function fields() {
+  if (S.mode === 'x') return { a: false, u: true, v: false };
+  if (S.mode === 'y') return { a: false, u: false, v: true };
+  return { a: true, u: true, v: true };
+}
+
+function newTask() {
+  let t;
+  do t = gen(S.mode); while (S.task && t.a === S.task.a && t.u === S.task.u && t.v === S.task.v);
+  S.task = t;
+  S.kind = S.dir === 'rand' ? pick(['read', 'place']) : S.dir;
+  S.user = { a: 1, u: 0, v: 0 };
+  S.counted = false; S.done = false; S.hint = false; S.shown = false;
+  clearFb();
+  $('steps').style.display = 'none'; $('steps').innerHTML = '';
+  $('tMode').textContent = MODES.find(m => m.id === S.mode).t;
+  if (S.kind === 'read') {
+    $('tTitle').textContent = 'Add meg a parabola hozzárendelési szabályát!';
+    $('tExpr').textContent = '';
+    $('ctrl').innerHTML = '';
+    buildAnswer();
+    $('graph').classList.remove('edit');
+  } else {
+    $('tTitle').textContent = 'Helyezd el a parabolát a koordináta-rendszerben!';
+    $('tExpr').textContent = f(S.task);
+    $('tAns').innerHTML = '';
+    $('tNote').textContent = 'Kattints a rácsra (vagy húzd a pontot) a csúcspont helyére, majd válaszd ki a szorzót. A nyilakkal is mozgathatod.';
+    buildCtrl();
+    $('graph').classList.add('edit');
+  }
+  draw();
+}
+
+/* ---------- Grafikonról → szabály: beviteli mezők ---------- */
+function buildAnswer() {
+  const F = fields();
+  let h = '<span>f(x) =</span>';
+  if (F.a) h += '<input id="iA" inputmode="text" autocomplete="off" aria-label="szorzó">';
+  if (F.u) h += '<span>(x</span><button class="sgn" id="sIn" type="button">' + MN + '</button><input id="iP" inputmode="numeric" autocomplete="off" aria-label="x irányú eltolás"><span>)²</span>';
+  else h += '<span>x²</span>';
+  if (F.v) h += '<button class="sgn" id="sOut" type="button">+</button><input id="iQ" inputmode="numeric" autocomplete="off" aria-label="y irányú eltolás">';
+  $('tAns').innerHTML = h;
+  $('tNote').textContent = F.a
+    ? 'Az előjelet a gombra kattintva váltod. Az üresen hagyott szorzó 1-et, az üres eltolás 0-t jelent; a −1 szorzóhoz elég a „−” jel.'
+    : 'Az előjelet a gombra kattintva váltod.';
+  $('tAns').querySelectorAll('.sgn').forEach(b => b.onclick = () => { if (S.done) return; b.textContent = b.textContent === '+' ? MN : '+'; });
+  $('tAns').querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') check(); });
+  const first = $('tAns').querySelector('input'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
+}
+function parseInt2(s, empty) {
+  s = (s || '').trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
+  if (s === '') return empty;
+  if (s === '-') return -1;
+  if (s === '+') return 1;
+  if (!/^[+-]?\d+$/.test(s)) return NaN;
+  return parseInt(s, 10);
+}
+function readUser() {
+  const F = fields();
+  const a = F.a ? parseInt2($('iA').value, 1) : 1;
+  let u = 0, v = 0;
+  if (F.u) { const p = parseInt2($('iP').value, 0); const c = ($('sIn').textContent === '+' ? 1 : -1) * p; u = -c; }
+  if (F.v) { const q = parseInt2($('iQ').value, 0); v = ($('sOut').textContent === '+' ? 1 : -1) * q; }
+  return { a, u, v };
+}
+
+/* ---------- Szabályról → grafikon: vezérlők ---------- */
+function buildCtrl() {
+  const showMul = S.mode !== 'x' && S.mode !== 'y';
+  let h = `<div class="grp"><span class="label">Csúcspont</span><div class="bs">
+    <button class="cb" data-mv="-1,0" aria-label="balra">←</button>
+    <button class="cb" data-mv="0,1" aria-label="fel">↑</button>
+    <button class="cb" data-mv="0,-1" aria-label="le">↓</button>
+    <button class="cb" data-mv="1,0" aria-label="jobbra">→</button>
+    <span class="vx m" id="vx"></span></div></div>`;
+  if (showMul) {
+    h += `<div class="grp"><span class="label">Szorzó (a)</span><div class="bs" id="mulBs">` +
+      [-3, -2, -1, 1, 2, 3].map(k => `<button class="cb" data-a="${k}">${num(k)}</button>`).join('') + `</div></div>`;
+  }
+  $('ctrl').innerHTML = h;
+  $('ctrl').onclick = e => {
+    const b = e.target.closest('button'); if (!b || S.done) return;
+    if (b.dataset.mv) { const [dx, dy] = b.dataset.mv.split(',').map(Number); moveV(S.user.u + dx, S.user.v + dy); }
+    if (b.dataset.a) { S.user.a = +b.dataset.a; draw(); }
+  };
+}
+function moveV(u, v) {
+  S.user.u = Math.max(-7, Math.min(7, u));
+  S.user.v = Math.max(-7, Math.min(7, v));
+  draw();
+}
+function updCtrl() {
+  if ($('vx')) $('vx').textContent = 'C' + pt(S.user.u, S.user.v);
+  document.querySelectorAll('#mulBs .cb').forEach(b => { b.classList.toggle('on', +b.dataset.a === S.user.a); b.disabled = S.done; });
+  document.querySelectorAll('#ctrl [data-mv]').forEach(b => b.disabled = S.done);
+}
+
+/* rajz a feladat állapotának megfelelően */
+function nearPts(t, color) {
+  const d = [];
+  for (const k of [-2, -1, 1, 2]) {
+    const x = t.u + k, y = t.v + t.a * k * k;
+    if (Math.abs(x) <= 7 && Math.abs(y) <= 7) d.push({ x, y, color, fill: color, r: 3.6, sw: 1 });
+  }
+  return d;
+}
+function draw() {
+  const t = S.task, o = { curves: [], dots: [], arrows: [] };
+  if ($('refChk').checked) o.curves.push({ a: 1, u: 0, v: 0, color: COL.ref, dash: '7 6', w: 2 });
+  let leg = $('refChk').checked ? `<span><i style="border-color:${COL.ref};border-top-style:dashed"></i>alapfüggvény: x²</span>` : '';
+  if (S.kind === 'read') {
+    o.curves.push({ ...t, color: COL.task, w: 3.2 });
+    o.dots.push(...nearPts(t, COL.task));
+    o.dots.push({ x: t.u, y: t.v, color: COL.task, fill: '#fff', r: 5.5, sw: 3, label: S.hint || S.shown ? 'C' : '' });
+    leg += `<span><i style="border-color:${COL.task}"></i>a keresett függvény</span>`;
+    if (S.shown) {
+      if (t.u !== 0) o.arrows.push({ x1: 0, y1: 0, x2: t.u, y2: 0, color: COL.xs });
+      if (t.v !== 0) o.arrows.push({ x1: t.u, y1: 0, x2: t.u, y2: t.v, color: COL.ys });
+      stepArrows(t, o);
+      leg += stepLegend(t);
+    }
+  } else {
+    const u = S.user;
+    if (S.shown && !S.done) {
+      o.curves.push({ ...t, color: COL.ok, dash: '10 6', w: 3 });
+      o.dots.push({ x: t.u, y: t.v, color: COL.ok, fill: '#fff', r: 5, sw: 3 });
+      stepArrows(t, o);
+    }
+    o.curves.push({ ...u, color: S.done ? COL.ok : COL.user, w: 3.2 });
+    o.dots.push(...nearPts(u, S.done ? COL.ok : COL.user));
+    o.dots.push({ x: u.u, y: u.v, color: S.done ? COL.ok : COL.user, fill: '#fff', r: 8, sw: 3.5, label: 'C' });
+    leg += `<span><i style="border-color:${COL.user}"></i>a te parabolád</span>`;
+    if (S.shown && !S.done) leg += `<span><i style="border-color:${COL.ok};border-top-style:dashed"></i>a helyes parabola</span>` + stepLegend(t);
+    updCtrl();
+  }
+  $('graph').innerHTML = graphSVG(o);
+  $('legend').innerHTML = leg;
+}
+function stepArrows(t, o) {
+  const k = t.u + 1 <= 7 ? 1 : -1;
+  o.arrows.push({ x1: t.u, y1: t.v, x2: t.u + k, y2: t.v, color: COL.st });
+  o.arrows.push({ x1: t.u + k, y1: t.v, x2: t.u + k, y2: t.v + t.a, color: COL.st });
+}
+function stepLegend(t) {
+  let s = '';
+  if (S.kind === 'read') {
+    if (t.u !== 0) s += `<span><i style="border-color:${COL.xs}"></i>eltolás x mentén</span>`;
+    if (t.v !== 0) s += `<span><i style="border-color:${COL.ys}"></i>eltolás y mentén</span>`;
+  }
+  return s + `<span><i style="border-color:${COL.st}"></i>1 lépés oldalra → a lépés fel/le</span>`;
+}
+
+/* ===================== Szöveges magyarázatok ===================== */
+const xShiftTxt = u => u === 0 ? 'nincs eltolás az x-tengely mentén' : `${Math.abs(u)} egységgel ${u > 0 ? 'jobbra' : 'balra'}`;
+const yShiftTxt = v => v === 0 ? 'nincs eltolás az y-tengely mentén' : `${Math.abs(v)} egységgel ${v > 0 ? 'felfelé' : 'lefelé'}`;
+function mulTxt(a) {
+  if (a === 1) return 'a = 1: ugyanolyan alakú, mint az x², és felfelé nyílik.';
+  if (a === -1) return 'a = −1: az x² tükörképe az x-tengelyre, ezért lefelé nyílik.';
+  return `a = ${num(a)}: ${a < 0 ? 'negatív, ezért lefelé nyílik' : 'pozitív, ezért felfelé nyílik'}, és ${Math.abs(a)}-szor „meredekebb”, mint az x²: a csúcsból 1-et oldalra lépve ${Math.abs(a)}-t kell ${a < 0 ? 'lefelé' : 'felfelé'} lépni.`;
+}
+function innerTxt(u) { return u === 0 ? 'x²' : `(x ${u > 0 ? MN : '+'} ${Math.abs(u)})²`; }
+
+function stepsHTML() {
+  const t = S.task; let h = '<h3>A megoldás lépései</h3>'; let n = 1;
+  if (S.kind === 'read') {
+    h += `<div class="step">${n++}. Keresd meg a parabola csúcspontját (a legalsó vagy legfelső pontját): <b class="mm m">C${pt(t.u, t.v)}</b>.</div>`;
+    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${xShiftTxt(t.u)}. ${t.u === 0 ? 'A zárójel elhagyható: <span class="mm m">x²</span>.' : `A zárójelbe az <b>ellenkező</b> előjel kerül: <span class="mm m">${innerTxt(t.u)}</span>.`}</div>`;
+    if (fields().a) h += `<div class="step">${n++}. A szorzó: lépj a csúcsból 1 egységet oldalra, és nézd meg, mennyit kell fel- vagy lefelé lépni a paraboláig (lila nyilak). ${mulTxt(t.a)}</div>`;
+    h += `<div class="step">${n++}. Eltolás az y-tengely mentén: ${yShiftTxt(t.v)}. ${t.v === 0 ? 'A végére nem írunk semmit.' : `A végére <span class="mm m">${t.v > 0 ? '+' : MN} ${Math.abs(t.v)}</span> kerül (ugyanaz az előjel).`}</div>`;
+    h += `<div class="final m">${f(t)}</div>`;
+  } else {
+    h += `<div class="step">${n++}. Eltolás az x-tengely mentén: ${t.u === 0 ? 'nincs zárójel, nincs eltolás.' : `a zárójelben <span class="mm m">${innerTxt(t.u).replace('²', '')}</span> áll → az <b>ellenkező</b> előjel miatt ${xShiftTxt(t.u)} kell tolni.`}</div>`;
+    h += `<div class="step">${n++}. Eltolás az y-tengely mentén: ${t.v === 0 ? 'a végén nincs szám, nincs eltolás.' : `a végén <span class="mm m">${t.v > 0 ? '+' : MN} ${Math.abs(t.v)}</span> áll → ${yShiftTxt(t.v)} kell tolni.`}</div>`;
+    h += `<div class="step">${n++}. A csúcspont tehát: <b class="mm m">C${pt(t.u, t.v)}</b>.</div>`;
+    h += `<div class="step">${n++}. A parabola alakja: ${mulTxt(t.a)}</div>`;
+    h += `<div class="final">A helyes parabolát zöld szaggatott vonal mutatja a rajzon.</div>`;
+  }
+  return h;
+}
+
+/* ===================== Gombok ===================== */
+function errors(us) {
+  const t = S.task, e = [];
+  if (us.u !== t.u) {
+    if (us.u === -t.u) e.push(`Az x-tengely menti eltolásnál figyelj az előjelre! ${S.kind === 'read' ? `Ha a parabola ${t.u > 0 ? 'jobbra' : 'balra'} tolódik, a zárójelben ${t.u > 0 ? 'kivonás (−)' : 'összeadás (+)'} áll.` : `A zárójelben lévő szám ellenkezőjével kell tolni: ${innerTxt(t.u)} → ${t.u > 0 ? 'jobbra' : 'balra'}.`}`);
+    else e.push(S.kind === 'read' ? 'Az x-tengely menti eltolás nem jó. Nézd meg a csúcspont x-koordinátáját!' : 'A csúcspont x-koordinátája nem jó. Nézd meg a zárójelben lévő számot!');
+  }
+  if (us.v !== t.v) {
+    if (us.v === -t.v) e.push(S.kind === 'read' ? `Az y-tengely menti eltolás előjele nem jó: ha a parabola ${t.v > 0 ? 'felfelé' : 'lefelé'} tolódik, a végén ${t.v > 0 ? '+' : MN} jel áll.` : `Az y irányú eltolás iránya nem jó: a végén ${t.v > 0 ? '+' : MN} ${Math.abs(t.v)} áll, tehát ${t.v > 0 ? 'felfelé' : 'lefelé'} kell tolni.`);
+    else e.push(S.kind === 'read' ? 'Az y-tengely menti eltolás nem jó. Nézd meg a csúcspont y-koordinátáját!' : 'A csúcspont y-koordinátája nem jó. Nézd meg a szabály végén álló számot!');
+  }
+  if (us.a !== t.a) {
+    if (us.a === -t.a) e.push(`A parabola nyílása nem jó: ${t.a < 0 ? 'lefelé nyíló parabolánál negatív' : 'felfelé nyíló parabolánál pozitív'} a szorzó.`);
+    else e.push('A szorzó nem jó. Lépj a csúcsból 1 egységet oldalra: ahányat fel- vagy lefelé kell lépni a paraboláig, annyi a szorzó.');
+  }
+  return e;
+}
+function check() {
+  if (S.done) return;
+  let us;
+  if (S.kind === 'read') {
+    us = readUser();
+    if ([us.a, us.u, us.v].some(Number.isNaN)) { fb('info', 'Csak egész számokat írj a mezőkbe!'); return; }
+    if (us.a === 0) { fb('info', 'A szorzó nem lehet 0 (akkor nem parabola lenne).'); return; }
+  } else us = { ...S.user };
+  const e = errors(us);
+  if (e.length === 0) {
+    record(true); S.done = true;
+    fb('ok', `<b>Helyes!</b> ${f(S.task)}, a csúcspont C${pt(S.task.u, S.task.v)}. Kattints az „Új feladat” gombra!`);
+    $('tAns').querySelectorAll('input,button').forEach(x => x.disabled = true);
+    draw();
+  } else {
+    record(false);
+    fb('bad', '<b>Még nem jó.</b><ul>' + e.map(x => `<li>${x}</li>`).join('') + '</ul>');
+  }
+}
+function hint() {
+  const t = S.task; S.hint = true;
+  if (S.kind === 'read') {
+    fb('info', `Keresd meg a csúcspontot (C betű a rajzon)! Ennek x-koordinátája adja a zárójelben lévő eltolást (ellenkező előjellel), y-koordinátája a végén lévő számot.` +
+      (fields().a ? ' A szorzóhoz lépj a csúcsból 1-et jobbra, és számold meg, hányat kell fel- vagy lefelé lépni a paraboláig.' : ''));
+  } else {
+    fb('info', `Először a csúcspontot keresd meg: a zárójelben lévő számnak az ellenkezője az x-koordináta, a szabály végén álló szám az y-koordináta.` +
+      (S.mode !== 'x' && S.mode !== 'y' ? ' Utána a szorzó dönti el, hogy fel- vagy lefelé nyílik, és milyen meredek a parabola.' : ''));
+  }
+  draw();
+}
+function showSteps() {
+  if (!S.done) record(false);
+  S.shown = true;
+  $('steps').innerHTML = stepsHTML();
+  $('steps').style.display = 'block';
+  draw();
+}
+
+/* ===================== Grafikon – egér/érintés ===================== */
+let dragging = false;
+function gridPoint(e) {
+  const svg = $('graph').querySelector('svg'); const r = svg.getBoundingClientRect();
+  const R = 8, Sz = 30, M = 16, W = 2 * R * Sz + 2 * M;
+  const px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * W;
+  return { u: Math.round((px - M) / Sz - R), v: Math.round(R - (py - M) / Sz) };
+}
+$('graph').addEventListener('pointerdown', e => {
+  if (S.kind !== 'place' || S.done) return;
+  dragging = true; $('graph').setPointerCapture(e.pointerId);
+  const p = gridPoint(e); moveV(p.u, p.v);
+});
+$('graph').addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const p = gridPoint(e);
+  if (p.u !== S.user.u || p.v !== S.user.v) moveV(p.u, p.v);
+});
+['pointerup', 'pointercancel'].forEach(ev => $('graph').addEventListener(ev, () => dragging = false));
+$('graph').addEventListener('keydown', e => {
+  if (S.kind !== 'place' || S.done) return;
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (m) { e.preventDefault(); moveV(S.user.u + m[0], S.user.v + m[1]); }
+  if (e.key === 'Enter') check();
+});
+
+/* ===================== Szabályok ===================== */
+function rulesHTML() {
+  const mini = (curves, dots) => graphSVG({ R: 4, S: 18, M: 10, labels: false, curves, dots });
+  const ref = { a: 1, u: 0, v: 0, color: COL.ref, dash: '6 5', w: 2 };
+  const C = (a, u, v) => ({ a, u, v, color: COL.task, w: 3 });
+  const items = [
+    ['Alapfüggvény', 'f(x) = x²', 'Csúcspontja C(0; 0), felfelé nyílik. 1-et jobbra → 1-et fel, 2-t jobbra → 4-et fel.', [C(1, 0, 0)]],
+    ['Eltolás az x-tengely mentén', 'f(x) = (x − 2)²', 'A zárójelben lévő szám ellenkezője a lényeg: (x − 2)² → 2-vel <b>jobbra</b>, (x + 2)² → 2-vel <b>balra</b>.', [ref, C(1, 2, 0)]],
+    ['Eltolás az y-tengely mentén', 'f(x) = x² + 2', 'A végén álló szám előjele marad: + 2 → 2-vel <b>felfelé</b>, − 2 → 2-vel <b>lefelé</b>.', [ref, C(1, 0, 2)]],
+    ['Szorzás egész számmal', 'f(x) = 2x²', 'Keskenyebb, meredekebb parabola: a csúcsból 1-et oldalra lépve 2-t kell fellépni (3x²-nél 3-at).', [ref, C(2, 0, 0)]],
+    ['Szorzás (−1)-gyel', 'f(x) = −x²', 'Tükrözés az x-tengelyre: a parabola <b>lefelé</b> nyílik. Negatív szorzó → lefelé nyílik.', [ref, C(-1, 0, 0)]],
+    ['Minden együtt', 'f(x) = a(x − u)² + v', 'A csúcspont C(u; v). Például −(x − 1)² + 3 csúcsa C(1; 3), és lefelé nyílik.', [ref, C(-1, 1, 3)]]
+  ];
+  return items.map(([b, r, s, cs]) => `<div class="rule"><b>${b}</b><div class="mm m">${r}</div>${mini(cs, [])}<small>${s}</small></div>`).join('');
+}
+
+/* ===================== Indítás ===================== */
+tabs($('dirs'), DIRS, 'dir');
+tabs($('modes'), MODES, 'mode');
+$('rules').innerHTML = rulesHTML();
+$('bCheck').onclick = check;
+$('bHint').onclick = hint;
+$('bSteps').onclick = showSteps;
+$('bNew').onclick = newTask;
+$('refChk').onchange = draw;
+score();
+newTask();
+</script>
+</body>
+</html>
