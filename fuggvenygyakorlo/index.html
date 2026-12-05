@@ -113,7 +113,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 14px 30px
       </div>
       <div class="score">
         <span class="pill" id="sc">Helyes: 0 / 0</span>
-        <span class="pill" id="st">Sorozat: 0</span>
+        <span class="pill" id="st">Streak: 0</span>
       </div>
     </div>
   </section>
@@ -294,7 +294,7 @@ function tabs(el, list, key) {
 }
 function score() {
   $('sc').textContent = `Helyes: ${S.good} / ${S.tot}`;
-  $('st').textContent = `Sorozat: ${S.streak}`;
+  $('st').textContent = `Streak: ${S.streak}`;
 }
 function record(ok) {
   if (S.counted) return;
