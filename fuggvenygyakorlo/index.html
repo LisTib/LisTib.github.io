@@ -294,7 +294,7 @@ function tabs(el, list, key) {
 }
 function score() {
   $('sc').textContent = `Helyes: ${S.good} / ${S.tot}`;
-  $('st').textContent = `Streak: ${S.streak}`;
+  $('st').textContent = `Streak: ${S.streak}${S.streak >= 2 ? " 🔥" : ""}`;
 }
 function record(ok) {
   if (S.counted) return;
