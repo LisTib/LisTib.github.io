@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Törtgyakorló</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #fbf5ef; --grid: #efdccb; --sheet: #fffdfb; --ink: #3a2216; --ink-soft: #7a5a48;
+  --pen: #c2410c; --pen-soft: #fde6d6; --red: #b91c1c; --red-soft: #fbe2e2;
+  --green: #17734d; --green-soft: #dbf2e6; --line: #e2c9b6;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1f1510; --grid: #33241b; --sheet: #2a1c15; --ink: #f6e9df; --ink-soft: #c9ab97;
+    --pen: #fb9a5f; --pen-soft: #4a2b1b; --red: #ff8a8a; --red-soft: #4a2228;
+    --green: #67d8a5; --green-soft: #17403a; --line: #4d3628; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+.brand h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+.brand p { margin: 4px 0 0; color: var(--ink-soft); }
+.tally { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { background: var(--sheet); border: 1px solid var(--line); padding: 6px 12px; min-width: 104px; }
+.chip small { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.chip b { font-family: var(--f-mono); font-weight: 500; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.topics { display: grid; gap: 8px; }
+.topic {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center;
+  text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer;
+  background: var(--sheet); border: 1px solid var(--line); padding: 10px 12px;
+}
+.topic:hover { border-color: var(--pen); }
+.topic:focus-visible, .lv:focus-visible, .btn:focus-visible, .key:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+.topic[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); box-shadow: 3px 3px 0 var(--pen); }
+.topic .nm { font-weight: 600; }
+.topic .fm { grid-column: 1 / -1; font-family: var(--f-math); font-size: 1rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; line-height: 2.3; }
+.topic .sc { font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+@media (max-width: 820px) { .topics { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+
+.work { display: grid; gap: 16px; min-width: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg > span { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-right: 4px; }
+.lv { font: inherit; cursor: pointer; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); padding: 5px 14px; }
+.lv[aria-checked="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.sheet { background: var(--sheet); border: 1px solid var(--ink); box-shadow: 5px 5px 0 var(--line); padding: 22px clamp(14px, 4vw, 30px) 20px; min-width: 0; }
+.kind { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 2px; }
+.ask { margin: 0 0 6px; font-weight: 500; }
+.q { font-family: var(--f-math); font-size: clamp(1.4rem, 5.4vw, 2.2rem); line-height: 2.6; overflow-x: auto; white-space: nowrap; padding: 4px 0; }
+
+/* emeletes tört */
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 .12em; }
+.fr > .nu { padding: 0 .25em .08em; border-bottom: 2px solid currentColor; min-width: 1.2em; text-align: center; }
+.fr > .de { padding: .08em .25em 0; min-width: 1.2em; text-align: center; }
+.fr .slot { margin: 2px 0; }
+
+.scroll { overflow-x: auto; }
+.rows { display: grid; grid-template-columns: max-content max-content; column-gap: 22px; row-gap: 6px; align-items: center;
+  font-family: var(--f-math); font-size: clamp(1.15rem, 4.4vw, 1.6rem); width: max-content; line-height: 1.3; }
+.rows .eq { white-space: nowrap; padding: .25em .3em; }
+.rows .eq.cur { background: var(--pen-soft); box-shadow: inset 3px 0 0 var(--pen); }
+.rows .eq.auto, .rows .nt.auto { color: var(--ink-soft); }
+.rows .eq.fin { font-weight: 600; color: var(--green); }
+.rows .nt { white-space: nowrap; font-family: var(--f-body); font-style: italic; font-size: .8rem; color: var(--ink-soft); }
+
+.opbox { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); background: var(--paper); display: grid; gap: 10px; }
+.opbox .lbl { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.mline { font-family: var(--f-math); font-size: clamp(1.2rem, 4.6vw, 1.6rem); line-height: 1.3; white-space: nowrap; overflow-x: auto; padding: 2px 0; }
+.slot {
+  font-family: var(--f-mono); font-size: .85em; color: var(--pen); text-align: center;
+  width: 3.4em; height: 1.55em; padding: 0 .2em;
+  background: var(--sheet); border: 1px solid var(--line); border-bottom: 2px solid var(--pen); border-radius: 0;
+}
+.slot.wide { width: 4.6em; }
+.slot:focus { outline: 2px solid var(--pen); outline-offset: 1px; }
+.slot.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.slot.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+.slot.shown { background: transparent; border-color: var(--ink-soft); color: var(--ink); }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.key { font-family: var(--f-math); font-size: 1.1rem; min-width: 40px; height: 38px; padding: 0 10px; cursor: pointer; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); }
+.key:hover { border-color: var(--pen); }
+.tip { font-size: 13px; color: var(--ink-soft); margin: 0; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn { font: inherit; font-weight: 600; cursor: pointer; padding: 9px 18px; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
+.btn.primary { background: var(--pen); border-color: var(--pen); color: #fff; }
+.btn.sm { padding: 6px 12px; font-weight: 500; }
+.btn:hover { filter: brightness(1.06); }
+.fb { margin-top: 14px; min-height: 1.5em; font-weight: 600; line-height: 1.9; }
+.fb.ok { color: var(--green); }
+.fb.bad { color: var(--red); }
+.fb.info { color: var(--ink-soft); font-weight: 500; }
+.fb .m { font-family: var(--f-math); font-size: 1.15em; color: var(--pen); }
+
+.solution { margin-top: 12px; padding: 10px 14px; background: var(--paper); border: 1px dashed var(--line); }
+.solution h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
+
+.rule { background: var(--sheet); border: 1px solid var(--line); padding: 14px 18px; min-width: 0; }
+.rule h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 1.05rem; font-weight: 700; }
+.rule .big { font-family: var(--f-math); font-size: clamp(1.1rem, 4.2vw, 1.45rem); color: var(--pen); overflow-x: auto; white-space: nowrap; line-height: 1.3; padding: 4px 0; }
+.rule p { margin: 6px 0 0; color: var(--ink-soft); max-width: 66ch; }
+.rule.locked .big { filter: blur(6px); user-select: none; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: 4px; color: var(--ink-soft); font-size: 13px; }
+.linkbtn { font: inherit; background: none; border: 0; color: var(--ink-soft); text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.linkbtn.warn { color: var(--red); }
+@media (prefers-reduced-motion: no-preference) { .topic, .btn, .key { transition: border-color .12s, box-shadow .12s, filter .12s, background-color .12s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Törtgyakorló</h1>
+      <p>Törtek összeadása, kivonása, szorzása és osztása, lépésről lépésre.</p>
+    </div>
+    <div class="tally" aria-label="Összesítés">
+      <div class="chip"><small>Streak</small><b id="tStreak">0</b></div>
+      <div class="chip"><small>Hibátlan</small><b id="tTotal">0 / 0</b></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="topics" id="topics" aria-label="Feladattípusok"></nav>
+
+    <section class="work">
+      <div class="opts">
+        <div class="seg" role="radiogroup" aria-label="Nehézség" id="levels"><span>Nehézség</span></div>
+        <div class="seg" role="radiogroup" aria-label="Mód" id="modes"><span>Mód</span></div>
+      </div>
+
+      <article class="sheet" aria-labelledby="qKind">
+        <p class="kind" id="qKind"></p>
+        <p class="ask" id="qAsk"></p>
+
+        <!-- Lépésenkénti mód -->
+        <div id="step">
+          <div class="scroll"><div class="rows" id="rows"></div></div>
+          <div class="opbox" id="panel"></div>
+        </div>
+
+        <!-- Csak eredmény mód -->
+        <div id="quick" hidden>
+          <div class="q"><span id="q"></span> = <span class="fr"><span class="nu"><input class="slot wide" id="qN" type="text" inputmode="numeric" autocomplete="off" aria-label="számláló"></span><span class="de"><input class="slot wide" id="qD" type="text" inputmode="numeric" autocomplete="off" aria-label="nevező"></span></span></div>
+          <p class="tip">Az eredményt egyszerűsített alakban add meg. Ha egész szám jön ki, a nevezőhöz írj 1-et, vagy hagyd üresen.</p>
+        </div>
+
+        <div class="keys" id="helpKeys" aria-label="Jelek beírása" style="margin-top:10px">
+          <button type="button" class="key" data-k="−" title="Mínuszjel">−</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="bCheckQ" type="button" hidden>Ellenőrzés</button>
+          <button class="btn" id="bHint" type="button">Segítség</button>
+          <button class="btn" id="bReveal" type="button" hidden>Megoldás megmutatása</button>
+          <button class="btn primary" id="bNext" type="button" hidden>Következő feladat</button>
+        </div>
+        <div class="fb" id="fb" role="status" aria-live="polite"></div>
+        <div class="solution" id="sol" hidden>
+          <h3>Levezetés</h3>
+          <div class="scroll"><div class="rows" id="solRows"></div></div>
+        </div>
+      </article>
+
+      <aside class="rule" id="rule" aria-label="Szabály">
+        <h2 id="ruleTitle"></h2>
+        <div class="big" id="ruleBig"></div>
+        <p id="ruleText"></p>
+      </aside>
+
+      <div class="foot">
+        <span>A haladás ezen az eszközön, a böngészőben marad meg.</span>
+        <button class="linkbtn" id="bReset" type="button">Eredmények törlése</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ===== MOTOR: törtek, feladatgenerátorok, lépések ===== */
+// ENGINE START
+const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[r(0, a.length - 1)];
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const lcm = (a, b) => a / gcd(a, b) * b;
+
+/* Tört: { n, d }, a nevező mindig pozitív; NEM egyszerűsítjük automatikusan */
+const F = (n, d) => d < 0 ? { n: -n, d: -d } : { n, d };
+const red = f => { const g = gcd(f.n, f.d) || 1; return F(f.n / g, f.d / g); };
+const isRed = f => gcd(f.n, f.d) === 1;
+const feq = (a, b) => a.n * b.d === b.n * a.d;
+function calc(op, A, B) {
+  if (op === 'add') return F(A.n * B.d + B.n * A.d, A.d * B.d);
+  if (op === 'sub') return F(A.n * B.d - B.n * A.d, A.d * B.d);
+  if (op === 'mul') return F(A.n * B.n, A.d * B.d);
+  return F(A.n * B.d, A.d * B.n);
+}
+
+/* Megjelenítés */
+const mn = x => String(x).replace('-', '−');
+const fr = (n, d) => '<span class="fr"><span class="nu">' + n + '</span><span class="de">' + d + '</span></span>';
+/* előjeles tört; d = 1 esetén egész számként, hacsak keep nem kéri a törtalakot */
+function fh(f, keep) {
+  if (f.d === 1 && !keep) return mn(f.n);
+  return (f.n < 0 ? '−' : '') + fr(Math.abs(f.n), f.d);
+}
+const fp = (f, keep) => f.n < 0 ? '(' + fh(f, keep) + ')' : fh(f, keep);
+const OPS = { add: '+', sub: '−', mul: '·', div: ':' };
+const pairHtml = (a, b, op, keep) => fh(a, keep) + ' ' + OPS[op] + ' ' + fp(b, keep);
+function mixed(f) {                         // vegyes szám alak (csak kijelzéshez)
+  const a = Math.abs(f.n), w = Math.floor(a / f.d), m = a % f.d;
+  return (f.n < 0 ? '−' : '') + w + (m ? ' ' + fr(m, f.d) : '');
+}
+
+/* ===== Feladatgenerátorok ===== */
+function withDen(d, improper) {             // d nevezőjű, egyszerűsíthetetlen tört
+  for (let i = 0; i < 200; i++) {
+    const n = improper ? r(d + 1, 2 * d + 1) : r(1, d - 1);
+    if (n % d !== 0 && gcd(n, d) === 1) return { n, d };
+  }
+  return { n: 1, d };
+}
+const opnd = (lo, hi, improper) => withDen(r(lo, hi), improper);
+const int = k => ({ n: k, d: 1, int: true });
+const neg = f => Object.assign({}, f, { n: -f.n });
+/* nehéz szinten se legyenek túl nagy számok, és többnyire lehessen egyszerűsíteni */
+const tame = f => Math.abs(f.n) <= 120 && f.d <= 120 && (!isRed(f) || Math.random() < 0.3);
+const swap = (A, B) => Math.random() < 0.5 ? [A, B] : [B, A];
+const PAIRS2 = [[2, 4], [2, 6], [3, 6], [4, 8], [3, 9], [2, 8], [5, 10], [4, 12], [3, 12], [2, 10], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [3, 7]];
+const PAIRS3 = [[4, 6], [6, 8], [6, 9], [8, 12], [10, 15], [6, 10], [9, 12], [4, 10], [12, 18], [6, 15], [10, 12], [4, 14], [8, 10], [6, 4]];
+
+function genAdd(L, op) {
+  for (let i = 0; i < 500; i++) {
+    let A, B;
+    if (L === 1) {
+      const d = r(3, 12); A = { n: r(1, d - 1), d }; B = { n: r(1, d - 1), d };
+      if (op === 'sub' && A.n <= B.n) continue;
+    } else if (L === 2) {
+      const [p, q] = swap(...pick(PAIRS2));
+      A = withDen(p); B = withDen(q);
+      if (op === 'sub' && A.n * B.d <= B.n * A.d) [A, B] = [B, A];
+    } else if (Math.random() < 0.3) {         // egész szám és tört
+      const k = int(r(1, 4)), f = opnd(2, 9, Math.random() < 0.25);
+      if (op === 'add') [A, B] = swap(k, f);
+      else [A, B] = Math.random() < 0.75 ? [k, f] : [f, k];
+    } else {
+      const [p, q] = swap(...pick(PAIRS3));
+      A = withDen(p, Math.random() < 0.3); B = withDen(q, Math.random() < 0.2);
+      if (op === 'sub' && A.n * B.d < B.n * A.d && Math.random() < 0.5) [A, B] = [B, A];  // néha negatív eredmény
+    }
+    const v = calc(op, A, B);
+    if (v.n === 0) continue;
+    if (L < 3 && v.n < 0) continue;
+    return { kind: op, A, B };
+  }
+}
+function genMul(L) {
+  for (let i = 0; i < 500; i++) {
+    let A, B;
+    if (L === 1) { A = opnd(2, 6); B = opnd(2, 6); }
+    else if (L === 2) {
+      if (Math.random() < 0.35) {
+        const f = opnd(3, 12), k = int(r(2, 6));
+        if (gcd(k.n, f.d) === 1 && Math.random() < 0.7) continue;
+        [A, B] = swap(k, f);
+      } else {
+        A = opnd(2, 10); B = opnd(2, 10);
+        if (isRed(calc('mul', A, B)) && Math.random() < 0.7) continue;
+      }
+    } else {
+      A = opnd(2, 12, Math.random() < 0.5); B = Math.random() < 0.2 ? int(r(2, 9)) : opnd(2, 12, Math.random() < 0.4);
+      const s = Math.random();
+      if (s < 0.3) A = neg(A); else if (s < 0.5) B = neg(B); else if (s < 0.6) { A = neg(A); B = neg(B); }
+      if (!tame(calc('mul', A, B))) continue;
+    }
+    return { kind: 'mul', A, B };
+  }
+}
+function genDiv(L) {
+  for (let i = 0; i < 500; i++) {
+    let A, B;
+    if (L === 1) { A = opnd(2, 6); B = opnd(2, 6); }
+    else if (L === 2) {
+      if (Math.random() < 0.35) {
+        const f = opnd(2, 10), k = int(r(2, 6));
+        [A, B] = Math.random() < 0.5 ? [f, k] : [k, f];
+      } else { A = opnd(2, 10); B = opnd(2, 10); }
+    } else {
+      A = Math.random() < 0.15 ? int(r(2, 9)) : opnd(2, 12, Math.random() < 0.5);
+      B = opnd(2, 12, Math.random() < 0.4);
+      const s = Math.random();
+      if (s < 0.3) A = neg(A); else if (s < 0.5) B = neg(B); else if (s < 0.6) { A = neg(A); B = neg(B); }
+    }
+    if (feq(A, B)) continue;
+    if (L === 3 && !tame(calc('div', A, B))) continue;
+    return { kind: 'div', A, B };
+  }
+}
+
+const TOPICS = [
+  { id: 'add', name: 'Összeadás', kind: 'Törtek összeadása', ex: fr(1, 2) + ' + ' + fr(1, 3), gen: L => genAdd(L, 'add') },
+  { id: 'sub', name: 'Kivonás', kind: 'Törtek kivonása', ex: fr(3, 4) + ' − ' + fr(1, 6), gen: L => genAdd(L, 'sub') },
+  { id: 'mul', name: 'Szorzás', kind: 'Törtek szorzása', ex: fr(2, 3) + ' · ' + fr(9, 4), gen: genMul },
+  { id: 'div', name: 'Osztás', kind: 'Törtek osztása', ex: fr(5, 6) + ' : ' + fr(2, 3), gen: genDiv },
+  { id: 'mixed', name: 'Vegyes', kind: 'Vegyes feladat', ex: 'mind a négy művelet', gen: null }
+];
+const LEVELS = [{ id: 1, name: 'Könnyű' }, { id: 2, name: 'Közepes' }, { id: 3, name: 'Nehéz' }];
+
+const taskHtml = t => pairHtml(t.A, t.B, t.kind);
+const answer = t => red(calc(t.kind, t.A, t.B));
+function makeTask(topicId, level, prevKey) {
+  const T = TOPICS.find(x => x.id === topicId);
+  let q, g = 0;
+  do {
+    const src = T.gen ? T : pick(TOPICS.filter(x => x.gen));
+    q = src.gen(level); q.topic = src.id; q.key = taskHtml(q);
+  } while (q.key === prevKey && ++g < 30);
+  q.ans = answer(q);
+  return q;
+}
+
+/* ===== Lépések =====
+   W.stage: 'lcd' (közös nevező), 'expand' (bővítés), 'sum' (számlálók összevonása),
+            'recip' (szorzás a reciprokkal), 'prod' (szorzás), 'simp' (egyszerűsítés), 'done' */
+function start(t) {
+  const W = { t, op: t.kind, rows: [{ eq: taskHtml(t), note: '' }], stage: null,
+    A: F(t.A.n, t.A.d), B: F(t.B.n, t.B.d), K: null, X: null, cur: null };
+  if (t.A.int || t.B.int) {
+    W.rows[0].note = 'az egész számot törtként írjuk';
+    W.rows.push({ eq: pairHtml(W.A, W.B, W.op, true), note: '', auto: true });
+  }
+  if (W.op === 'add' || W.op === 'sub') {
+    if (W.A.d === W.B.d) { W.K = W.A.d; W.X = [W.A.n, W.B.n]; W.stage = 'sum'; }
+    else W.stage = 'lcd';
+  } else W.stage = W.op === 'mul' ? 'prod' : 'recip';
+  return W;
+}
+/* A jelenlegi lépés helyes eredménye */
+function expected(W) {
+  const { A, B, K } = W;
+  if (W.stage === 'lcd') return { L: lcm(A.d, B.d) };
+  if (W.stage === 'expand') return { X: [A.n * K / A.d, B.n * K / B.d], m: [K / A.d, K / B.d] };
+  if (W.stage === 'sum') return { N: W.op === 'add' ? W.X[0] + W.X[1] : W.X[0] - W.X[1] };
+  if (W.stage === 'recip') return { R: F(B.d, B.n) };
+  if (W.stage === 'prod') return { P: A.n * B.n, Q: A.d * B.d };
+  if (W.stage === 'simp') return { T: red(W.cur), g: gcd(W.cur.n, W.cur.d) };
+  return null;
+}
+function setCur(W, f) {
+  W.cur = f;
+  W.rows.push({ eq: fh(f), note: '' });
+  W.stage = isRed(f) ? 'done' : 'simp';
+  if (W.stage === 'done') finishRows(W);
+}
+function finishRows(W) {
+  const last = W.rows[W.rows.length - 1], f = W.cur;
+  last.fin = true;
+  if (f.d > 1 && Math.abs(f.n) > f.d) last.note = 'vegyes számként: ' + mixed(f);
+}
+/* A lépés végrehajtása; v: a tanuló által választott (helyes) érték, ha eltérhet az alapértelmezettől */
+function commit(W, v) {
+  const x = expected(W), last = W.rows[W.rows.length - 1];
+  if (W.stage === 'lcd') { W.K = v || x.L; W.stage = 'expand'; }
+  else if (W.stage === 'expand') {
+    W.X = x.X;
+    last.note = 'bővítés, közös nevező: ' + W.K;
+    W.rows.push({ eq: fh(F(W.X[0], W.K), true) + ' ' + OPS[W.op] + ' ' + fp(F(W.X[1], W.K), true), note: '' });
+    W.stage = 'sum';
+  } else if (W.stage === 'sum') {
+    last.note = W.op === 'add' ? 'a számlálókat összeadjuk, a nevező marad' : 'a számlálókat kivonjuk, a nevező marad';
+    if (x.N === 0) { W.cur = F(0, 1); W.rows.push({ eq: '0', note: '' }); W.stage = 'done'; finishRows(W); }
+    else setCur(W, F(x.N, W.K));
+  } else if (W.stage === 'recip') {
+    last.note = 'az osztó reciprokával szorzunk';
+    W.B = x.R; W.op = 'mul';
+    W.rows.push({ eq: pairHtml(W.A, W.B, 'mul', true), note: '' });
+    W.stage = 'prod';
+  } else if (W.stage === 'prod') {
+    const f = v || F(x.P, x.Q);
+    last.note = v && v.d !== x.Q ? 'szorzás, közben egyszerűsítve' : 'számláló · számláló, nevező · nevező';
+    setCur(W, f);
+  } else if (W.stage === 'simp') {
+    const f = v || x.T;
+    last.note = 'egyszerűsítés (osztás ' + (W.cur.d / f.d) + '-' + suffix(W.cur.d / f.d) + ')';
+    setCur(W, f);
+  }
+  return W;
+}
+/* -val/-vel rag számok után (2-vel, 3-mal, 4-gyel, 5-tel, 6-tal, 10-zel ...) */
+function suffix(k) {
+  const s = String(k), last = s[s.length - 1], two = s.slice(-2);
+  if (s.length >= 2 && last === '0') {
+    const map2 = { '10': 'zel', '20': 'szal', '30': 'cal', '40': 'nel', '50': 'nel', '60': 'nal', '70': 'nel', '80': 'nal', '90': 'nel', '00': 'zal' };
+    return map2[two] || 'zal';
+  }
+  return { 1: 'gyel', 2: 'vel', 3: 'mal', 4: 'gyel', 5: 'tel', 6: 'tal', 7: 'tel', 8: 'cal', 9: 'cel', 0: 'val' }[last];
+}
+function derive(t) {
+  const W = start(t); let g = 0;
+  while (W.stage !== 'done' && g++ < 12) commit(W);
+  return W;
+}
+// ENGINE END
+
+/* ===== Felület ===== */
+const KEY = 'tortgyakorlo.v1';
+const $ = id => document.getElementById(id);
+const MODES = [{ id: 'step', name: 'Lépésenként' }, { id: 'quick', name: 'Csak eredmény' }];
+let state = { topic: 'add', level: 1, mode: 'step', streak: 0, stats: {} };
+let cur = null, prevKey = '';
+let W = null, ui = null;
+let lastInput = null;
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && typeof s === 'object') {
+      state.topic = TOPICS.some(t => t.id === s.topic) ? s.topic : 'add';
+      state.level = [1, 2, 3].includes(s.level) ? s.level : 1;
+      state.mode = s.mode === 'quick' ? 'quick' : 'step';
+      state.streak = Number.isFinite(s.streak) ? s.streak : 0;
+      state.stats = s.stats && typeof s.stats === 'object' ? s.stats : {};
+    }
+  } catch (e) { /* nincs mentett adat */ }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* nem baj */ } }
+const stat = id => state.stats[id] || { ok: 0, done: 0 };
+
+function renderTopics() {
+  $('topics').innerHTML = TOPICS.map(t => {
+    const s = stat(t.id);
+    return '<button type="button" class="topic" data-id="' + t.id + '" aria-pressed="' + (t.id === state.topic) + '">' +
+      '<span class="nm">' + t.name + '</span><span class="sc">' + s.ok + ' / ' + s.done + '</span>' +
+      '<span class="fm">' + t.ex + '</span></button>';
+  }).join('');
+}
+function renderSeg(boxId, items, curId) {
+  const box = $(boxId);
+  box.querySelectorAll('.lv').forEach(n => n.remove());
+  items.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lv'; b.dataset.id = l.id; b.textContent = l.name;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(l.id === curId));
+    box.appendChild(b);
+  });
+}
+function renderOpts() { renderSeg('levels', LEVELS, state.level); renderSeg('modes', MODES, state.mode); }
+function renderTally() {
+  let ok = 0, done = 0;
+  Object.values(state.stats).forEach(s => { ok += s.ok; done += s.done; });
+  $('tStreak').textContent = state.streak + (state.streak >= 2 ? ' 🔥' : '');
+  $('tTotal').textContent = ok + ' / ' + done;
+}
+const I = s => '<i>' + s + '</i>';
+const RULES = {
+  add: { title: 'Összeadás', big: fr(I('a'), I('n')) + ' + ' + fr(I('b'), I('n')) + ' = ' + fr(I('a') + ' + ' + I('b'), I('n')),
+    text: 'Csak azonos nevezőjű törteket adhatunk össze. Ha a nevezők különbözők, előbb bővítéssel közös nevezőre hozzuk őket (a legjobb a legkisebb közös többszörös). Utána a számlálókat összeadjuk, a nevező marad. A nevezőket soha nem adjuk össze! Végül egyszerűsítünk.' },
+  sub: { title: 'Kivonás', big: fr(I('a'), I('n')) + ' − ' + fr(I('b'), I('n')) + ' = ' + fr(I('a') + ' − ' + I('b'), I('n')),
+    text: 'Csak azonos nevezőjű törteket vonhatunk ki egymásból. Ha a nevezők különbözők, előbb közös nevezőre hozzuk őket. Utána a számlálókat kivonjuk, a nevező marad. Végül egyszerűsítünk.' },
+  mul: { title: 'Szorzás', big: fr(I('a'), I('b')) + ' · ' + fr(I('c'), I('d')) + ' = ' + fr(I('a') + '·' + I('c'), I('b') + '·' + I('d')),
+    text: 'Számlálót a számlálóval, nevezőt a nevezővel szorzunk. Közös nevező itt nem kell! Egész számot n/1 alakban írunk. Szorzás előtt keresztben is egyszerűsíthetünk (egy számlálót és egy nevezőt ugyanazzal a számmal osztunk).' },
+  div: { title: 'Osztás', big: fr(I('a'), I('b')) + ' : ' + fr(I('c'), I('d')) + ' = ' + fr(I('a'), I('b')) + ' · ' + fr(I('d'), I('c')),
+    text: 'Törttel úgy osztunk, hogy az osztó reciprokával (a megfordított törttel) szorzunk: a második tört számlálója és nevezője helyet cserél. Az első tört változatlan marad. Utána szorzunk, és egyszerűsítünk.' }
+};
+function renderRule() {
+  const R = RULES[cur.topic];
+  const locked = state.topic === 'mixed' && !ui.hintShown && !ui.finished;
+  $('rule').classList.toggle('locked', locked);
+  $('ruleTitle').textContent = locked ? 'Milyen művelet ez?' : R.title;
+  $('ruleBig').innerHTML = R.big;
+  $('ruleText').textContent = locked ? 'Gondold végig, aztán kérj segítséget, ha elakadsz.' : R.text;
+}
+function setFb(cls, msg) { $('fb').className = 'fb ' + cls; $('fb').innerHTML = msg; }
+function record(credit) {
+  ui.finished = true;
+  const s = stat(state.topic);
+  state.stats[state.topic] = { ok: s.ok + (credit ? 1 : 0), done: s.done + 1 };
+  state.streak = credit ? state.streak + 1 : 0;
+  save(); renderTopics(); renderTally(); renderRule();
+  // pont a webfelgen.hu-n (máshol, pl. GitHub Pages-en nem csinál semmit)
+  if (window.Gamify) Gamify.report({ task: cur.topic, correct: !!credit });
+}
+const ansHtml = () => fh(cur.ans);
+
+/* ---------- Új feladat ---------- */
+function newTask() {
+  cur = makeTask(state.topic, state.level, prevKey);
+  prevKey = cur.key;
+  ui = { finished: false, hintShown: false, errors: 0, attempts: 0, ok: {} };
+  if (window.Gamify) Gamify.newTask();
+  const t = TOPICS.find(x => x.id === cur.topic);
+  $('qKind').textContent = state.topic === 'mixed' ? 'Vegyes feladat' : t.kind;
+  const step = state.mode === 'step';
+  $('step').hidden = !step; $('quick').hidden = step; $('bCheckQ').hidden = step;
+  $('bHint').hidden = false; $('bReveal').hidden = true; $('bNext').hidden = true; $('sol').hidden = true;
+  $('helpKeys').hidden = false;
+  setFb('', '');
+  $('qAsk').textContent = 'Végezd el a műveletet! Az eredményt egyszerűsített alakban add meg.';
+  renderRule();
+  if (step) { W = start(cur); renderStep(); }
+  else {
+    $('q').innerHTML = taskHtml(cur);
+    ['qN', 'qD'].forEach(id => { $(id).value = ''; $(id).className = 'slot wide'; $(id).readOnly = false; });
+    $('qN').focus({ preventScroll: true });
+  }
+}
+
+/* ---------- Lépésenkénti mód ---------- */
+function renderRows(box, rows, finished) {
+  const n = rows.length;
+  box.innerHTML = rows.map((row, i) => {
+    const c = (row.auto ? ' auto' : '') + (row.fin ? ' fin' : '') + (i === n - 1 && !finished ? ' cur' : '');
+    return '<div class="eq' + c + '">' + row.eq + '</div><div class="nt' + (row.auto ? ' auto' : '') + '">' + (row.note || '') + '</div>';
+  }).join('');
+}
+const inp = (id, label, wide) => '<input class="slot' + (wide ? ' wide' : '') + '" id="' + id + '" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const frIn = (idN, idD) => fr(inp(idN, 'számláló', true), inp(idD, 'nevező', true));
+const checkBtn = '<div class="keys"><button class="btn primary sm" id="bStep" type="button">Ellenőrzés</button></div>';
+const FIELDS = ['fK', 'fX0', 'fX1', 'fN', 'fD'];
+function renderStep() {
+  renderRows($('rows'), W.rows, ui.finished);
+  const P = $('panel');
+  P.hidden = ui.finished;
+  if (ui.finished) return;
+  const { A, B, K } = W;
+  let h = '';
+  if (W.stage === 'lcd') {
+    h = '<span class="lbl">A két nevező különböző (' + A.d + ' és ' + B.d + '). Mi legyen a közös nevező?</span>' +
+      '<div class="mline">közös nevező: ' + inp('fK', 'közös nevező', true) + '</div>' +
+      '<p class="tip">A közös nevező mindkét nevezőnek többszöröse. A legjobb a legkisebb ilyen szám.</p>' + checkBtn;
+  } else if (W.stage === 'expand') {
+    h = '<span class="lbl">Bővítsd a törteket úgy, hogy a nevezőjük ' + K + ' legyen! A számlálót ugyanazzal a számmal szorozd, mint a nevezőt.</span>' +
+      [A, B].map((f, j) => '<div class="mline">' + fh(f, true) + ' = ' +
+        (f.d === K ? fh(f, true) + ' <span class="tip">(ez már jó)</span>' : (f.n < 0 ? '−' : '') + fr(inp('fX' + j, (j ? 'második' : 'első') + ' tört új számlálója', true), K)) + '</div>').join('') + checkBtn;
+  } else if (W.stage === 'sum') {
+    h = '<span class="lbl">A nevezők már egyformák. ' + (W.op === 'add' ? 'Add össze' : 'Vond ki') + ' a számlálókat, a nevező marad!</span>' +
+      '<div class="mline">' + fh(F(W.X[0], K), true) + ' ' + OPS[W.op] + ' ' + fp(F(W.X[1], K), true) + ' = ' + fr(inp('fN', 'számláló', true), K) + '</div>' + checkBtn;
+  } else if (W.stage === 'recip') {
+    h = '<span class="lbl">Osztás helyett szorozz az osztó reciprokával! Mi a ' + fh(B, true) + ' reciproka?</span>' +
+      '<div class="mline">' + pairHtml(A, B, 'div', true) + ' = ' + fh(A, true) + ' · ' + frIn('fN', 'fD') + '</div>' + checkBtn;
+  } else if (W.stage === 'prod') {
+    h = '<span class="lbl">Szorozd össze a számlálókat és a nevezőket!</span>' +
+      '<div class="mline">' + pairHtml(A, B, 'mul', true) + ' = ' + frIn('fN', 'fD') + '</div>' +
+      '<p class="tip">Ha szorzás előtt keresztben egyszerűsítesz, az is jó.</p>' + checkBtn;
+  } else if (W.stage === 'simp') {
+    h = '<span class="lbl">Egyszerűsítsd a törtet! A számlálót és a nevezőt ugyanazzal a számmal oszd el.</span>' +
+      '<div class="mline">' + fh(W.cur) + ' = ' + frIn('fN', 'fD') + '</div>' +
+      '<p class="tip">Ha egész szám jön ki, a nevezőhöz írj 1-et, vagy hagyd üresen.</p>' + checkBtn;
+  }
+  P.innerHTML = h;
+  FIELDS.forEach(id => {
+    const el = $(id); if (!el) return;
+    el.addEventListener('focus', () => { lastInput = el; });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enterStep(el); } });
+    el.addEventListener('input', () => el.classList.remove('bad'));
+    if (ui.ok[id] !== undefined) { el.value = ui.ok[id]; el.classList.add('ok'); el.readOnly = true; }
+  });
+  const first = FIELDS.map($).find(el => el && !el.readOnly);
+  if (first) { lastInput = first; first.focus({ preventScroll: true }); }
+}
+/* Enter: ha van még üres mező, oda ugrik; különben ellenőriz */
+function enterStep(el) {
+  const empty = FIELDS.map($).find(x => x && !x.readOnly && x.value.trim() === '' && x !== el && !(x.id === 'fD' && W.stage === 'simp'));
+  if (el.value.trim() !== '' && empty) { empty.focus(); return; }
+  checkStep();
+}
+function advanceStage(v) {
+  commit(W, v);
+  ui.ok = {};
+  if (W.stage === 'done') { finishStep(false); return; }
+  renderStep();
+}
+function wrong(msg) {
+  ui.errors++; ui.hintShown = true; renderRule();
+  setFb('bad', msg);
+  if (ui.errors >= 2) $('bReveal').hidden = false;
+}
+function iparse(str) {
+  const s = String(str).trim().replace(/[−–—]/g, '-').replace(/\s+/g, '');
+  return /^[+-]?\d+$/.test(s) ? parseInt(s, 10) : null;
+}
+/* mezők beolvasása; null, ha valami hiányzik vagy hibás (ilyenkor üzenetet is ír) */
+function readInts(ids, opt) {
+  const out = {};
+  for (const id of ids) {
+    const el = $(id); if (!el) continue;
+    const raw = el.value.trim();
+    if (raw === '' && opt && opt[id] !== undefined) { out[id] = opt[id]; continue; }
+    if (raw === '') { setFb('info', 'Töltsd ki az üres mezőt.'); el.focus(); return null; }
+    const v = iparse(raw);
+    if (v === null) { setFb('info', 'Egész számot írj be, például 6 vagy −3.'); el.focus(); el.select(); return null; }
+    out[id] = v;
+  }
+  return out;
+}
+function markOk(id) { const el = $(id); if (!el) return; ui.ok[id] = el.value; el.classList.remove('bad'); el.classList.add('ok'); el.readOnly = true; }
+function markBad(id) { const el = $(id); if (!el) return; el.classList.add('bad'); }
+function focusBad() { const el = FIELDS.map($).find(x => x && x.classList.contains('bad')); if (el) { el.focus(); el.select(); } }
+
+function checkStep() {
+  if (ui.finished) return;
+  const x = expected(W), { A, B, K } = W;
+  if (W.stage === 'lcd') {
+    const v = readInts(['fK']); if (!v) return;
+    const k = v.fK;
+    if (k > 0 && k % A.d === 0 && k % B.d === 0) {
+      setFb('', ''); advanceStage(k);
+      if (k !== x.L) setFb('info', 'Jó, ' + k + ' közös nevező. A legkisebb közös nevező ' + x.L + ' lett volna, azzal kisebb számokkal számolhatsz.');
+      return;
+    }
+    markBad('fK'); focusBad();
+    if (k <= 0) wrong('A nevező pozitív szám legyen.');
+    else {
+      const no = [A.d, B.d].filter(d => k % d !== 0);
+      wrong(k + ' nem osztható ' + no.join(' és ') + '-' + suffix(no[no.length - 1]) + ', ezért nem lehet közös nevező. Keress olyan számot, amely mindkét nevezőnek többszöröse!');
+    }
+    return;
+  }
+  if (W.stage === 'expand') {
+    const ids = ['fX0', 'fX1'].filter(id => $(id) && !$(id).readOnly);
+    const v = readInts(ids); if (!v) return;
+    const msgs = [];
+    ids.forEach(id => {
+      const j = Number(id[2]), f = [A, B][j], want = Math.abs(x.X[j]);
+      if (Math.abs(v[id]) === want) markOk(id);
+      else {
+        markBad(id);
+        msgs.push('A' + (j ? ' második' : 'z első') + ' törtnél: ' + f.d + '·' + x.m[j] + ' = ' + K + ', ezért a számlálót is ' + x.m[j] + '-' + suffix(x.m[j]) + ' kell szorozni.');
+      }
+    });
+    if (msgs.length) { wrong(msgs.join(' ')); focusBad(); return; }
+    setFb('', ''); advanceStage(); return;
+  }
+  if (W.stage === 'sum') {
+    const v = readInts(['fN']); if (!v) return;
+    if (v.fN === x.N) { setFb('', ''); advanceStage(); return; }
+    markBad('fN'); focusBad();
+    const other = W.op === 'add' ? W.X[0] - W.X[1] : W.X[0] + W.X[1];
+    if (v.fN === other) wrong(W.op === 'add' ? 'Ez a különbség lenne. Most összeadunk!' : 'Ez az összeg lenne. Most kivonunk!');
+    else if (v.fN === -x.N) wrong('Figyelj az előjelre!');
+    else wrong('Számold újra: ' + mn(W.X[0]) + ' ' + OPS[W.op] + ' ' + (W.X[1] < 0 ? '(' + mn(W.X[1]) + ')' : W.X[1]) + ' = ?');
+    return;
+  }
+  if (W.stage === 'recip') {
+    const v = readInts(['fN', 'fD']); if (!v) return;
+    if (v.fD === 0) { markBad('fD'); focusBad(); wrong('A nevező nem lehet 0.'); return; }
+    const f = F(v.fN, v.fD);
+    if (feq(f, x.R) && Math.abs(v.fD) === x.R.d) { setFb('', ''); advanceStage(); return; }
+    markBad('fN'); markBad('fD'); focusBad();
+    if (feq(f, B)) wrong('Ez maga az osztó. Fordítsd meg: a számláló és a nevező helyet cserél!');
+    else if (feq(f, F(A.d, A.n))) wrong('Nem az első törtet, hanem az osztót (a második törtet) kell megfordítani.');
+    else if (feq(f, F(-x.R.n, x.R.d))) wrong('Megfordításkor az előjel nem változik!');
+    else wrong('A reciprok: a számláló és a nevező helyet cserél. ' + fh(B, true) + ' reciproka tehát …');
+    return;
+  }
+  if (W.stage === 'prod') {
+    const v = readInts(['fN', 'fD']); if (!v) return;
+    if (v.fD === 0) { markBad('fD'); focusBad(); wrong('A nevező nem lehet 0.'); return; }
+    if (v.fN === x.P && v.fD === x.Q) { setFb('', ''); advanceStage(); return; }
+    const f = F(v.fN, v.fD);
+    if (feq(f, F(x.P, x.Q)) && Math.abs(v.fD) < x.Q && x.Q % Math.abs(v.fD) === 0) {     // keresztbe egyszerűsített
+      setFb('', ''); advanceStage(f); return;
+    }
+    const msgs = [];
+    if (v.fN === x.P) markOk('fN'); else { markBad('fN'); msgs.push('A számláló: a két számláló szorzata (' + mn(A.n) + ' · ' + (B.n < 0 ? '(' + mn(B.n) + ')' : B.n) + ').'); }
+    if (v.fD === x.Q) markOk('fD'); else { markBad('fD'); msgs.push('A nevező: a két nevező szorzata (' + A.d + ' · ' + B.d + ').'); }
+    if (v.fD === A.d && v.fD === B.d || (A.d === B.d && v.fD === A.d)) msgs.unshift('Szorzásnál a nevező nem marad meg, azt is szorozzuk!');
+    wrong(msgs.join(' ')); focusBad();
+    return;
+  }
+  if (W.stage === 'simp') {
+    const v = readInts(['fN', 'fD'], { fD: 1 }); if (!v) return;
+    if (v.fD === 0) { markBad('fD'); focusBad(); wrong('A nevező nem lehet 0.'); return; }
+    const f = F(v.fN, v.fD), c = W.cur;
+    if (!feq(f, c)) {
+      markBad('fN'); markBad('fD'); focusBad();
+      wrong('Ez nem egyenlő az előző törttel. A számlálót és a nevezőt is ugyanazzal a számmal kell elosztani.');
+      return;
+    }
+    if (f.d >= c.d || c.d % f.d !== 0) {
+      markBad('fN'); markBad('fD'); focusBad();
+      wrong('Egyszerűsítéskor osztunk: a számláló és a nevező is kisebb lesz.');
+      return;
+    }
+    setFb('', '');
+    advanceStage(f);
+    if (!ui.finished) setFb('info', 'Jó! De még tovább egyszerűsíthető.');
+  }
+}
+function finishStep(revealed) {
+  record(!revealed && ui.errors === 0);
+  renderRows($('rows'), W.rows, true);
+  $('panel').hidden = true; $('helpKeys').hidden = true;
+  $('bHint').hidden = true; $('bReveal').hidden = true; $('bNext').hidden = false;
+  if (revealed) setFb('info', 'A hátralévő lépéseket a program mutatta meg. Az eredmény: <span class="m">' + ansHtml() + '</span>. Ez a feladat nem számít hibátlannak.');
+  else setFb('ok', (ui.errors === 0 ? 'Kész, hibátlanul! ' : 'Kész! ') + 'Az eredmény: <span class="m">' + ansHtml() + '</span>');
+  $('bNext').focus({ preventScroll: true });
+}
+function revealStep() {
+  if (ui.finished) return;
+  const from = W.rows.length;
+  let g = 0;
+  while (W.stage !== 'done' && g++ < 12) commit(W);
+  W.rows.forEach((row, i) => { if (i >= from) row.auto = true; });
+  finishStep(true);
+}
+function hintStep() {
+  ui.hintShown = true; renderRule();
+  const x = expected(W), { A, B, K } = W;
+  let m = '';
+  if (W.stage === 'lcd') {
+    const big = Math.max(A.d, B.d), small = Math.min(A.d, B.d);
+    m = 'Sorold fel a(z) ' + big + ' többszöröseit: ' + [1, 2, 3, 4, 5].map(i => big * i).join(', ') + ' … Melyik az első, amelyik ' + small + '-' + suffix(small) + ' is osztható?';
+  } else if (W.stage === 'expand') {
+    const j = A.d === K ? 1 : 0, f = [A, B][j];
+    m = f.d + ' · ' + x.m[j] + ' = ' + K + ', ezért a(z) ' + fh(f, true) + ' számlálóját is ' + x.m[j] + '-' + suffix(x.m[j]) + ' szorozd: ' + Math.abs(f.n) + ' · ' + x.m[j] + ' = ?';
+  } else if (W.stage === 'sum') m = 'Most már csak a számlálókkal számolunk: ' + mn(W.X[0]) + ' ' + OPS[W.op] + ' ' + (W.X[1] < 0 ? '(' + mn(W.X[1]) + ')' : W.X[1]) + '. A nevező ' + K + ' marad.';
+  else if (W.stage === 'recip') m = 'A reciprok a megfordított tört: ' + fr(I('c'), I('d')) + ' reciproka ' + fr(I('d'), I('c')) + '. Az előjel marad.';
+  else if (W.stage === 'prod') m = 'Számláló: ' + mn(A.n) + ' · ' + (B.n < 0 ? '(' + mn(B.n) + ')' : B.n) + ', nevező: ' + A.d + ' · ' + B.d + '.';
+  else if (W.stage === 'simp') m = 'A számláló és a nevező legnagyobb közös osztója ' + x.g + '. Oszd el mindkettőt ' + x.g + '-' + suffix(x.g) + '!';
+  setFb('info', m);
+}
+
+/* ---------- Csak eredmény mód ---------- */
+function checkQuick() {
+  if (ui.finished) return;
+  const rn = $('qN').value.trim(), rd = $('qD').value.trim();
+  if (rn === '') { setFb('info', 'Írd be a számlálót (és a nevezőt).'); $('qN').focus(); return; }
+  const n = iparse(rn), d = rd === '' ? 1 : iparse(rd);
+  if (n === null || d === null) { setFb('info', 'Egész számokat írj a számlálóba és a nevezőbe, például 7 és 12.'); return; }
+  if (d === 0) { setFb('bad', 'A nevező nem lehet 0.'); $('qD').focus(); return; }
+  ui.attempts++;
+  const f = F(n, d), t = cur, ans = cur.ans;
+  if (feq(f, ans) && isRed(f)) {
+    $('qN').className = 'slot wide ok'; $('qD').className = 'slot wide ok'; $('qN').readOnly = $('qD').readOnly = true;
+    setFb('ok', ui.attempts === 1 ? 'Helyes, elsőre!' : 'Helyes.');
+    finishQuick(ui.attempts === 1);
+    return;
+  }
+  ui.hintShown = true; renderRule();
+  $('qN').className = 'slot wide bad'; $('qD').className = 'slot wide bad';
+  let msg = 'Ez még nem jó. Számold végig lépésenként, vagy nézd meg a szabályt lent.';
+  const A = F(t.A.n, t.A.d), B = F(t.B.n, t.B.d);
+  if (feq(f, ans)) msg = 'Az érték jó, de még egyszerűsíthető!';
+  else if (feq(f, F(-ans.n, ans.d))) msg = 'Majdnem: figyelj az előjelre!';
+  else if ((t.kind === 'add' || t.kind === 'sub') && A.d !== B.d &&
+    feq(f, F(t.kind === 'add' ? A.n + B.n : A.n - B.n, t.kind === 'add' ? A.d + B.d : A.d - B.d || 1)))
+    msg = 'A nevezőket nem adjuk össze (és nem vonjuk ki)! Előbb hozd közös nevezőre a törteket.';
+  else if ((t.kind === 'add' || t.kind === 'sub') && f.d === A.d * B.d && f.n === (t.kind === 'add' ? A.n + B.n : A.n - B.n))
+    msg = 'A közös nevező jó, de a számlálókat is bővíteni kell!';
+  else if (t.kind === 'div' && feq(f, calc('mul', A, B))) msg = 'Osztásnál az osztó reciprokával szorzunk, nem magával az osztóval!';
+  else if (t.kind === 'div' && ans.n !== 0 && feq(f, F(ans.d, ans.n))) msg = 'Fordítva: a második törtet (az osztót) kell megfordítani, nem az elsőt.';
+  setFb('bad', msg);
+  if (ui.attempts >= 2) $('bReveal').hidden = false;
+  $('qN').focus(); $('qN').select();
+}
+function finishQuick(credit) {
+  record(credit);
+  $('bCheckQ').hidden = true; $('bHint').hidden = true; $('bReveal').hidden = true; $('bNext').hidden = false; $('helpKeys').hidden = true;
+  renderRows($('solRows'), derive(cur).rows, true);
+  $('sol').hidden = false;
+  $('bNext').focus({ preventScroll: true });
+}
+
+/* ---------- Események ---------- */
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || ui.finished) return;
+  if (b.id === 'bStep') checkStep();
+});
+$('helpKeys').addEventListener('pointerdown', e => { if (e.target.closest('.key')) e.preventDefault(); });
+$('helpKeys').addEventListener('click', e => {
+  const b = e.target.closest('.key'); if (!b) return;
+  const el = lastInput && document.body.contains(lastInput) && !lastInput.readOnly ? lastInput
+    : (state.mode === 'quick' ? $('qN') : document.querySelector('#panel .slot:not([readonly])'));
+  if (!el) return;
+  try { el.setRangeText(b.dataset.k, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, 'end'); }
+  catch (err) { el.value += b.dataset.k; }
+  el.focus();
+});
+['qN', 'qD'].forEach(id => {
+  $(id).addEventListener('focus', () => { lastInput = $(id); });
+  $(id).addEventListener('input', () => { $('qN').classList.remove('bad'); $('qD').classList.remove('bad'); });
+  $(id).addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (id === 'qN' && $('qD').value.trim() === '' && $('qN').value.trim() !== '') { $('qD').focus(); return; }
+    checkQuick();
+  });
+});
+$('topics').addEventListener('click', e => {
+  const b = e.target.closest('.topic'); if (!b) return;
+  state.topic = b.dataset.id; save(); renderTopics(); newTask();
+});
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  state.level = Number(b.dataset.id); save(); renderOpts(); newTask();
+});
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  state.mode = b.dataset.id; save(); renderOpts(); newTask();
+});
+$('bCheckQ').addEventListener('click', checkQuick);
+$('bHint').addEventListener('click', () => {
+  if (state.mode === 'step') { hintStep(); return; }
+  ui.hintShown = true; renderRule();
+  const k = cur.kind, A = F(cur.A.n, cur.A.d), B = F(cur.B.n, cur.B.d);
+  let m;
+  if (k === 'add' || k === 'sub') m = A.d === B.d ? 'A nevezők egyformák: csak a számlálókkal kell számolni.' : 'Első lépés: hozd közös nevezőre a törteket. A legkisebb közös nevező: ' + lcm(A.d, B.d) + '.';
+  else if (k === 'mul') m = 'Számlálót a számlálóval, nevezőt a nevezővel szorozz, aztán egyszerűsíts.';
+  else m = 'Első lépés: szorozz az osztó reciprokával: ' + fh(A, true) + ' · ' + fh(F(B.d, B.n), true);
+  setFb('info', m);
+});
+$('bReveal').addEventListener('click', () => {
+  if (state.mode === 'step') { revealStep(); return; }
+  $('qN').value = mn(cur.ans.n); $('qD').value = cur.ans.d;
+  $('qN').className = 'slot wide shown'; $('qD').className = 'slot wide shown'; $('qN').readOnly = $('qD').readOnly = true;
+  setFb('info', 'A megoldás látható. Ez a feladat nem számít elsőre jónak.');
+  finishQuick(false);
+});
+$('bNext').addEventListener('click', newTask);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && ui && ui.finished && document.activeElement !== $('bNext')) { e.preventDefault(); newTask(); }
+});
+let resetArmed = false, resetTimer = null;
+$('bReset').addEventListener('click', () => {
+  const b = $('bReset');
+  if (!resetArmed) {
+    resetArmed = true; b.textContent = 'Biztosan törlöd? Kattints még egyszer.'; b.classList.add('warn');
+    resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Eredmények törlése'; b.classList.remove('warn'); }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Eredmények törlése'; b.classList.remove('warn');
+  state.stats = {}; state.streak = 0; save(); renderTopics(); renderTally();
+});
+
+load(); renderTopics(); renderOpts(); renderTally(); newTask();
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'tort' });</script>
+</body></html>
