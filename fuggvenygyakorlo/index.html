@@ -301,6 +301,7 @@ function record(ok) {
   S.counted = true; S.tot++;
   if (ok) { S.good++; S.streak++; } else S.streak = 0;
   score();
+  if (window.Gamify) Gamify.report({ task: S.task.t + '-' + S.kind + '-' + S.mode, correct: !!ok });
 }
 function fb(cls, html) { const e = $('fb'); e.className = 'fb ' + cls; e.innerHTML = html; }
 function clearFb() { $('fb').className = 'fb'; $('fb').innerHTML = ''; }
@@ -320,6 +321,7 @@ function newTask() {
   S.kind = S.dir === 'rand' ? pick(['read', 'place']) : S.dir;
   S.user = { a: 1, u: 0, v: 0, t: t.t };
   S.counted = false; S.done = false; S.hint = false; S.shown = false;
+  if (window.Gamify) Gamify.newTask();
   clearFb();
   $('steps').style.display = 'none'; $('steps').innerHTML = '';
   $('tMode').textContent = (t.t === 'abs' ? 'Abszolútérték' : 'Másodfokú') + ' · ' + MODES.find(m => m.id === S.mode).t;
@@ -612,5 +614,7 @@ $('refChk').onchange = draw;
 score();
 newTask();
 </script>
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'fuggveny' });</script>
 </body>
 </html>
