@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hatvány, gyök, logaritmus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #eff5fb; --grid: #d6e4f2; --sheet: #fcfdff; --ink: #142538; --ink-soft: #52657c; --pen: #a21caf; --pen-soft: #f7e3fa; --line: #c2d5e8;
+  --red: #b91c1c; --red-soft: #fbe2e2; --green: #17734d; --green-soft: #dbf2e6;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1720; --grid: #1b2836; --sheet: #142130; --ink: #e3eef9; --ink-soft: #9fb6cc; --pen: #e48cf2; --pen-soft: #3a1942; --line: #2a405a;
+    --red: #ff8a8a; --red-soft: #4a2228; --green: #67d8a5; --green-soft: #17403a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+.brand h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+.brand p { margin: 4px 0 0; color: var(--ink-soft); }
+.tally { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { background: var(--sheet); border: 1px solid var(--line); padding: 6px 12px; min-width: 104px; }
+.chip small { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.chip b { font-family: var(--f-mono); font-weight: 500; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.topics { display: grid; gap: 8px; }
+.topic {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center;
+  text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer;
+  background: var(--sheet); border: 1px solid var(--line); padding: 10px 12px;
+}
+.topic:hover { border-color: var(--pen); }
+.topic:focus-visible, .lv:focus-visible, .btn:focus-visible, .key:focus-visible, .opt:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+.topic[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); box-shadow: 3px 3px 0 var(--pen); }
+.topic .nm { font-weight: 600; }
+.topic .fm { grid-column: 1 / -1; font-family: var(--f-math); font-size: 1rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; line-height: 2; }
+.topic .sc { font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+@media (max-width: 820px) { .topics { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+
+.work { display: grid; gap: 16px; min-width: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg > span { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-right: 4px; }
+.lv { font: inherit; cursor: pointer; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); padding: 5px 14px; }
+.lv[aria-checked="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.sheet { background: var(--sheet); border: 1px solid var(--ink); box-shadow: 5px 5px 0 var(--line); padding: 22px clamp(14px, 4vw, 30px) 20px; min-width: 0; }
+.kind { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 2px; }
+.ask { margin: 0 0 6px; font-weight: 500; }
+.q { font-family: var(--f-math); font-size: clamp(1.4rem, 5.4vw, 2.1rem); line-height: 2.2; overflow-x: auto; white-space: nowrap; padding: 4px 0; }
+sup { font-size: .68em; line-height: 0; }
+
+.scroll { overflow-x: auto; }
+.rows { display: grid; grid-template-columns: max-content max-content; column-gap: 22px; row-gap: 6px; align-items: center;
+  font-family: var(--f-math); font-size: clamp(1.15rem, 4.4vw, 1.6rem); width: max-content; line-height: 1.5; }
+.rows .eq { white-space: nowrap; padding: .2em .3em; }
+.rows .eq.cur { background: var(--pen-soft); box-shadow: inset 3px 0 0 var(--pen); }
+.rows .eq.auto, .rows .nt.auto { color: var(--ink-soft); }
+.rows .eq.fin { font-weight: 600; color: var(--green); }
+.rows .nt { white-space: nowrap; font-family: var(--f-body); font-style: italic; font-size: .8rem; color: var(--ink-soft); }
+
+.opbox { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); background: var(--paper); display: grid; gap: 10px; }
+.opbox .lbl { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.mline { font-family: var(--f-math); font-size: clamp(1.2rem, 4.6vw, 1.55rem); line-height: 1.6; white-space: nowrap; overflow-x: auto; padding: 2px 0; }
+.mline .tx { font-family: var(--f-body); font-size: .62em; color: var(--ink-soft); }
+.slot {
+  font-family: var(--f-mono); font-size: .82em; color: var(--pen); text-align: center;
+  width: 3.4em; height: 1.6em; padding: 0 .25em; vertical-align: middle;
+  background: var(--sheet); border: 1px solid var(--line); border-bottom: 2px solid var(--pen); border-radius: 0;
+}
+.slot.wide { width: 4.6em; }
+.slot.expr { width: 12em; text-align: left; }
+.slot.sm { width: 2.4em; }
+.slot.up { font-size: .6em; vertical-align: super; height: 1.5em; margin-left: .15em; }
+.slot:focus { outline: 2px solid var(--pen); outline-offset: 1px; }
+.slot.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.slot.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+.slot.shown { background: transparent; border-color: var(--ink-soft); color: var(--ink); }
+.pv { display: block; font-family: var(--f-body); font-size: 13px; color: var(--ink-soft); min-height: 1.4em; white-space: normal; }
+.pv .m { font-family: var(--f-math); font-size: 1.2em; color: var(--ink); }
+.pv.err { color: var(--red); }
+.opts2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font-family: var(--f-math); font-size: 1.15rem; cursor: pointer; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); padding: 4px 14px; }
+.opt[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); box-shadow: 2px 2px 0 var(--pen); }
+.opt.ok { border-color: var(--green); background: var(--green-soft); }
+.opt.bad { border-color: var(--red); background: var(--red-soft); }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.key { font-family: var(--f-math); font-size: 1.15rem; min-width: 42px; height: 40px; padding: 0 10px; cursor: pointer; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); }
+.key:hover { border-color: var(--pen); }
+.key.wide { font-family: var(--f-body); font-size: .85rem; }
+.tip { font-size: 13px; color: var(--ink-soft); margin: 0; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn { font: inherit; font-weight: 600; cursor: pointer; padding: 9px 18px; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
+.btn.primary { background: var(--pen); border-color: var(--pen); color: #fff; }
+.btn.sm { padding: 6px 12px; font-weight: 500; }
+.btn:hover { filter: brightness(1.06); }
+.fb { margin-top: 14px; min-height: 1.5em; font-weight: 600; line-height: 1.9; }
+.fb.ok { color: var(--green); }
+.fb.bad { color: var(--red); }
+.fb.info { color: var(--ink-soft); font-weight: 500; }
+.fb .m { font-family: var(--f-math); font-size: 1.15em; color: var(--pen); white-space: nowrap; }
+
+.solution { margin-top: 12px; padding: 10px 14px; background: var(--paper); border: 1px dashed var(--line); }
+.solution h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
+
+.rule { background: var(--sheet); border: 1px solid var(--line); padding: 14px 18px; min-width: 0; }
+.rule h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 1.05rem; font-weight: 700; }
+.rule .big { font-family: var(--f-math); font-size: clamp(1.1rem, 4.2vw, 1.45rem); color: var(--pen); overflow-x: auto; white-space: nowrap; line-height: 1.5; padding: 4px 0; }
+.rule p { margin: 6px 0 0; color: var(--ink-soft); max-width: 66ch; }
+.rule.locked .big { filter: blur(6px); user-select: none; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: 4px; color: var(--ink-soft); font-size: 13px; }
+.linkbtn { font: inherit; background: none; border: 0; color: var(--ink-soft); text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.linkbtn.warn { color: var(--red); }
+/* törtek, gyökök, logaritmus */
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.15; margin: 0 .1em; font-size: .92em; }
+.fr > .nu { padding: 0 .25em .06em; border-bottom: 1.5px solid currentColor; min-width: 1em; text-align: center; white-space: nowrap; }
+.fr > .de { padding: .06em .25em 0; min-width: 1em; text-align: center; white-space: nowrap; }
+.fr .slot { margin: 2px 0; }
+sub { font-size: .62em; line-height: 0; }
+.rt { white-space: nowrap; display: inline-block; }
+.rt .ri { font-size: .55em; vertical-align: .95em; margin-right: -.42em; position: relative; }
+.rt .ov { border-top: .07em solid currentColor; padding: .04em .12em 0 .06em; margin-left: -.03em; }
+.slot.up.wide { width: 5.4em; }
+.slot.expr.up { width: 8em; }
+.opts2.inl { display: inline-flex; vertical-align: middle; margin: 0 .2em; }
+.opts2.inl .opt { padding: 2px 10px; }
+.ask { max-width: 70ch; }
+.opbox .lbl .fr { font-size: .85em; }
+.slot.up { font-size: .7em; height: 1.65em; }
+.rule p .fr { font-size: .9em; }
+@media (prefers-reduced-motion: no-preference) { .topic, .btn, .key, .opt { transition: border-color .12s, box-shadow .12s, filter .12s, background-color .12s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Hatvány, gyök, logaritmus</h1>
+      <p>Negatív és törtkitevő, n-edik gyök, logaritmus, exponenciális egyenletek és folyamatok.</p>
+    </div>
+    <div class="tally" aria-label="Összesítés">
+      <div class="chip"><small>Streak</small><b id="tStreak">0</b></div>
+      <div class="chip"><small>Hibátlan</small><b id="tTotal">0 / 0</b></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="topics" id="topics" aria-label="Feladattípusok"></nav>
+
+    <section class="work">
+      <div class="opts">
+        <div class="seg" role="radiogroup" aria-label="Nehézség" id="levels"><span>Nehézség</span></div>
+        <div class="seg" role="radiogroup" aria-label="Mód" id="modes"><span>Mód</span></div>
+      </div>
+
+      <article class="sheet" aria-labelledby="qKind">
+        <p class="kind" id="qKind"></p>
+        <p class="ask" id="qAsk"></p>
+
+        <!-- Lépésenkénti mód -->
+        <div id="step">
+          <div class="scroll"><div class="rows" id="rows"></div></div>
+          <div class="opbox" id="panel"></div>
+        </div>
+
+        <!-- Csak eredmény mód -->
+        <div id="quick" hidden>
+          <div class="q" id="q"></div>
+          <div class="opbox" id="qpanel"></div>
+        </div>
+
+        <div class="keys" id="helpKeys" aria-label="Jelek beírása" style="margin-top:10px"></div>
+
+        <div class="actions">
+          <button class="btn" id="bHint" type="button">Segítség</button>
+          <button class="btn" id="bReveal" type="button" hidden>Megoldás megmutatása</button>
+          <button class="btn primary" id="bNext" type="button" hidden>Következő feladat</button>
+        </div>
+        <div class="fb" id="fb" role="status" aria-live="polite"></div>
+        <div class="solution" id="sol" hidden>
+          <h3>Levezetés</h3>
+          <div class="scroll"><div class="rows" id="solRows"></div></div>
+        </div>
+      </article>
+
+      <aside class="rule" id="rule" aria-label="Szabály">
+        <h2 id="ruleTitle"></h2>
+        <div class="big" id="ruleBig"></div>
+        <p id="ruleText"></p>
+      </aside>
+
+      <div class="foot">
+        <span>A haladás ezen az eszközön, a böngészőben marad meg.</span>
+        <button class="linkbtn" id="bReset" type="button">Eredmények törlése</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ===== MOTOR ===== */
+// ENGINE START
+/* ===== ALGEBRA-MOTOR: egytagok, polinomok, beolvasás, megjelenítés ===== */
+const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[r(0, a.length - 1)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = r(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+
+/* Egytag: { c: egész együttható, v: { x: 2, y: 1 } }   Polinom: egytagok tömbje */
+function M(c, v) { const o = {}; Object.keys(v || {}).forEach(k => { if (v[k]) o[k] = v[k]; }); return { c, v: o }; }
+const mvars = m => Object.keys(m.v).filter(k => m.v[k]).sort();
+const mkey = m => mvars(m).map(k => k + m.v[k]).join('');
+const mdeg = m => mvars(m).reduce((s, k) => s + m.v[k], 0);
+function mmul(a, b) {
+  const v = Object.assign({}, a.v);
+  Object.keys(b.v).forEach(k => { v[k] = (v[k] || 0) + b.v[k]; });
+  return M(a.c * b.c, v);
+}
+/* rendezés: betűk szerinti lexikografikus sorrend (x² > xy > y² > x > y > szám) */
+function mcmp(a, b) {
+  const L = [...new Set(mvars(a).concat(mvars(b)))].sort();
+  for (const k of L) { const d = (b.v[k] || 0) - (a.v[k] || 0); if (d) return d; }
+  return 0;
+}
+function norm(p) {
+  const by = {};
+  p.forEach(m => { const k = mkey(m); by[k] = by[k] ? M(by[k].c + m.c, m.v) : M(m.c, m.v); });
+  return Object.values(by).filter(m => m.c !== 0).sort(mcmp);
+}
+const padd = (p, q) => norm(p.concat(q));
+const pneg = p => p.map(m => M(-m.c, m.v));
+const psub = (p, q) => padd(p, pneg(q));
+function pmul(p, q) { const o = []; p.forEach(a => q.forEach(b => o.push(mmul(a, b)))); return norm(o); }
+function ppow(p, n) { let o = [M(1)]; for (let i = 0; i < n; i++) o = pmul(o, p); return o; }
+const peq = (p, q) => psub(p, q).length === 0;
+const P = (...ms) => norm(ms);          // polinom egytagokból
+const num = c => [M(c)];
+
+/* ---------- Megjelenítés ---------- */
+const mn = x => String(x).replace('-', '−');
+const vH = (k, e) => '<i>' + k + '</i>' + (e > 1 ? '<sup>' + e + '</sup>' : '');
+/* egytag előjel nélkül (abszolút érték) */
+function mAbs(m) {
+  const vs = mvars(m), a = Math.abs(m.c);
+  return (a === 1 && vs.length ? '' : String(a)) + vs.map(k => vH(k, m.v[k])).join('');
+}
+const mH = m => (m.c < 0 ? '−' : '') + mAbs(m);
+/* polinom: 4x² + 12x + 9 ; a tagok a megadott sorrendben */
+function pH(p) {
+  if (!p.length) return '0';
+  return p.map((m, i) => i === 0 ? mH(m) : (m.c < 0 ? ' − ' : ' + ') + mAbs(m)).join('');
+}
+const mP = m => m.c < 0 ? '(' + mH(m) + ')' : mH(m);    // zárójelben, ha negatív
+/* szöveges kulcs (ismétlés-szűréshez, tesztekhez) */
+const mT = m => { const vs = mvars(m), a = Math.abs(m.c); return (m.c < 0 ? '-' : '') + (a === 1 && vs.length ? '' : a) + vs.map(k => k + (m.v[k] > 1 ? '^' + m.v[k] : '')).join(''); };
+const pT = p => p.length ? p.map((m, i) => (i && m.c >= 0 ? '+' : '') + mT(m)).join('') : '0';
+
+/* ---------- Beolvasás: a tanuló által beírt kifejezés ----------
+   Elfogad: 4x^2+12x+9, 4x²+12x+9, (2x+3)^2, (2x+3)(2x-3), 3·a·b, (−2)·x   */
+const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
+function PErr(msg) { const e = new Error(msg); e.user = true; return e; }
+function tokenize(s) {
+  s = String(s).toLowerCase().replace(/[−–—]/g, '-').replace(/[·×*⋅]/g, '*').replace(/[\[{]/g, '(').replace(/[\]}]/g, ')');
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/\d/.test(ch)) { let j = i; while (j < s.length && /\d/.test(s[j])) j++; out.push({ t: 'num', v: parseInt(s.slice(i, j), 10) }); i = j; continue; }
+    if (/[a-z]/.test(ch)) { out.push({ t: 'var', v: ch }); i++; continue; }
+    if (ch in SUP) { let j = i, v = ''; while (j < s.length && s[j] in SUP) v += SUP[s[j++]]; out.push({ t: 'sup', v: parseInt(v, 10) }); i = j; continue; }
+    if ('+-*^()'.includes(ch)) { out.push({ t: ch }); i++; continue; }
+    if (ch === ',' || ch === '.') throw PErr('Tizedesjegyet itt nem használunk, csak egész számokat.');
+    throw PErr('Ezt a jelet nem ismerem: „' + ch + '”.');
+  }
+  return out;
+}
+/* AST: {k:'num',v} {k:'var',v} {k:'par',n} {k:'pow',b,e} {k:'mul',f:[...]} {k:'add',t:[{s:±1,n}]} */
+function parseExpr(str) {
+  const T = tokenize(str);
+  if (!T.length) throw PErr('Üres a mező.');
+  let i = 0;
+  const peek = () => T[i], eat = t => (T[i] && T[i].t === t) ? T[i++] : null;
+  function expr() {
+    const terms = [];
+    let s = 1;
+    if (eat('-')) s = -1; else eat('+');
+    terms.push({ s, n: term() });
+    for (;;) {
+      if (eat('+')) terms.push({ s: 1, n: term() });
+      else if (eat('-')) terms.push({ s: -1, n: term() });
+      else break;
+    }
+    return terms.length === 1 && terms[0].s === 1 ? terms[0].n : { k: 'add', t: terms };
+  }
+  const startsFactor = tk => tk && (tk.t === 'num' || tk.t === 'var' || tk.t === '(');
+  function term() {
+    const f = [factor()];
+    for (;;) {
+      if (eat('*')) { f.push(factor()); continue; }
+      if (startsFactor(peek())) { f.push(factor()); continue; }
+      break;
+    }
+    return f.length === 1 ? f[0] : { k: 'mul', f };
+  }
+  function factor() {
+    if (eat('-')) return { k: 'add', t: [{ s: -1, n: factor() }] };
+    let b = atom();
+    for (;;) {
+      if (eat('^')) {
+        const e = eat('num');
+        if (!e) throw PErr('A ^ jel után egy egész szám (a kitevő) jön, például x^2.');
+        b = { k: 'pow', b, e: e.v };
+      } else if (peek() && peek().t === 'sup') b = { k: 'pow', b, e: T[i++].v };
+      else break;
+      if (b.e > 12) throw PErr('Ilyen nagy kitevő itt nem fordul elő.');
+    }
+    return b;
+  }
+  function atom() {
+    const tk = T[i];
+    if (!tk) throw PErr('Hiányzik valami a végéről.');
+    if (tk.t === 'num') { i++; return { k: 'num', v: tk.v }; }
+    if (tk.t === 'var') { i++; return { k: 'var', v: tk.v }; }
+    if (tk.t === '(') {
+      i++;
+      const n = expr();
+      if (!eat(')')) throw PErr('Hiányzik egy bezáró zárójel.');
+      return { k: 'par', n };
+    }
+    if (tk.t === ')') throw PErr('Eggyel több a bezáró zárójel.');
+    if (tk.t === 'sup' || tk.t === '^') throw PErr('A kitevő előtt kell, hogy legyen mit hatványozni.');
+    throw PErr('Két műveleti jel került egymás mellé.');
+  }
+  const ast = expr();
+  if (i < T.length) throw PErr(T[i].t === ')' ? 'Eggyel több a bezáró zárójel.' : 'Ezt nem tudom végigolvasni. Nézd meg a jeleket!');
+  return ast;
+}
+function evalAst(n) {
+  if (n.k === 'num') return num(n.v);
+  if (n.k === 'var') return [M(1, { [n.v]: 1 })];
+  if (n.k === 'par') return evalAst(n.n);
+  if (n.k === 'pow') return ppow(evalAst(n.b), n.e);
+  if (n.k === 'mul') return n.f.reduce((acc, f) => pmul(acc, evalAst(f)), num(1));
+  return n.t.reduce((acc, x) => padd(acc, x.s > 0 ? evalAst(x.n) : pneg(evalAst(x.n))), []);
+}
+/* beolvasás: { ast, p } vagy hibaüzenet */
+function readExpr(str) {
+  try { const ast = parseExpr(str); return { ast, p: evalAst(ast) }; }
+  catch (e) { if (e.user) return { err: e.message }; throw e; }
+}
+const hasPar = n => n.k === 'par' || (n.k === 'pow' && hasPar(n.b)) || (n.k === 'mul' && n.f.some(hasPar)) || (n.k === 'add' && n.t.some(x => hasPar(x.n)));
+/* kifejtett alak: nincs benne zárójel */
+const isExpanded = ast => !hasPar(ast);
+/* szorzat alak: a legfelső szinten nem összeg, és van benne zárójeles tényező */
+const isProduct = ast => ast.k !== 'add' && hasPar(ast);
+/* a beírt kifejezés megjelenítése úgy, ahogy a tanuló írta */
+function astH(n) {
+  if (n.k === 'num') return String(n.v);
+  if (n.k === 'var') return '<i>' + n.v + '</i>';
+  if (n.k === 'par') return '(' + astH(n.n) + ')';
+  if (n.k === 'pow') return astH(n.b) + '<sup>' + n.e + '</sup>';
+  if (n.k === 'mul') return n.f.map((f, j) => (j && (f.k === 'num' || (f.k === 'pow' && f.b.k === 'num')) ? '·' : '') + astH(f)).join('');
+  return n.t.map((x, j) => (x.s < 0 ? (j ? ' − ' : '−') : (j ? ' + ' : '')) + astH(x.n)).join('');
+}
+
+/* ---------- Beviteli mezők (HTML) ---------- */
+const fInt = (id, label, cls) => '<input class="slot' + (cls ? ' ' + cls : '') + '" id="' + id + '" data-kind="int" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const fExpr = (id, label) => '<input class="slot expr" id="' + id + '" data-kind="expr" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const fChoice = (id, opts) => '<div class="opts2" id="' + id + '" data-kind="choice" role="group">' +
+  opts.map((o, i) => '<button type="button" class="opt" data-i="' + i + '" aria-pressed="false">' + o + '</button>').join('') + '</div>';
+const ml = h => '<div class="mline">' + h + '</div>';
+const tx = s => '<span class="tx">' + s + '</span>';
+/* teljes levezetés: a kiinduló sorok + minden lépés */
+function derive(t) { const rs = initRows(t); stagesOf(t).forEach(s => s.apply(rs)); return rs; }
+const solRows = derive;
+const last = rs => rs[rs.length - 1];
+/* -val/-vel rag (2-vel, 3-mal, 4-gyel ...) */
+function suffix(k) {
+  const s = String(Math.abs(k)), l = s[s.length - 1], two = s.slice(-2);
+  if (s.length >= 2 && l === '0') return { '10': 'zel', '20': 'szal', '30': 'cal', '40': 'nel', '50': 'nel', '60': 'nal', '70': 'nel', '80': 'nal', '90': 'nel', '00': 'zal' }[two] || 'zal';
+  return { 1: 'gyel', 2: 'vel', 3: 'mal', 4: 'gyel', 5: 'tel', 6: 'tal', 7: 'tel', 8: 'cal', 9: 'cel', 0: 'val' }[l];
+}
+
+/* ===== Hatvány, gyök, logaritmus: számok, megjelenítés ===== */
+const KEY = 'loggyakorlo.v1';
+const LEVELS = [{ id: 1, name: 'Könnyű' }, { id: 2, name: 'Közepes' }, { id: 3, name: 'Nehéz' }];
+const I = s => '<i>' + s + '</i>';
+const X = I('x');
+const okv = (id, good) => ({ ok: true, good: [id].concat(good || []) });
+const no = (ids, msg, good) => ({ ok: false, bad: ids, good: good || [], msg });
+function multi(specs) {
+  const good = [], bad = [], msgs = [];
+  specs.forEach(s => { if (s.ok) good.push(s.id); else { bad.push(s.id); if (s.msg && !msgs.includes(s.msg)) msgs.push(s.msg); } });
+  return bad.length ? { ok: false, good, bad, msg: msgs.join(' ') } : { ok: true, good };
+}
+
+/* ---------- Racionális számok: { n, d }, d > 0, egyszerűsítve ---------- */
+function Q(n, d = 1) { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; }
+const qneg = a => Q(-a.n, a.d);
+const qadd = (a, b) => Q(a.n * b.d + b.n * a.d, a.d * b.d);
+const qsub = (a, b) => qadd(a, qneg(b));
+const qmul = (a, b) => Q(a.n * b.n, a.d * b.d);
+const qdiv = (a, b) => Q(a.n * b.d, a.d * b.n);
+const qinv = a => Q(a.d, a.n);
+const qpow = (a, k) => k >= 0 ? Q(a.n ** k, a.d ** k) : qpow(qinv(a), -k);
+const qv = a => a.n / a.d;
+const eqQ = (x, q) => !!x && !x.none && typeof x.n === 'number' && x.n * q.d === q.n * x.d;
+const near = (x, v, tol) => typeof x === 'number' && Math.abs(x - v) <= tol;
+const nearRel = (x, v) => near(x, v, Math.max(1e-9, Math.abs(v) * 1e-9));
+const round = (x, k) => Math.round(x * 10 ** k) / 10 ** k;
+/* tizedes tört alakban felírható-e (a nevező csak 2-t és 5-öt tartalmaz) */
+function isDec(q) { let d = q.d; while (d % 2 === 0) d /= 2; while (d % 5 === 0) d /= 5; return d === 1; }
+function decStr(q) {
+  let k = 0; while ((10 ** k) % q.d !== 0) k++;
+  const v = Math.abs(q.n) * (10 ** k / q.d);
+  let s = String(v).padStart(k + 1, '0');
+  s = k ? s.slice(0, s.length - k) + ',' + s.slice(-k) : s;
+  return (q.n < 0 ? '−' : '') + s;
+}
+/* tizedes szám kiírása vesszővel, ezres tagolással */
+function dF(x, dig) {
+  let s = dig == null ? String(+(+x).toPrecision(12)) : (+x).toFixed(dig);
+  const neg = s[0] === '-'; if (neg) s = s.slice(1);
+  let [ip, fp] = s.split('.');
+  if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (neg && +s !== 0 ? '−' : '') + ip + (fp ? ',' + fp : '');
+}
+/* beírt szám: egész, tört (3/4), tizedes tört (0,25); allowNone: „nincs” */
+function decQ(s) {
+  const m = s.match(/^([+-]?)(\d*)(?:[,.](\d+))?$/);
+  if (!m || (m[2] === '' && !m[3])) return null;
+  const f = m[3] || '', k = f.length;
+  const n = parseInt((m[2] || '0') + f, 10);
+  if (!Number.isFinite(n) || n > 1e15) return null;
+  return Q(m[1] === '-' ? -n : n, 10 ** k);
+}
+function rparse(str, allowNone) {
+  const s = String(str).trim().toLowerCase().replace(/[−–—]/g, '-').replace(/[\s ()]/g, '');
+  if (allowNone && /^nincs/.test(s)) return { none: true };
+  const parts = s.split('/');
+  if (parts.length > 2) return null;
+  const a = decQ(parts[0]); if (!a) return null;
+  if (parts.length === 1) return a;
+  const b = decQ(parts[1]); if (!b || b.n === 0) return null;
+  const v = qdiv(a, b);
+  const pi = /^[+-]?\d+$/;
+  if (pi.test(parts[0]) && pi.test(parts[1]) && gcd(parseInt(parts[0], 10), parseInt(parts[1], 10)) > 1) v.simp = false;
+  return v;
+}
+
+/* ---------- Megjelenítés ---------- */
+const frH = (n, d) => '<span class="fr"><span class="nu">' + n + '</span><span class="de">' + d + '</span></span>';
+const qH = q => q.d === 1 ? mn(q.n) : (q.n < 0 ? '−' : '') + frH(Math.abs(q.n), q.d);
+const eH = q => q.d === 1 ? mn(q.n) : mn(q.n) + '/' + q.d;          // kitevőben: 2/3
+const pw = (b, e) => b + '<sup>' + e + '</sup>';
+const rootH = (n, inner) => '<span class="rt">' + (n === 2 ? '' : '<span class="ri">' + n + '</span>') + '<span class="rs">√</span><span class="ov">' + inner + '</span></span>';
+const logH = (a, b) => (String(a) === '10' ? 'lg ' : 'log<sub>' + a + '</sub> ') + b;
+const coefX = c => c === 1 ? X : c === -1 ? '−' + X : mn(c) + X;
+const sgn = n => n < 0 ? ' − ' + (-n) : ' + ' + n;
+const linH = (m, n) => coefX(m) + (n ? sgn(n) : '');
+const linT = (m, n) => (m === 1 ? '' : m === -1 ? '-' : m) + 'x' + (n ? (n > 0 ? '+' : '') + n : '');
+/* szám megjelenítéssel: q racionális, dec = tizedes tört alakban mutatjuk */
+const D = (q, dec) => ({ q, dec: !!dec });
+const valH = x => x.dec && isDec(x.q) ? decStr(x.q) : qH(x.q);
+const subT = x => x.dec && isDec(x.q) ? decStr(x.q) : x.q.d === 1 ? mn(x.q.n) : mn(x.q.n) + '/' + x.q.d;
+const baseH = x => (x.q.n < 0 || (x.q.d !== 1 && !(x.dec && isDec(x.q)))) ? '(' + valH(x) + ')' : valH(x);
+const times = (b, m) => Array(m).fill(b).join(' · ');
+
+/* ---------- Beviteli mezők ---------- */
+const fRat = (id, label, cls, none) => '<input class="slot' + (cls ? ' ' + cls : '') + '" id="' + id + '" data-kind="rat"' + (none ? ' data-none="1"' : '') + ' type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const fDec = (id, label, cls) => '<input class="slot' + (cls ? ' ' + cls : '') + '" id="' + id + '" data-kind="dec" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const fExprUp = (id, label) => '<input class="slot expr up" id="' + id + '" data-kind="expr" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + label + '">';
+const fChoiceI = (id, opts) => '<span class="opts2 inl" id="' + id + '" data-kind="choice" role="group">' +
+  opts.map((o, i) => '<button type="button" class="opt" data-i="' + i + '" aria-pressed="false">' + o + '</button>').join('') + '</span>';
+/* megkevert választási lehetőségek; az első a helyes */
+function choiceOf(opts) {
+  const idx = shuffle(opts.map((o, i) => i));
+  return { html: idx.map(i => opts[i]), ans: idx.indexOf(0) };
+}
+
+const FRB = [[2, 3], [3, 4], [1, 2], [2, 5], [1, 3], [3, 2], [4, 3], [5, 2], [1, 4], [1, 5], [3, 5], [5, 3]];
+const DECB = [[1, 2], [1, 5], [1, 4], [1, 10], [3, 2], [5, 2], [2, 5], [6, 5]];   // 0,5 0,2 0,25 0,1 1,5 2,5 0,4 1,2
+const small = (q, lim) => Math.abs(q.n) <= lim && q.d <= lim;
+
+/* ===================== 1. Negatív és nulla kitevő ===================== */
+function genNeg(L) {
+  for (;;) {
+    let b, n;
+    if (L === 1) {
+      if (r(1, 8) === 1) return { b: D(Q(r(2, 12))), n: 0 };
+      b = D(Q(r(2, 10))); n = -r(1, 3);
+    } else if (L === 2) {
+      if (r(0, 1)) { const [p, q] = pick(FRB); b = D(Q(p, q)); } else b = D(Q(-r(2, 6)));
+      n = -r(1, 3);
+    } else {
+      if (r(0, 1)) { const [p, q] = pick(DECB); b = D(Q(pick([1, 1, -1]) * p, q), true); }
+      else { const [p, q] = pick(FRB); b = D(Q(-p, q)); }
+      n = -r(2, 4);
+    }
+    if (!small(qpow(b.q, -n), 1000)) continue;
+    return { b, n };
+  }
+}
+const NEG = {
+  q: t => pw(baseH(t.b), mn(t.n)),
+  ask: t => 'Számold ki a hatvány értékét! Az eredményt egész számként vagy törtként (pl. 3/4) add meg.',
+  stages(t) {
+    const { b, n } = t, v = qpow(b.q, n), vD = D(v, b.dec);
+    if (n === 0) return [{
+      lbl: 'Mennyi egy 0-tól különböző szám nulladik hatványa?',
+      body: ml(t.q + ' = ' + fRat('fV', 'érték')), ans: { fV: Q(1) },
+      hint: 'Megállapodás szerint bármely 0-tól különböző szám nulladik hatványa 1, így maradnak érvényesek a hatványazonosságok.',
+      check: x => eqQ(x.fV, Q(1)) ? okv('fV') : no(['fV'], 'Bármely 0-tól különböző szám nulladik hatványa 1.'),
+      apply(rs) { rs.push({ eq: '= 1', note: 'kész', fin: true }); }
+    }];
+    const ri = qinv(b.q), rD = D(ri, b.dec && isDec(ri)), m = -n;
+    return [{
+      lbl: 'Negatív kitevő: az alap reciprokát emeljük a kitevő ellentettjére.',
+      body: ml(t.q + ' = (' + fRat('fR', 'az alap reciproka') + ')' + fInt('fE', 'új kitevő', 'up sm')),
+      tip: b.dec ? 'A tizedes törtet érdemes közönséges törtként felírni, például 0,25 = 1/4.' : 'Törtet így írj: 3/2. Negatív számot így: −3.',
+      hint: 'A(z) ' + valH(b) + ' reciproka: ' + qH(ri) + '. A kitevő ellentettje: ' + m + '.',
+      ans: { fR: ri, fE: m },
+      check: x => multi([
+        { id: 'fR', ok: eqQ(x.fR, ri), msg: eqQ(x.fR, b.q) ? 'Az alap helyére a reciproka kerül.' : eqQ(x.fR, qneg(ri)) ? 'A reciprok előjele ugyanaz marad, mint az alapé.' : 'A reciprok: „fordítsd meg” a törtet (az egész szám nevezője 1).' },
+        { id: 'fE', ok: x.fE === m, msg: x.fE === n ? 'A kitevő ellentettje kell, az pozitív szám.' : 'A kitevő ' + mn(n) + ', ennek az ellentettje kell.' }
+      ]),
+      apply(rs) { rs.push({ eq: '= ' + pw(baseH(rD), m), note: 'reciprok, ellentett kitevő' }); }
+    }, {
+      lbl: 'Számold ki a hatványt!',
+      body: ml(pw(baseH(rD), m) + ' = ' + fRat('fV', 'érték', 'wide')),
+      tip: m > 1 ? pw(baseH(rD), m) + ' = ' + times(baseH(rD), m) + '. Törtnél a számlálót és a nevezőt is hatványozzuk.' : '',
+      hint: 'Negatív szám páros kitevőjű hatványa pozitív, páratlan kitevőjű hatványa negatív.',
+      ans: { fV: v },
+      check(x) {
+        if (eqQ(x.fV, v)) return okv('fV');
+        if (eqQ(x.fV, qneg(v))) return no(['fV'], 'Figyelj az előjelre! Negatív szám ' + (m % 2 ? 'páratlan' : 'páros') + ' kitevőjű hatványa ' + (m % 2 ? 'negatív' : 'pozitív') + '.');
+        if (m > 1 && eqQ(x.fV, qmul(ri, Q(m)))) return no(['fV'], 'A hatványozás nem a kitevővel való szorzás: ' + m + ' egyforma tényezőt szorzunk össze.');
+        return no(['fV'], 'Szorozd össze: ' + times(baseH(rD), m) + '.');
+      },
+      apply(rs) { rs.push({ eq: '= ' + valH(vD), note: 'kész', fin: true }); }
+    }];
+  },
+  quick(t) {
+    const { b, n } = t, v = qpow(b.q, n);
+    return {
+      showQ: false, body: ml(t.q + ' = ' + fRat('fV', 'érték', 'wide')), ans: { fV: v },
+      tip: 'Törtet így írj: 3/4, negatív számot így: −2.',
+      check(x) {
+        if (eqQ(x.fV, v)) return { ok: true };
+        if (n === 0) return { ok: false, msg: 'Bármely 0-tól különböző szám nulladik hatványa 1.' };
+        if (eqQ(x.fV, qpow(b.q, -n))) return { ok: false, msg: 'Negatív kitevőnél az alap reciprokát kell hatványozni.' };
+        if (eqQ(x.fV, qneg(v))) return { ok: false, msg: 'Figyelj az előjelre!' };
+        return { ok: false, msg: 'Még nem jó. Vedd az alap reciprokát, és emeld a kitevő ellentettjére!' };
+      }
+    };
+  },
+  ans: t => t.q + ' = ' + valH(D(qpow(t.b.q, t.n), t.b.dec)),
+  hint: t => t.n === 0 ? 'Bármely 0-tól különböző szám nulladik hatványa 1.' : 'Negatív kitevő: az alap reciprokát emeld a kitevő ellentettjére!'
+};
+
+/* ===================== 2. n-edik gyök ===================== */
+const SIGN_OPTS = ['nemnegatív szám', 'negatív szám', 'nincs értelmezve'];
+function genGyok(L) {
+  for (;;) {
+    if (L === 1) { const n = pick([2, 2, 3]), b = r(1, n === 2 ? 12 : 6); return { n, a: D(Q(b ** n)), b: D(Q(b)), und: false }; }
+    if (r(1, 7) === 1) {                                   // páros gyök negatív számból
+      const n = pick([2, 4]);
+      if (L === 2) { const c = r(2, n === 2 ? 9 : 4); return { n, a: D(Q(-(c ** n))), b: null, und: true }; }
+      const c = pick([Q(1, 10), Q(1, 5), Q(3, 10), Q(1, 2)]);
+      return { n, a: D(qneg(qpow(c, n)), true), b: null, und: true };
+    }
+    if (L === 2) {
+      const n = pick([3, 3, 4, 5, 6, 7, 10]);
+      if (n === 3 && r(1, 4) === 1) {
+        const [p, q] = pick([[2, 3], [1, 4], [3, 4], [2, 5], [1, 2], [3, 5], [1, 3]]), b = Q(pick([1, -1]) * p, q);
+        return { n, a: D(qpow(b, 3)), b: D(b), und: false };
+      }
+      const cs = []; for (let c = 2; c <= 10; c++) if (c ** n <= 1100) cs.push(c);
+      const c = pick(cs), s = n % 2 ? pick([1, -1]) : 1;
+      return { n, a: D(Q(s * c ** n)), b: D(Q(s * c)), und: false };
+    }
+    if (r(0, 1)) {                                         // tizedes tört
+      const c = pick([Q(1, 10), Q(1, 5), Q(3, 10), Q(1, 2), Q(2, 5)]), n = pick([2, 3, 4, 5]);
+      const b = n % 2 ? qmul(c, Q(pick([1, -1]))) : c;
+      return { n, a: D(qpow(b, n), true), b: D(b, true), und: false };
+    }
+    const n = pick([2, 3, 4]), [p, q] = pick([[2, 3], [3, 4], [1, 2], [2, 5], [4, 5], [3, 5], [5, 6]]);
+    if (q ** n > 1300) continue;
+    const b = Q((n % 2 ? pick([1, -1]) : 1) * p, q);
+    return { n, a: D(qpow(b, n)), b: D(b), und: false };
+  }
+}
+const GYOK = {
+  q: t => rootH(t.n, valH(t.a)),
+  ask: t => 'Add meg a gyök értékét! Ha a kifejezésnek nincs értelme, azt is jelezd.',
+  stages(t) {
+    const { n, a, b, und } = t, even = n % 2 === 0, neg = a.q.n < 0;
+    const want = und ? 2 : neg ? 1 : 0, S = [];
+    if (t.L > 1) S.push({
+      lbl: 'A gyökkitevő ' + (even ? 'páros' : 'páratlan') + ' (' + n + '), a gyökjel alatti szám ' + (neg ? 'negatív' : 'nemnegatív') + '. Mit mondhatunk az eredményről?',
+      body: fChoice('fC', SIGN_OPTS), ans: { fC: want },
+      hint: 'Egy szám páros kitevőjű hatványa nem lehet negatív, ezért páros gyököt csak nemnegatív számból vonunk, és az eredmény is nemnegatív. Páratlan gyöknél az eredmény előjele ugyanaz, mint a gyökjel alatti számé.',
+      check(x) {
+        if (x.fC === want) return okv('fC');
+        if (und) return no(['fC'], 'Egy szám páros kitevőjű hatványa soha nem negatív, ezért negatív számból páros gyököt nem vonunk.');
+        if (x.fC === 2) return no(['fC'], even ? 'Nemnegatív számból páros gyök is vonható.' : 'Páratlan gyökkitevőnél negatív számból is vonható gyök, például ' + rootH(3, '−8') + ' = −2, mert (−2)<sup>3</sup> = −8.');
+        return no(['fC'], neg ? 'Páratlan gyökkitevőnél az eredmény előjele ugyanaz, mint a gyökjel alatti számé.' : 'Nemnegatív szám gyöke nem lehet negatív.');
+      },
+      apply(rs) { if (und) rs.push({ eq: '→ nincs értelmezve', note: 'negatív számból páros gyök', fin: true }); else last(rs).note = 'az eredmény ' + SIGN_OPTS[want]; }
+    });
+    if (!und) S.push({
+      lbl: 'Melyik az a szám, amelynek ' + n + '. hatványa ' + valH(a) + '?' + (even ? ' (A nemnegatívat keressük.)' : ''),
+      body: ml(t.q + ' = ' + fRat('fB', 'a gyök értéke', 'wide')),
+      tip: a.dec ? 'Tizedes törtet is beírhatsz, például 0,2.' : a.q.d !== 1 ? 'Törtnél a számlálóból és a nevezőből külön vonhatsz gyököt.' : '',
+      hint: 'Próbálgass: ' + [1, 2, 3, 4, 5].map(k => pw(k, n) + ' = ' + k ** n).join(', ') + (a.dec ? '. Számold meg a tizedesjegyeket is!' : '.'),
+      ans: { fB: b.q },
+      check(x) {
+        if (eqQ(x.fB, b.q)) return okv('fB');
+        if (x.fB.none) return no(['fB'], 'Ennek a kifejezésnek van értelme.');
+        if (eqQ(x.fB, qneg(b.q))) return no(['fB'], even ? 'Páros kitevőjű gyök értéke nem lehet negatív.' : 'Figyelj az előjelre!');
+        if (eqQ(x.fB, qdiv(a.q, Q(n)))) return no(['fB'], 'A gyökvonás nem osztás: azt a számot keressük, amelynek ' + n + '. hatványa ' + valH(a) + '.');
+        if (small(x.fB, 1000)) { const p = qpow(x.fB, n); if (small(p, 1e12)) return no(['fB'], pw(baseH(D(x.fB, a.dec)), n) + ' = ' + valH(D(p, a.dec)) + ', ez nem ' + valH(a) + '.'); }
+        return no(['fB'], 'Még nem jó.');
+      },
+      apply(rs) { rs.push({ eq: '= ' + valH(b), note: pw(baseH(b), n) + ' = ' + valH(a), fin: true }); }
+    });
+    return S;
+  },
+  quick(t) {
+    return {
+      showQ: false, body: ml(t.q + ' = ' + fRat('fV', 'a gyök értéke', 'wide', true)),
+      tip: 'Ha a kifejezésnek nincs értelme, írd be: nincs.', ans: { fV: t.und ? { none: true } : t.b.q },
+      check(x) {
+        if (t.und) return x.fV.none ? { ok: true } : { ok: false, msg: 'Negatív számból páros gyököt nem vonunk: ennek nincs értelme.' };
+        if (x.fV.none) return { ok: false, msg: 'Ennek a kifejezésnek van értelme.' };
+        if (eqQ(x.fV, t.b.q)) return { ok: true };
+        if (eqQ(x.fV, qneg(t.b.q))) return { ok: false, msg: t.n % 2 ? 'Figyelj az előjelre!' : 'Páros kitevőjű gyök értéke nem lehet negatív.' };
+        return { ok: false, msg: 'Azt a számot keresd, amelynek ' + t.n + '. hatványa ' + valH(t.a) + '.' };
+      }
+    };
+  },
+  ans: t => t.und ? t.q + ': nincs értelmezve' : t.q + ' = ' + valH(t.b),
+  hint: t => 'Melyik szám ' + t.n + '. hatványa ' + valH(t.a) + '? Páros gyökkitevőnél figyelj az előjelre!'
+};
+
+/* ===================== 3. Törtkitevő ===================== */
+function genFrac(L) {
+  for (;;) {
+    let c, p, rq;
+    if (L === 1) { rq = r(2, 5); p = 1; c = D(Q(r(2, 12))); }
+    else if (L === 2) { rq = r(2, 5); p = r(2, 4); c = D(Q(r(2, 6))); }
+    else {
+      const k = r(1, 3);
+      if (k === 1) { rq = r(2, 4); p = -r(1, 3); c = D(Q(r(2, 9))); }
+      else if (k === 2) { rq = pick([2, 3]); p = pick([1, 2, -1, -2, 3]); const [a, b] = pick([[2, 3], [3, 4], [1, 2], [2, 5], [4, 5], [1, 3], [3, 2]]); c = D(Q(a, b)); }
+      else { rq = pick([2, 3]); p = pick([1, 2, -1]); c = D(pick([Q(1, 10), Q(1, 5), Q(3, 10), Q(1, 2), Q(2, 5)]), true); }
+    }
+    if (gcd(p, rq) !== 1) continue;
+    const a = D(qpow(c.q, rq), c.dec), v = qpow(c.q, p);
+    if (!small(a.q, 1100) || !small(v, 1100)) continue;
+    return { a, c, p, rq, v: D(v, c.dec && isDec(v)) };
+  }
+}
+const FRAC = {
+  q: t => pw(baseH(t.a), mn(t.p) + '/' + t.rq),
+  ask: t => 'Számold ki a törtkitevőjű hatvány értékét!',
+  stages(t) {
+    const { a, c, p, rq: q, v } = t, S = [];
+    S.push({
+      lbl: 'A kitevő nevezője (' + q + ') a gyökkitevő: ' + pw(baseH(a), mn(p) + '/' + q) + ' = ' + (p === 1 ? rootH(q, valH(a)) : pw('(' + rootH(q, valH(a)) + ')', mn(p))) + '. Először vonj ' + q + '. gyököt!',
+      body: ml(rootH(q, valH(a)) + ' = ' + fRat('fR', 'a gyök értéke', 'wide')),
+      hint: 'Melyik szám ' + q + '. hatványa ' + valH(a) + '?',
+      ans: { fR: c.q },
+      check(x) {
+        if (eqQ(x.fR, c.q)) return okv('fR');
+        if (eqQ(x.fR, qdiv(a.q, Q(q)))) return no(['fR'], 'Nem osztunk, hanem gyököt vonunk.');
+        if (small(x.fR, 1000)) { const pp = qpow(x.fR, q); if (small(pp, 1e12)) return no(['fR'], pw(baseH(D(x.fR, a.dec)), q) + ' = ' + valH(D(pp, a.dec)) + ', ez nem ' + valH(a) + '.'); }
+        return no(['fR'], 'Még nem jó.');
+      },
+      apply(rs) {
+        if (p === 1) rs.push({ eq: '= ' + rootH(q, valH(a)) + ' = ' + valH(c), note: 'kész', fin: true });
+        else rs.push({ eq: '= ' + pw('(' + rootH(q, valH(a)) + ')', mn(p)) + ' = ' + pw(baseH(c), mn(p)), note: rootH(q, valH(a)) + ' = ' + valH(c) });
+      }
+    });
+    if (p !== 1) S.push({
+      lbl: 'Most emeld a(z) ' + mn(p) + '. hatványra!',
+      body: ml(pw(baseH(c), mn(p)) + ' = ' + fRat('fV', 'érték', 'wide')),
+      tip: p < 0 ? 'Negatív kitevő: az alap reciprokát emeljük a kitevő ellentettjére.' : '',
+      hint: p < 0 ? pw(baseH(c), mn(p)) + ' = ' + pw(baseH(D(qinv(c.q))), -p) + '.' : pw(baseH(c), p) + ' = ' + times(baseH(c), p) + '.',
+      ans: { fV: v.q },
+      check(x) {
+        if (eqQ(x.fV, v.q)) return okv('fV');
+        if (p < 0 && eqQ(x.fV, qpow(c.q, -p))) return no(['fV'], 'Negatív kitevő: a reciprokot kell venni!');
+        if (eqQ(x.fV, qmul(c.q, Q(p)))) return no(['fV'], 'Hatványozni kell, nem a kitevővel szorozni.');
+        return no(['fV'], 'Számold ki újra: ' + pw(baseH(c), mn(p)) + '.');
+      },
+      apply(rs) { rs.push({ eq: '= ' + valH(v), note: 'kész', fin: true }); }
+    });
+    return S;
+  },
+  quick(t) {
+    return {
+      showQ: false, body: ml(t.q + ' = ' + fRat('fV', 'érték', 'wide')), ans: { fV: t.v.q },
+      check(x) {
+        if (eqQ(x.fV, t.v.q)) return { ok: true };
+        if (eqQ(x.fV, t.c.q) && t.p !== 1) return { ok: false, msg: 'A gyökvonás megvan, de még emelni kell a(z) ' + mn(t.p) + '. hatványra.' };
+        if (t.p < 0 && eqQ(x.fV, qpow(t.c.q, -t.p))) return { ok: false, msg: 'Negatív kitevő: a reciprokot kell venni!' };
+        return { ok: false, msg: 'Még nem jó. A nevező a gyökkitevő, a számláló a hatványkitevő.' };
+      }
+    };
+  },
+  ans: t => t.q + ' = ' + valH(t.v),
+  hint: t => 'A nevező (' + t.rq + ') a gyökkitevő: először vonj ' + t.rq + '. gyököt, aztán emeld a(z) ' + mn(t.p) + '. hatványra!'
+};
+
+/* ===================== 4. Közös alapra hozás ===================== */
+function genAlap(L) {
+  for (;;) {
+    const B = L === 2 ? pick([2, 2, 3, 5]) : pick([2, 3]);
+    const kmax = { 2: 6, 3: 4, 5: 3 }[B];
+    const cnt = L === 3 ? pick([2, 3]) : 2, fs = [];
+    while (fs.length < cnt) {
+      let f;
+      if (L === 1) f = { ty: 'p', k: r(1, kmax), m: r(1, 4) };
+      else if (L === 2) f = { ty: pick(['p', 'p', 'pp']), k: pick([1, -1]) * r(1, kmax), m: pick([1, -1]) * r(1, 4) };
+      else f = (fs.length === 0 || r(0, 1)) ? { ty: 'r', k: r(1, Math.min(kmax, 4)), m: r(1, 3), qq: r(2, 4) } : { ty: 'p', k: pick([1, -1]) * r(1, kmax), m: pick([1, -1]) * r(1, 3) };
+      if (f.ty === 'r' && (f.k * f.m) % f.qq === 0) continue;
+      if (f.ty === 'r' && B ** (f.k * f.m) > 4096) continue;
+      if (f.ty === 'p' && B ** Math.abs(f.k * f.m) > 1e7) continue;
+      f.e = f.ty === 'r' ? Q(f.k * f.m, f.qq) : Q(f.k * f.m);
+      fs.push(f);
+    }
+    if (fs.every(f => f.ty !== 'pp' && f.k === 1)) continue;
+    const ops = fs.map((f, i) => i === 0 ? '' : pick(['·', ':']));
+    let tot = Q(0); fs.forEach((f, i) => { tot = ops[i] === ':' ? qsub(tot, f.e) : qadd(tot, f.e); });
+    if (Math.abs(tot.n) > 40) continue;
+    return { B, fs, ops, tot };
+  }
+}
+const alapBase = (B, k) => k > 0 ? String(B ** k) : frH(1, B ** -k);
+function factorH(t, f) {
+  const bs = alapBase(t.B, f.k);
+  if (f.ty === 'pp') return pw('(' + pw(t.B, mn(f.k)) + ')', mn(f.m));
+  if (f.ty === 'r') return rootH(f.qq, f.m === 1 ? bs : pw(bs, f.m));
+  return f.m === 1 ? bs : pw(f.k < 0 ? '(' + bs + ')' : bs, mn(f.m));
+}
+const joinOps = (t, h) => t.fs.map((f, i) => (i ? ' ' + t.ops[i] + ' ' : '') + h(f, i)).join('');
+const ALAP = {
+  q: t => joinOps(t, f => factorH(t, f)),
+  ask: t => 'Írd fel ' + t.B + ' hatványaként! A kitevő lehet negatív vagy tört is.',
+  stages(t) {
+    const { B, fs, ops, tot } = t;
+    const row = joinOps(t, f => pw(B, eH(f.e)));
+    function err(f, v) {
+      if (f.m !== 1 && f.ty !== 'r' && eqQ(v, Q(f.k))) return 'A hatvány hatványánál a kitevőket összeszorozzuk.';
+      if (f.ty === 'r' && eqQ(v, Q(f.k * f.m))) return 'A gyökvonás a kitevőt elosztja a gyökkitevővel: ' + rootH('n', pw(I('a'), I('m'))) + ' = ' + pw(I('a'), I('m') + '/' + I('n')) + '.';
+      if (eqQ(v, qneg(f.e))) return 'Figyelj az előjelre: a reciprok negatív kitevőt jelent, például ' + frH(1, B) + ' = ' + pw(B, '−1') + '.';
+      return 'Nézd meg újra: ' + alapBase(B, f.k) + ' = ' + pw(B, mn(f.k)) + '.';
+    }
+    return [{
+      lbl: 'Írd fel mindegyik tényezőt ' + B + ' hatványaként!',
+      body: fs.map((f, i) => ml(factorH(t, f) + ' = ' + B + fRat('fE' + i, (i + 1) + '. tényező kitevője', 'up wide'))).join(''),
+      tip: 'A kitevő lehet negatív szám vagy tört is, például −3 vagy 2/3.',
+      hint: 'Például ' + frH(1, B ** 2) + ' = ' + pw(B, '−2') + ', (' + pw(B, 2) + ')<sup>3</sup> = ' + pw(B, 6) + ' és ' + rootH(3, pw(B, 2)) + ' = ' + pw(B, '2/3') + '.',
+      ans: Object.fromEntries(fs.map((f, i) => ['fE' + i, f.e])),
+      check: x => multi(fs.map((f, i) => ({ id: 'fE' + i, ok: eqQ(x['fE' + i], f.e), msg: err(f, x['fE' + i]) }))),
+      apply(rs) { rs.push({ eq: '= ' + row, note: 'közös alap: ' + B }); }
+    }, {
+      lbl: 'Azonos alapú hatványok szorzásakor a kitevőket összeadjuk, osztásakor kivonjuk.',
+      body: ml(row + ' = ' + B + fRat('fT', 'a kitevő', 'up wide')),
+      hint: 'Számold ki: ' + fs.map((f, i) => (i ? (ops[i] === ':' ? ' − ' : ' + ') : '') + (f.e.n < 0 && i ? '(' + eH(f.e) + ')' : eH(f.e))).join('') + '.',
+      ans: { fT: tot },
+      check(x) {
+        if (eqQ(x.fT, tot)) return okv('fT');
+        const all = fs.reduce((s, f) => qadd(s, f.e), Q(0)), prod = fs.reduce((s, f) => qmul(s, f.e), Q(1));
+        if (ops.includes(':') && eqQ(x.fT, all)) return no(['fT'], 'Osztásnál a kitevőket ki kell vonni!');
+        if (eqQ(x.fT, prod)) return no(['fT'], 'A kitevőket nem szorozzuk: szorzásnál összeadjuk, osztásnál kivonjuk őket.');
+        return no(['fT'], 'Számold ki újra a kitevők összegét (osztásnál különbségét)!');
+      },
+      apply(rs) { rs.push({ eq: '= ' + pw(B, eH(tot)), note: 'kész', fin: true }); }
+    }];
+  },
+  quick(t) {
+    return {
+      showQ: false, body: ml(t.q + ' = ' + t.B + fRat('fT', 'a kitevő', 'up wide')), ans: { fT: t.tot },
+      tip: 'A kitevő lehet negatív szám vagy tört is, például −3 vagy 2/3.',
+      check: x => eqQ(x.fT, t.tot) ? { ok: true } : { ok: false, msg: 'Még nem jó. Írd fel külön-külön a tényezőket ' + t.B + ' hatványaként, aztán vond össze a kitevőket!' }
+    };
+  },
+  ans: t => t.q + ' = ' + pw(t.B, eH(t.tot)),
+  hint: t => 'Írd fel mindegyik tényezőt ' + t.B + ' hatványaként, aztán szorzásnál add össze, osztásnál vond ki a kitevőket!'
+};
+
+
+/* ===================== 5. Logaritmus értéke ===================== */
+function genLog(L) {
+  for (;;) {
+    let c, i, j;
+    if (L === 1) { c = pick([2, 3, 5, 10]); i = 1; j = Q(r(0, { 2: 6, 3: 5, 5: 4, 10: 4 }[c])); }
+    else if (L === 2) {
+      c = pick([2, 3, 5, 7, 10]);
+      if (r(0, 1)) { i = 1; j = Q(-r(1, c === 2 ? 5 : 3)); }
+      else { i = 2; j = Q(pick([1, -1, 3])); }
+    } else {
+      c = pick([2, 3, 5]);
+      const k = r(1, 3);
+      if (k === 1) { i = pick([2, 3]); j = Q(pick([1, -1]) * r(1, 4)); if (j.n % i === 0) continue; }
+      else if (k === 2) { i = -1; j = Q(pick([1, -1]) * r(1, 4)); }
+      else { i = 1; j = Q(pick([1, -1]), pick([2, 3])); }
+    }
+    if (c ** Math.abs(i) > 125) continue;
+    if (j.d === 1 && c ** Math.abs(j.n) > 1000) continue;
+    return { c, i, j, x: qdiv(j, Q(i)) };
+  }
+}
+const logA = t => t.i > 0 ? String(t.c ** t.i) : '1/' + t.c ** -t.i;                 // alsó indexben
+const logAB = t => t.i > 0 ? String(t.c ** t.i) : '(' + frH(1, t.c ** -t.i) + ')';      // hatványalapként
+function logB(t) {
+  const { c, j } = t;
+  if (j.d === 1) return j.n >= 0 ? String(c ** j.n) : c === 10 ? decStr(Q(1, 10 ** -j.n)) : frH(1, c ** -j.n);
+  return j.n > 0 ? rootH(j.d, c) : frH(1, rootH(j.d, c));
+}
+const logBB = t => (t.j.n < 0 && !(t.c === 10 && t.j.d === 1)) ? '(' + logB(t) + ')' : logB(t);
+function defStage(lbl, opts, rowEq) {
+  const ch = choiceOf(opts);
+  return {
+    lbl, body: fChoice('fC', ch.html), ans: { fC: ch.ans },
+    hint: 'A logaritmus egy kitevő: log<sub>' + I('a') + '</sub> ' + I('b') + ' az a kitevő, amelyre ' + I('a') + '-t emelve ' + I('b') + '-t kapunk.',
+    check: x => x.fC === ch.ans ? okv('fC') : no(['fC'], 'Nem ez. ' + 'log<sub>' + I('a') + '</sub> ' + I('b') + ' = ' + I('c') + ' azt jelenti, hogy ' + pw(I('a'), I('c')) + ' = ' + I('b') + '.'),
+    apply(rs) { rs.push({ eq: rowEq, note: 'a logaritmus definíciója' }); }
+  };
+}
+const LOG = {
+  q: t => logH(logA(t), logB(t)),
+  ask: t => 'Számold ki a logaritmus pontos értékét!',
+  init: t => [{ eq: t.q + ' = ' + X, note: '' }],
+  stages(t) {
+    const { c, i, j, x } = t, S = [];
+    S.push(defStage('Mit jelent a ' + t.q + ' = ' + X + ' egyenlőség?',
+      [pw(logAB(t), X) + ' = ' + logB(t), pw(X, logA(t)) + ' = ' + logB(t), pw(logBB(t), X) + ' = ' + logA(t)],
+      pw(logAB(t), X) + ' = ' + logB(t)));
+    const jErr = v => j.n === 0 && j.d === 1 ? 'Bármely 0-tól különböző szám nulladik hatványa 1.'
+      : eqQ(v, qneg(j)) ? 'Figyelj az előjelre: a reciprok negatív kitevőt jelent, például ' + frH(1, c) + ' = ' + pw(c, '−1') + '.'
+        : j.d > 1 ? 'A négyzetgyök az 1/2-edik, a köbgyök az 1/3-adik hatvány.' : 'Melyik kitevővel lesz ' + pw(c, '?') + ' = ' + logB(t) + '?';
+    if (i === 1) S.push({
+      lbl: 'Írd fel a(z) ' + logB(t) + ' számot ' + c + ' hatványaként!',
+      body: ml(logB(t) + ' = ' + c + fRat('fJ', 'kitevő', 'up wide')),
+      hint: 'Például ' + frH(1, c * c) + ' = ' + pw(c, '−2') + ' és ' + rootH(2, c) + ' = ' + pw(c, '1/2') + '.',
+      ans: { fJ: j },
+      check: x => eqQ(x.fJ, j) ? okv('fJ') : no(['fJ'], jErr(x.fJ)),
+      apply(rs) { rs.push({ eq: pw(c, X) + ' = ' + pw(c, eH(j)), note: 'a kitevők egyenlők' }); rs.push({ eq: t.q + ' = ' + qH(x), note: 'kész', fin: true }); }
+    });
+    else {
+      S.push({
+        lbl: 'Írd fel mindkét számot ' + c + ' hatványaként!',
+        body: ml(logA(t).replace('1/' + c, frH(1, c)) + ' = ' + c + fInt('fI', 'az alap kitevője', 'up sm')) + ml(logB(t) + ' = ' + c + fRat('fJ', 'a szám kitevője', 'up wide')),
+        hint: 'Például ' + c * c + ' = ' + pw(c, 2) + ', ' + frH(1, c) + ' = ' + pw(c, '−1') + ' és ' + rootH(2, c) + ' = ' + pw(c, '1/2') + '.',
+        ans: { fI: i, fJ: j },
+        check: x => multi([
+          { id: 'fI', ok: x.fI === i, msg: x.fI === -i ? 'Figyelj az előjelre az alapnál!' : 'Az alap: ' + logA(t) + ' = ' + pw(c, '?') },
+          { id: 'fJ', ok: eqQ(x.fJ, j), msg: jErr(x.fJ) }
+        ]),
+        apply(rs) { rs.push({ eq: pw('(' + pw(c, mn(i)) + ')', X) + ' = ' + pw(c, eH(j)), note: 'közös alap: ' + c }); }
+      });
+      S.push({
+        lbl: pw('(' + pw(c, mn(i)) + ')', X) + ' = ' + pw(c, coefX(i)) + ', és két hatvány csak akkor egyenlő, ha a kitevők egyenlők.',
+        body: ml(coefX(i) + ' = ' + qH(j) + tx(', tehát ') + X + ' = ' + fRat('fX', 'x', 'wide')),
+        hint: 'Oszd el mindkét oldalt ' + mn(i) + '-' + suffix(i) + '!',
+        ans: { fX: x },
+        check(v) {
+          if (eqQ(v.fX, x)) return okv('fX');
+          if (eqQ(v.fX, qmul(j, Q(i)))) return no(['fX'], 'Szorozni nem kell: oszd el mindkét oldalt ' + mn(i) + '-' + suffix(i) + '!');
+          if (eqQ(v.fX, qneg(x))) return no(['fX'], 'Figyelj az előjelre!');
+          if (j.n !== 0 && eqQ(v.fX, qdiv(Q(i), j))) return no(['fX'], 'Fordítva osztottál.');
+          return no(['fX'], 'Oszd el: ' + qH(j) + ' : ' + (i < 0 ? '(' + mn(i) + ')' : i) + '.');
+        },
+        apply(rs) { rs.push({ eq: coefX(i) + ' = ' + qH(j) }); rs.push({ eq: t.q + ' = ' + qH(x), note: 'kész', fin: true }); }
+      });
+    }
+    return S;
+  },
+  quick: t => ({
+    showQ: false, body: ml(t.q + ' = ' + fRat('fX', 'a logaritmus értéke', 'wide')), ans: { fX: t.x },
+    check: v => eqQ(v.fX, t.x) ? { ok: true } : eqQ(v.fX, qneg(t.x)) ? { ok: false, msg: 'Figyelj az előjelre!' } : { ok: false, msg: 'Még nem jó. Melyik kitevőre kell emelni a(z) ' + logA(t) + '-t, hogy ' + logB(t) + ' legyen?' }
+  }),
+  ans: t => t.q + ' = ' + qH(t.x),
+  hint: t => 'Írd fel az alapot és a számot is ' + t.c + ' hatványaként, és hasonlítsd össze a kitevőket!'
+};
+
+/* ===================== 6. Logaritmus ↔ hatvány: hiányzó szám ===================== */
+function genLogdef(L) {
+  const form = pick(L === 1 ? ['arg', 'arg', 'base', 'id'] : ['arg', 'base', 'id']);
+  for (;;) {
+    if (form === 'arg') {
+      let c, i, j;
+      if (L === 1) { c = r(2, 10); i = 1; j = r(1, 4); }
+      else if (L === 2) { c = pick([2, 3, 5]); i = pick([1, 2, 3]); j = pick([1, -1]) * r(1, 4); if (i === 1 && j > 0) continue; }
+      else { c = pick([2, 3, 5, 10]); i = -1; j = pick([1, -1]) * r(1, 4); }
+      if (c ** Math.abs(j) > 1000 || c ** Math.abs(i) > 125) continue;
+      const dec = i < 0 && [2, 5, 10].includes(c) && r(0, 1) === 1;
+      const a = D(qpow(Q(c), i), dec);
+      return { form, a, rr: Q(j, i), k: D(qpow(Q(c), j), dec) };
+    }
+    if (form === 'base') {
+      let k, n;
+      if (L === 1) { k = Q(r(2, 6)); n = r(2, 3); }
+      else if (L === 2) { k = pick([Q(r(2, 5)), Q(1, r(2, 5)), Q(2, 3), Q(3, 2)]); n = r(2, 4); }
+      else { k = pick([Q(r(2, 6)), Q(1, r(2, 5)), Q(2, 3)]); n = -r(1, 3); }
+      const b = qpow(k, n);
+      if (!small(b, 1000)) continue;
+      return { form, kq: k, n, b: D(b) };
+    }
+    if (L === 3) {
+      const c = pick([2, 3, 5]), i = pick([2, 3]), bb = r(2, 5);
+      if (bb ** i > 125 || c ** i > 125 || bb === c) continue;
+      return { form, c, i, bb };
+    }
+    const a = L === 1 ? D(Q(r(2, 9))) : pick([D(Q(2, 5), true), D(Q(1, 2), true), D(Q(1, 3)), D(Q(3, 2), true), D(Q(2, 3))]);
+    const bb = r(2, 20);
+    if (a.q.d === 1 && a.q.n === bb) continue;
+    return { form, a, bb: D(Q(bb)) };
+  }
+}
+const LOGDEF = {
+  q(t) {
+    if (t.form === 'arg') return logH(subT(t.a), I('k')) + ' = ' + qH(t.rr);
+    if (t.form === 'base') return logH(I('k'), valH(t.b)) + ' = ' + mn(t.n);
+    if (t.a) return pw(baseH(t.a), logH(subT(t.a), valH(t.bb)));
+    return pw(t.c ** t.i, logH(t.c, t.bb));
+  },
+  ask: t => t.form === 'id' ? 'Számold ki a kifejezés értékét!' : 'Melyik számot jelöli a ' + I('k') + '?',
+  stages(t) {
+    if (t.form === 'arg') {
+      const { a, rr, k } = t, aB = baseH(a);
+      return [defStage('Írd át hatványalakba! Melyik egyenlőség jelenti ugyanezt?',
+        [pw(aB, eH(rr)) + ' = ' + I('k'), pw(I('k'), eH(rr)) + ' = ' + valH(a), pw(rr.d === 1 && rr.n >= 0 ? qH(rr) : '(' + qH(rr) + ')', subT(a)) + ' = ' + I('k')],
+        pw(aB, eH(rr)) + ' = ' + I('k')), {
+        lbl: 'Számold ki a hatványt!',
+        body: ml(I('k') + ' = ' + pw(aB, eH(rr)) + ' = ' + fRat('fK', 'k', 'wide')),
+        tip: rr.d > 1 ? 'Törtkitevő: a nevező a gyökkitevő, például ' + pw(8, '4/3') + ' = ' + pw('(' + rootH(3, 8) + ')', 4) + ' = 16.' : rr.n < 0 ? 'Negatív kitevő: az alap reciprokát emeljük a kitevő ellentettjére.' : '',
+        hint: rr.d > 1 ? 'Először vonj ' + rr.d + '. gyököt a(z) ' + valH(a) + '-ból/-ből, aztán hatványozz!' : pw(aB, eH(rr)) + ' = ' + (rr.n > 0 ? times(aB, rr.n) : pw(baseH(D(qinv(a.q), a.dec)), -rr.n)),
+        ans: { fK: k.q },
+        check(x) {
+          if (eqQ(x.fK, k.q)) return okv('fK');
+          if (eqQ(x.fK, qmul(a.q, rr))) return no(['fK'], 'Nem szorozni kell, hanem hatványozni.');
+          if (eqQ(x.fK, qinv(k.q))) return no(['fK'], 'Figyelj a kitevő előjelére: negatív kitevő esetén reciprokot veszünk.');
+          return no(['fK'], 'Számold ki újra: ' + pw(aB, eH(rr)) + '.');
+        },
+        apply(rs) { rs.push({ eq: I('k') + ' = ' + valH(k), note: 'kész', fin: true }); }
+      }];
+    }
+    if (t.form === 'base') {
+      const { kq, n, b } = t;
+      return [defStage('Írd át hatványalakba! Melyik egyenlőség jelenti ugyanezt?',
+        [pw(I('k'), mn(n)) + ' = ' + valH(b), pw(baseH(b), mn(n)) + ' = ' + I('k'), pw(n < 0 ? '(' + mn(n) + ')' : n, I('k')) + ' = ' + valH(b)],
+        pw(I('k'), mn(n)) + ' = ' + valH(b)), {
+        lbl: 'Melyik pozitív szám ' + mn(n) + '. hatványa ' + valH(b) + '?',
+        body: ml(pw(I('k'), mn(n)) + ' = ' + valH(b) + tx(', tehát ') + I('k') + ' = ' + fRat('fK', 'k', 'wide')),
+        tip: 'A logaritmus alapja csak pozitív, 1-től különböző szám lehet.' + (n < 0 ? ' Negatív kitevő: ' + pw(I('k'), mn(n)) + ' = ' + pw('(1/' + I('k') + ')', -n) + '.' : ''),
+        hint: n < 0 ? 'Először keresd meg azt a számot, amelynek ' + (-n) + '. hatványa ' + valH(b) + ', aztán vedd a reciprokát!' : 'Próbálgass: melyik szám ' + n + '. hatványa ' + valH(b) + '?',
+        ans: { fK: kq },
+        check(x) {
+          if (eqQ(x.fK, kq)) return okv('fK');
+          if (eqQ(x.fK, qneg(kq))) return no(['fK'], 'A logaritmus alapja csak pozitív szám lehet.');
+          if (eqQ(x.fK, qinv(kq))) return no(['fK'], 'Figyelj a negatív kitevőre: reciprokot kell venni!');
+          if (eqQ(x.fK, qdiv(b.q, Q(n)))) return no(['fK'], 'Nem osztunk, hanem gyököt vonunk.');
+          return no(['fK'], 'Ellenőrizd: ' + I('k') + '-t a(z) ' + mn(n) + '. hatványra emelve ' + valH(b) + '-t kell kapnod.');
+        },
+        apply(rs) { rs.push({ eq: I('k') + ' = ' + qH(kq), note: 'kész', fin: true }); }
+      }];
+    }
+    if (t.a) {
+      const v = t.bb.q;
+      return [{
+        lbl: 'A log<sub>' + subT(t.a) + '</sub> ' + valH(t.bb) + ' az a kitevő, amelyre ' + valH(t.a) + '-t emelve ' + valH(t.bb) + '-t kapunk. Mit kapunk, ha ' + valH(t.a) + '-t éppen erre a kitevőre emeljük?',
+        body: ml(t.q + ' = ' + fRat('fK', 'érték', 'wide')),
+        hint: 'A definíció szerint ' + pw(I('a'), 'log<sub>' + I('a') + '</sub> ' + I('b')) + ' = ' + I('b') + '.',
+        ans: { fK: v },
+        check: x => eqQ(x.fK, v) ? okv('fK') : no(['fK'], eqQ(x.fK, t.a.q) ? 'Nem az alapot kapjuk vissza.' : 'Gondold végig a logaritmus definícióját: ' + pw(I('a'), 'log<sub>' + I('a') + '</sub> ' + I('b')) + ' = ' + I('b') + '.'),
+        apply(rs) { rs.push({ eq: '= ' + valH(t.bb), note: 'a logaritmus definíciója', fin: true }); }
+      }];
+    }
+    const { c, i, bb } = t, inner = pw(c, logH(c, bb)), v = Q(bb ** i);
+    return [{
+      lbl: 'Írd fel a(z) ' + c ** i + '-t ' + c + ' hatványaként!',
+      body: ml(c ** i + ' = ' + c + fInt('fI', 'kitevő', 'up sm')),
+      hint: c ** i + ' = ' + times(c, i) + '.',
+      ans: { fI: i },
+      check: x => x.fI === i ? okv('fI') : no(['fI'], 'Hányszor kell a(z) ' + c + '-t önmagával szorozni, hogy ' + c ** i + ' legyen?'),
+      apply(rs) { rs.push({ eq: '= ' + pw('(' + pw(c, mn(i)) + ')', logH(c, bb)) + ' = ' + pw('(' + inner + ')', i), note: 'hatvány hatványa' }); }
+    }, {
+      lbl: 'A zárójelben ' + inner + ' = ' + bb + ' (a logaritmus definíciója). Mennyi a hatvány?',
+      body: ml(pw('(' + inner + ')', i) + ' = ' + pw(bb, i) + ' = ' + fRat('fK', 'érték', 'wide')),
+      hint: pw(bb, i) + ' = ' + times(bb, i) + '.',
+      ans: { fK: v },
+      check(x) {
+        if (eqQ(x.fK, v)) return okv('fK');
+        if (eqQ(x.fK, Q(bb))) return no(['fK'], 'Még emeld a(z) ' + i + '. hatványra!');
+        if (eqQ(x.fK, Q(bb * i))) return no(['fK'], 'A hatványozás nem szorzás: ' + pw(bb, i) + ' = ' + times(bb, i) + '.');
+        return no(['fK'], 'Számold ki: ' + pw(bb, i) + '.');
+      },
+      apply(rs) { rs.push({ eq: '= ' + pw(bb, i) + ' = ' + v.n, note: 'kész', fin: true }); }
+    }];
+  },
+  quick(t) {
+    const want = t.form === 'arg' ? t.k.q : t.form === 'base' ? t.kq : t.a ? t.bb.q : Q(t.bb ** t.i);
+    const isId = t.form === 'id';
+    return {
+      showQ: isId ? false : true, body: ml((isId ? t.q + ' = ' : I('k') + ' = ') + fRat('fK', 'érték', 'wide')), ans: { fK: want },
+      check(x) {
+        if (eqQ(x.fK, want)) return { ok: true };
+        if (t.form === 'base' && eqQ(x.fK, qneg(want))) return { ok: false, msg: 'A logaritmus alapja csak pozitív szám lehet.' };
+        return { ok: false, msg: 'Még nem jó. ' + (isId ? 'Gondolj a definícióra: ' + pw(I('a'), 'log<sub>' + I('a') + '</sub> ' + I('b')) + ' = ' + I('b') + '.' : 'Írd át hatványalakba: log<sub>' + I('a') + '</sub> ' + I('b') + ' = ' + I('c') + ' ⇔ ' + pw(I('a'), I('c')) + ' = ' + I('b') + '.') };
+      }
+    };
+  },
+  ans(t) {
+    if (t.form === 'arg') return I('k') + ' = ' + valH(t.k);
+    if (t.form === 'base') return I('k') + ' = ' + qH(t.kq);
+    return t.q + ' = ' + (t.a ? valH(t.bb) : t.bb ** t.i);
+  },
+  hint: t => t.form === 'id' ? 'A definíció szerint ' + pw(I('a'), 'log<sub>' + I('a') + '</sub> ' + I('b')) + ' = ' + I('b') + '.' : 'Írd át hatványalakba: log<sub>' + I('a') + '</sub> ' + I('b') + ' = ' + I('c') + ' azt jelenti, hogy ' + pw(I('a'), I('c')) + ' = ' + I('b') + '.'
+};
+
+/* ===================== 7. Exponenciális egyenlet közös alappal ===================== */
+function powD(c, i) { return i > 0 ? D(Q(c ** i)) : D(Q(1, c ** -i), c === 2 || c === 10 || (c === 5 && i === -1)); }
+function genExpeq(L) {
+  for (;;) {
+    let c, i, m, n, j;
+    if (L === 1) { c = pick([2, 3, 5, 10]); i = 1; m = 1; n = pick([0, 0, 1, -1, 2, -2]); j = r(-2, c === 2 ? 6 : 4); }
+    else if (L === 2) { c = pick([2, 3, 5, 10]); i = pick([1, 1, -1]); m = r(1, 4); n = r(-3, 3); j = r(-3, c === 2 ? 6 : 4); }
+    else { c = pick([2, 3, 5]); i = pick([2, 3, -2]); m = r(1, 3); n = r(-2, 2); j = r(-3, 5); }
+    if (c ** Math.abs(j) > 1000 || c ** Math.abs(i) > 125) continue;
+    if (L > 1 && m === 1 && n === 0 && i === 1) continue;
+    const x = Q(j - i * n, i * m);
+    if (L === 3 && x.d === 1 && r(0, 1)) continue;
+    const dec = c === 10 || (c === 2 && j < 0 && r(0, 1) === 1);
+    return { c, i, m, n, j, x, aD: powD(c, i), bD: D(qpow(Q(c), j), dec) };
+  }
+}
+const EXPEQ = {
+  q: t => pw(baseH(t.aD), linH(t.m, t.n)) + ' = ' + valH(t.bD),
+  ask: t => 'Oldd meg az egyenletet a valós számok halmazán!',
+  stages(t) {
+    const { c, i, m, n, j, x, aD, bD } = t, im = i * m, inn = i * n;
+    const wantL = P(M(im, { x: 1 }), M(inn));
+    return [{
+      lbl: i === 1 ? 'Írd fel a jobb oldalt is ' + c + ' hatványaként!' : 'Írd fel mindkét oldalt ' + c + ' hatványaként!',
+      body: (i !== 1 ? ml(tx('bal oldal: ') + pw(baseH(aD), linH(m, n)) + ' = ' + c + fExprUp('fL', 'a bal oldal kitevője')) : '') +
+        ml(tx('jobb oldal: ') + valH(bD) + ' = ' + c + fInt('fR', 'a jobb oldal kitevője', 'up sm')),
+      tip: i !== 1 ? 'A bal oldal kitevőjét zárójel nélkül írd, például 6x−2. Hatvány hatványánál a kitevőket szorozzuk.' : '',
+      hint: (i !== 1 ? valH(aD) + ' = ' + pw(c, mn(i)) + ', ezért ' + pw(baseH(aD), '(' + linH(m, n) + ')') + ' = ' + pw(c, mn(i) + '(' + linH(m, n) + ')') + '. ' : '') +
+        'A jobb oldal: ' + valH(bD) + ' = ' + pw(c, '?'),
+      ans: Object.assign({ fR: j }, i !== 1 ? { fL: linT(im, inn) } : {}),
+      check(x) {
+        const specs = [];
+        if (i !== 1) {
+          const p = x.fL.p;
+          specs.push({
+            id: 'fL', ok: peq(p, wantL),
+            msg: peq(p, P(M(im, { x: 1 }), M(n))) ? 'A kitevő minden tagját szorozni kell ' + mn(i) + '-' + suffix(i) + '.'
+              : peq(p, P(M(m, { x: 1 }), M(n))) ? 'Hatvány hatványánál a kitevőket össze kell szorozni: ' + valH(aD) + ' = ' + pw(c, mn(i)) + '.'
+                : 'Nézd meg újra: ' + valH(aD) + ' = ' + pw(c, mn(i)) + ', és a kitevőt szorozni kell ' + mn(i) + '-' + suffix(i) + '.'
+          });
+        }
+        specs.push({ id: 'fR', ok: x.fR === j, msg: x.fR === -j ? 'Figyelj a jobb oldal kitevőjének előjelére: a reciprok negatív kitevőt jelent.' : 'A jobb oldal: ' + valH(bD) + ' = ' + pw(c, '?') + '.' });
+        return multi(specs);
+      },
+      apply(rs) { rs.push({ eq: pw(c, linH(im, inn)) + ' = ' + pw(c, mn(j)), note: 'közös alap: ' + c }); }
+    }, {
+      lbl: 'Az exponenciális függvény szigorúan monoton, ezért a két hatvány csak akkor egyenlő, ha a kitevők egyenlők.',
+      body: ml(linH(im, inn) + ' = ' + mn(j) + tx(', tehát ') + X + ' = ' + fRat('fX', 'x', 'wide')),
+      hint: 'Rendezd az egyenletet: ' + (inn ? 'vidd át a számot a másik oldalra, ' : '') + (im !== 1 ? 'aztán oszd el ' + mn(im) + '-' + suffix(im) + '.' : ''),
+      ans: { fX: x },
+      check(v) {
+        if (eqQ(v.fX, x)) return okv('fX');
+        if (im !== 1 && eqQ(v.fX, Q(j - inn))) return no(['fX'], 'Ne felejts el osztani az ' + X + ' együtthatójával (' + mn(im) + ')!');
+        if (inn && eqQ(v.fX, Q(j + inn, im))) return no(['fX'], 'Figyelj az előjelre, amikor a számot átviszed a másik oldalra!');
+        return no(['fX'], 'Oldd meg: ' + linH(im, inn) + ' = ' + mn(j) + '.');
+      },
+      apply(rs) { rs.push({ eq: linH(im, inn) + ' = ' + mn(j), note: 'a kitevők egyenlők' }); rs.push({ eq: X + ' = ' + qH(x), note: 'kész', fin: true }); }
+    }];
+  },
+  quick: t => ({
+    body: ml(X + ' = ' + fRat('fX', 'x', 'wide')), ans: { fX: t.x },
+    check: v => eqQ(v.fX, t.x) ? { ok: true } : { ok: false, msg: 'Még nem jó. Írd fel mindkét oldalt ' + t.c + ' hatványaként, és tedd egyenlővé a kitevőket!' }
+  }),
+  ans: t => X + ' = ' + qH(t.x),
+  hint: t => 'Írd fel mindkét oldalt ' + t.c + ' hatványaként! Ezután a kitevők egyenlők.'
+};
+
+/* ===================== 8. Exponenciális egyenlet tízes alapú logaritmussal ===================== */
+const K_UP = [['1,05', 1.05], ['1,06', 1.06], ['1,08', 1.08], ['1,1', 1.1], ['1,15', 1.15], ['1,2', 1.2], ['1,5', 1.5], ['2', 2], ['3', 3], ['6', 6]];
+const K_DN = [['0,8', 0.8], ['0,9', 0.9], ['0,85', 0.85], ['0,95', 0.95], ['0,5', 0.5], ['0,75', 0.75]];
+const B_UP = [2, 3, 5, 10, 1.5, 4, 2.5, 30, 7];
+const B_DN = [0.5, 0.2, 0.1, 0.3, 0.25, 0.6];
+const lg = Math.log10;
+const roundEdge = (y, k) => Math.abs(((y * 10 ** k) % 1 + 1) % 1 - 0.5) < 0.03;    // kerekítési határeset
+function genLgcalc(L) {
+  for (;;) {
+    const up = r(0, 3) > 0;
+    const [ks, k] = pick(up ? K_UP : K_DN), b = pick(up ? B_UP : B_DN);
+    let A = 1, m = 1, n = 0;
+    if (L >= 2) A = pick([2, 3, 4, 5, 8, 10, 20, 50, 100, 250, 500]);
+    if (L === 3) { if (r(0, 1)) A = 1; m = r(1, 3); n = r(-2, 2); if (m === 1 && n === 0) continue; }
+    const B = +(A * b).toPrecision(12), y = lg(b) / lg(k), x = (y - n) / m;
+    if (Math.abs(y - Math.round(y)) < 0.02 || Math.abs(x) > 60 || roundEdge(y, 2) || roundEdge(x, 2)) continue;
+    return { ks, k, b, A, B, m, n, y, x };
+  }
+}
+const LG = {
+  q: t => (t.A === 1 ? '' : t.A + ' · ') + pw(t.ks, linH(t.m, t.n)) + ' = ' + dF(t.B),
+  ask: t => 'Oldd meg az egyenletet a tízes alapú logaritmus segítségével! Az eredményt két tizedesjegyre kerekítsd.',
+  stages(t) {
+    const { ks, k, b, A, B, m, n, y, x } = t, LH = linH(m, n), simple = m === 1 && n === 0, yr = round(y, 2), S = [];
+    if (A !== 1) S.push({
+      lbl: 'Oszd el mindkét oldalt ' + A + '-' + suffix(A) + '!',
+      body: ml(pw(ks, LH) + ' = ' + fDec('fB', 'a jobb oldal')),
+      hint: 'Számold ki: ' + dF(B) + ' : ' + A + '.',
+      ans: { fB: b },
+      check(v) {
+        if (nearRel(v.fB, b)) return okv('fB');
+        if (nearRel(v.fB, B - A)) return no(['fB'], 'Osztani kell, nem kivonni.');
+        if (nearRel(v.fB, B * A)) return no(['fB'], 'Osztani kell, nem szorozni.');
+        return no(['fB'], 'Számold ki: ' + dF(B) + ' : ' + A + '.');
+      },
+      apply(rs) { rs.push({ eq: pw(ks, LH) + ' = ' + dF(b), note: 'osztottunk ' + A + '-' + suffix(A) }); }
+    });
+    S.push({
+      lbl: 'Az ' + pw(I('a'), I('y')) + ' = ' + I('b') + ' egyenlet megoldása ' + I('y') + ' = log<sub>' + I('a') + '</sub> ' + I('b') + '. Térj át tízes alapú logaritmusra!',
+      body: ml(LH + ' = log<sub>' + ks + '</sub> ' + dF(b) + ' = ' + frH('lg ' + fDec('fN', 'a számlálóban lévő szám'), 'lg ' + fDec('fD', 'a nevezőben lévő szám'))),
+      tip: 'log<sub>' + I('a') + '</sub> ' + I('b') + ' = ' + frH('lg ' + I('b'), 'lg ' + I('a')),
+      hint: 'A számlálóba a hatványérték (' + dF(b) + '), a nevezőbe a hatvány alapja (' + ks + ') kerül.',
+      ans: { fN: b, fD: k },
+      check(v) {
+        if (nearRel(v.fN, k) && nearRel(v.fD, b)) return no(['fN', 'fD'], 'Fordítva: a számlálóba a hatványérték (' + dF(b) + ') logaritmusa kerül, a nevezőbe az alapé (' + ks + ').');
+        return multi([{ id: 'fN', ok: nearRel(v.fN, b), msg: 'A számlálóba a hatványérték kerül.' }, { id: 'fD', ok: nearRel(v.fD, k), msg: 'A nevezőbe a hatvány alapja kerül.' }]);
+      },
+      apply(rs) { rs.push({ eq: LH + ' = ' + frH('lg ' + dF(b), 'lg ' + ks), note: 'áttérés tízes alapra' }); }
+    });
+    S.push({
+      lbl: 'Számold ki számológéppel! Két tizedesjegyre kerekíts.',
+      body: ml(LH + ' ≈ ' + fDec(simple ? 'fX' : 'fY', 'érték')),
+      tip: 'Számológépen: log ' + dF(b) + ' ÷ log ' + ks + ' =',
+      hint: 'lg ' + dF(b) + ' ≈ ' + dF(round(lg(b), 4)) + ', lg ' + ks + ' ≈ ' + dF(round(lg(k), 4)) + '. Ezeket oszd el egymással!',
+      ans: simple ? { fX: yr } : { fY: yr },
+      check(v) {
+        const id = simple ? 'fX' : 'fY', z = v[id];
+        if (near(z, y, 0.0101)) return okv(id);
+        if (near(z, lg(b) - lg(k), 0.011)) return no([id], 'A két logaritmust el kell osztani, nem kivonni.');
+        if (near(z, lg(b / k), 0.011)) return no([id], 'Nem a hányados logaritmusa kell, hanem a két logaritmus hányadosa.');
+        if (near(z, lg(k) / lg(b), 0.011)) return no([id], 'Fordítva osztottál.');
+        if (near(z, b / k, 0.011)) return no([id], 'Ne felejtsd el venni a logaritmusokat!');
+        if (near(z, y, 0.06)) return no([id], 'Majdnem jó: két tizedesjegyre kerekíts.');
+        return no([id], 'Számold ki újra: lg ' + dF(b) + ' : lg ' + ks + '.');
+      },
+      apply(rs) { if (simple) rs.push({ eq: X + ' ≈ ' + dF(yr, 2), note: 'kész', fin: true }); else rs.push({ eq: LH + ' ≈ ' + dF(yr, 2) }); }
+    });
+    if (!simple) S.push({
+      lbl: 'Fejezd ki az ' + X + '-et! Két tizedesjegyre kerekíts.',
+      body: ml(LH + ' ≈ ' + dF(yr, 2) + tx(', tehát ') + X + ' ≈ ' + fDec('fX', 'x')),
+      hint: (n ? 'Vidd át a(z) ' + mn(n) + '-t a másik oldalra' + (m !== 1 ? ', aztán oszd el ' + m + '-' + suffix(m) : '') : 'Oszd el ' + m + '-' + suffix(m)) + '.',
+      ans: { fX: round((yr - n) / m, 2) },
+      check(v) {
+        if (near(v.fX, x, 0.012) || near(v.fX, (yr - n) / m, 0.006)) return okv('fX');
+        if (m !== 1 && near(v.fX, yr - n, 0.011)) return no(['fX'], 'Ne felejts el osztani ' + m + '-' + suffix(m) + '!');
+        if (n && near(v.fX, (yr + n) / m, 0.011)) return no(['fX'], 'Figyelj az előjelre, amikor a számot átviszed!');
+        return no(['fX'], 'Oldd meg: ' + LH + ' = ' + dF(yr, 2) + '.');
+      },
+      apply(rs) { rs.push({ eq: X + ' ≈ ' + dF(round(x, 2), 2), note: 'kész', fin: true }); }
+    });
+    return S;
+  },
+  quick: t => ({
+    body: ml(X + ' ≈ ' + fDec('fX', 'x')), tip: 'Két tizedesjegyre kerekítve add meg, például 7,86.', ans: { fX: round(t.x, 2) },
+    check: v => near(v.fX, t.x, 0.012) ? { ok: true } : near(v.fX, t.x, 0.06) ? { ok: false, msg: 'Majdnem jó: két tizedesjegyre kerekíts!' } : { ok: false, msg: 'Még nem jó. Használd: log<sub>' + I('a') + '</sub> ' + I('b') + ' = lg ' + I('b') + ' / lg ' + I('a') + '.' }
+  }),
+  ans: t => X + ' ≈ ' + dF(round(t.x, 2), 2),
+  hint: t => 'Ha ' + pw(I('a'), I('y')) + ' = ' + I('b') + ', akkor ' + I('y') + ' = lg ' + I('b') + ' / lg ' + I('a') + '.'
+};
+
+
+/* ===================== 9. Exponenciális egyenlőtlenség ===================== */
+const RELS = ['&lt;', '≤', '&gt;', '≥'];
+const flipRel = s => (s + 2) % 4;
+const MONO = ['növekvő, ezért a relációs jel marad', 'csökkenő, ezért a relációs jel megfordul'];
+const INEQ_B = [D(Q(1, 2)), D(Q(1, 3)), D(Q(2, 3)), D(Q(3, 4)), D(Q(1, 2), true), D(Q(1, 5), true), D(Q(4, 5), true), D(Q(1, 10), true)];
+function genIneq(L) {
+  for (;;) {
+    const rel = r(0, 3);
+    let t;
+    if (L === 1) { const c = pick([2, 3, 5, 10]); t = { W: D(Q(c)), i: 1, m: 1, n: 0, j: r(-2, c === 2 ? 6 : 3) }; }
+    else if (L === 2) t = { W: pick(INEQ_B), i: 1, m: 1, n: 0, j: pick([-3, -2, -1, 1, 2, 3]) };
+    else if (r(0, 1)) {
+      t = { W: pick(INEQ_B.concat([D(Q(2)), D(Q(3))])), i: 1, m: r(1, 3), n: r(-2, 2), j: r(-2, 3) };
+      if (t.m === 1 && t.n === 0) continue;
+    } else {
+      const c = pick([2, 3]), i = pick([2, 3]);
+      t = { W: D(Q(c)), aD: D(Q(c ** i)), i, m: 1, n: 0, j: r(-3, 5) };
+      if (t.j % i === 0 && r(0, 2)) continue;
+    }
+    t.bD = D(qpow(t.W.q, t.j), t.W.dec);
+    if (!small(t.bD.q, 1000)) continue;
+    t.rel = rel; t.inc = qv(t.W.q) > 1;
+    t.rel2 = t.inc ? rel : flipRel(rel);
+    t.sol = Q(t.j - t.i * t.n, t.i * t.m);
+    return t;
+  }
+}
+const INEQ = {
+  q: t => pw(baseH(t.aD || t.W), linH(t.m, t.n)) + ' ' + RELS[t.rel] + ' ' + valH(t.bD),
+  ask: t => 'Oldd meg az egyenlőtlenséget a valós számok halmazán!',
+  stages(t) {
+    const { W, aD, i, m, n, j, bD, rel, inc, rel2, sol } = t, im = i * m, inn = i * n, S = [];
+    const wantL = P(M(im, { x: 1 }), M(inn));
+    S.push({
+      lbl: aD ? 'Írd fel mindkét oldalt ' + valH(W) + ' hatványaként!' : 'Írd fel a jobb oldalt is ' + valH(W) + ' hatványaként!',
+      body: (aD ? ml(tx('bal oldal: ') + pw(valH(aD), linH(m, n)) + ' = ' + valH(W) + fExprUp('fL', 'a bal oldal kitevője')) : '') +
+        ml((aD ? tx('jobb oldal: ') : '') + valH(bD) + ' = ' + baseH(W) + fInt('fR', 'a jobb oldal kitevője', 'up sm')),
+      tip: aD ? 'A kitevőt zárójel nélkül írd, például 2x.' : '',
+      hint: 'Melyik kitevővel lesz ' + pw(baseH(W), '?') + ' = ' + valH(bD) + '?' + (j < 0 ? ' A reciprok negatív kitevőt jelent.' : ''),
+      ans: Object.assign({ fR: j }, aD ? { fL: linT(im, inn) } : {}),
+      check(x) {
+        const specs = [];
+        if (aD) specs.push({ id: 'fL', ok: peq(x.fL.p, wantL), msg: 'Hatvány hatványa: ' + valH(aD) + ' = ' + pw(valH(W), i) + ', ezért a kitevőt szorozni kell ' + i + '-' + suffix(i) + '.' });
+        specs.push({ id: 'fR', ok: x.fR === j, msg: x.fR === -j ? 'Figyelj az előjelre: ' + pw(baseH(W), mn(-j)) + ' = ' + valH(D(qpow(W.q, -j), W.dec)) + '.' : 'Melyik kitevővel lesz ' + pw(baseH(W), '?') + ' = ' + valH(bD) + '?' });
+        return multi(specs);
+      },
+      apply(rs) { rs.push({ eq: pw(baseH(W), linH(im, inn)) + ' ' + RELS[rel] + ' ' + pw(baseH(W), mn(j)), note: 'közös alap: ' + valH(W) }); }
+    });
+    S.push({
+      lbl: 'Az ' + valH(W) + ' alapú exponenciális függvény szigorúan monoton…',
+      body: fChoice('fC', MONO), ans: { fC: inc ? 0 : 1 },
+      hint: 'Ha az alap 1-nél nagyobb, a függvény növekvő. Ha az alap 0 és 1 között van, csökkenő.',
+      check: x => x.fC === (inc ? 0 : 1) ? okv('fC') : no(['fC'], inc ? 'Az alap 1-nél nagyobb, ezért a függvény növekvő.' : 'Az alap 0 és 1 közé esik, ezért a függvény csökkenő: a nagyobb kitevőhöz kisebb érték tartozik.'),
+      apply(rs) { rs.push({ eq: linH(im, inn) + ' ' + RELS[rel2] + ' ' + mn(j), note: inc ? 'növekvő függvény: a reláció marad' : 'csökkenő függvény: a reláció megfordul' }); }
+    });
+    S.push({
+      lbl: im === 1 && !inn ? 'Írd fel a megoldást!' : 'Oldd meg a kitevőkre kapott egyenlőtlenséget!',
+      body: ml(X + ' ' + fChoiceI('fS', RELS) + ' ' + fRat('fX', 'határ', 'wide')),
+      hint: im === 1 && !inn ? 'A kitevőkre: ' + linH(im, inn) + ' ' + RELS[rel2] + ' ' + mn(j) + '.' : 'Rendezd: ' + (inn ? 'vidd át a számot, ' : '') + (im !== 1 ? 'oszd el ' + im + '-' + suffix(im) + ' (pozitív szám, a reláció marad).' : ''),
+      ans: { fS: rel2, fX: sol },
+      check: x => multi([
+        { id: 'fS', ok: x.fS === rel2, msg: (x.fS === rel && !inc) ? 'Az alap 1-nél kisebb, a függvény csökkenő: a relációs jelet meg kell fordítani!' : (x.fS === flipRel(rel2) && inc) ? 'Az alap 1-nél nagyobb, a reláció iránya nem változik.' : 'Figyelj a relációs jelre: megengedett-e az egyenlőség (&lt; vagy ≤)?' },
+        { id: 'fX', ok: eqQ(x.fX, sol), msg: im !== 1 && eqQ(x.fX, Q(j - inn)) ? 'Oszd el az ' + X + ' együtthatójával is!' : 'Számold ki újra a határt: ' + linH(im, inn) + ' = ' + mn(j) + '.' }
+      ]),
+      apply(rs) { rs.push({ eq: X + ' ' + RELS[rel2] + ' ' + qH(sol), note: 'kész', fin: true }); }
+    });
+    return S;
+  },
+  quick: t => ({
+    body: ml(X + ' ' + fChoiceI('fS', RELS) + ' ' + fRat('fX', 'határ', 'wide')), ans: { fS: t.rel2, fX: t.sol },
+    check: x => multi([
+      { id: 'fS', ok: x.fS === t.rel2, msg: !t.inc && x.fS === t.rel ? 'Az alap 1-nél kisebb: a relációs jel megfordul!' : 'Nézd meg újra a relációs jelet!' },
+      { id: 'fX', ok: eqQ(x.fX, t.sol), msg: 'A határ még nem jó.' }
+    ])
+  }),
+  ans: t => X + ' ' + RELS[t.rel2] + ' ' + qH(t.sol),
+  hint: t => 'Írd fel a jobb oldalt is ' + valH(t.W) + ' hatványaként! Ha az alap 1-nél kisebb, a relációs jel megfordul.'
+};
+
+/* ===================== 10. Exponenciális folyamatok (szöveges feladatok) ===================== */
+const kFact = (p, up) => +(1 + (up ? 1 : -1) * p / 100).toPrecision(12);
+function stageK(p, up) {
+  const k = kFact(p, up);
+  return {
+    lbl: 'Hányszorosára változik az érték egy év alatt? (Ez a növekedési tényező, ' + I('k') + '.)',
+    body: ml(I('k') + ' = ' + fDec('fK', 'k')),
+    tip: up ? 'p%-os növekedés után az érték (100 + p)%-a lesz.' : 'p%-os csökkenés után az érték (100 − p)%-a marad meg.',
+    hint: I('k') + ' = 1 ' + (up ? '+' : '−') + ' ' + dF(p) + ' : 100.',
+    ans: { fK: k },
+    check(v) {
+      if (nearRel(v.fK, k)) return okv('fK');
+      if (nearRel(v.fK, p / 100)) return no(['fK'], up ? 'Az eredeti összeg is megmarad, ehhez jön a kamat: 1 + ' + dF(p / 100) + '.' : 'A megmaradó rész kell: 1 − ' + dF(p / 100) + '.');
+      if (nearRel(v.fK, kFact(p, !up))) return no(['fK'], up ? 'Növekedésnél hozzáadjuk a százalékot.' : 'Csökkenésnél levonjuk a százalékot.');
+      if (nearRel(v.fK, 1 + (up ? p : -p)) || nearRel(v.fK, 100 + (up ? p : -p))) return no(['fK'], 'A százalékot el kell osztani 100-zal: ' + I('k') + ' = 1 ' + (up ? '+' : '−') + ' ' + dF(p / 100) + '.');
+      return no(['fK'], 'Gondold végig: ' + dF(p) + '% = ' + dF(p / 100) + '.');
+    },
+    apply(rs) { last(rs).note = (last(rs).note ? last(rs).note + ', ' : '') + I('k') + ' = ' + dF(k); }
+  };
+}
+function stageLg(lhs, b, bs, ks, k) {
+  return {
+    lbl: 'Fejezd ki a kitevőt logaritmussal! (Áttérés tízes alapra: log<sub>' + I('a') + '</sub> ' + I('b') + ' = lg ' + I('b') + ' / lg ' + I('a') + '.)',
+    body: ml(lhs + ' = ' + frH('lg ' + fDec('fN', 'a számlálóban lévő szám'), 'lg ' + fDec('fD', 'a nevezőben lévő szám'))),
+    hint: 'A számlálóba a hatványérték (' + bs + '), a nevezőbe a hatvány alapja (' + ks + ') kerül.',
+    ans: { fN: b, fD: k },
+    check(v) {
+      if (nearRel(v.fN, k) && nearRel(v.fD, b)) return no(['fN', 'fD'], 'Fordítva: a számlálóba a hatványérték logaritmusa kerül, a nevezőbe az alapé.');
+      return multi([{ id: 'fN', ok: nearRel(v.fN, b), msg: 'A számlálóba a hatványérték (' + bs + ') kerül.' }, { id: 'fD', ok: nearRel(v.fD, k), msg: 'A nevezőbe a hatvány alapja (' + ks + ') kerül.' }]);
+    },
+    apply(rs) { rs.push({ eq: lhs + ' = ' + frH('lg ' + bs, 'lg ' + ks), note: 'áttérés tízes alapra' }); }
+  };
+}
+function stageCalc(lhs, val, unit, id, lbl, extra, fin) {
+  return {
+    lbl: lbl || 'Számold ki számológéppel! Két tizedesjegyre kerekíts.',
+    body: ml(lhs + ' ≈ ' + fDec(id, 'érték', 'wide') + (unit ? ' ' + unit : '')),
+    hint: extra || 'Használd a számológép log gombját!',
+    ans: { [id]: round(val, 2) },
+    check(v) {
+      if (near(v[id], val, 0.0101)) return okv(id);
+      if (near(v[id], -val, 0.0101)) return no([id], 'Figyelj az előjelre!');
+      if (near(v[id], val, 0.06)) return no([id], 'Majdnem jó: két tizedesjegyre kerekíts!');
+      return no([id], 'Számold ki újra!');
+    },
+    apply(rs) { rs.push(Object.assign({ eq: lhs + ' ≈ ' + dF(round(val, 2), 2) + (unit ? ' ' + unit : '') }, fin ? { note: 'kész', fin: true } : {})); }
+  };
+}
+const HALF = [['A jód-131', 8, 'nap'], ['A cézium-137', 30, 'év'], ['Az egyik ólomizotóp', 27, 'perc'], ['A szén-14', 5730, 'év'], ['A foszfor-32', 14, 'nap'], ['A stroncium-90', 29, 'év']];
+const DECAY = [['0,83', 0.83, 'óra', 'Egy lázcsillapító hatóanyagának mennyisége a szervezetben', 'óránként'], ['0,9', 0.9, 'nap', 'Egy radioaktív izotóp mennyisége', 'naponta'],
+  ['0,87', 0.87, 'nap', 'A bizmut egyik izotópjának mennyisége', 'naponta'], ['0,97', 0.97, 'perc', 'Egy radioaktív ólomizotóp mennyisége', 'percenként'],
+  ['0,8', 0.8, 'perc', 'A forró kávé és a szoba hőmérsékletének különbsége', 'percenként'], ['0,95', 0.95, 'év', 'Egy szerszámgép értéke', 'évente']];
+function genSzoveg(L) {
+  for (;;) {
+    const ty = pick(L === 1 ? ['kamat', 'ertek'] : L === 2 ? ['felezes', 'duplaz', 'felezT'] : ['kamatlab', 'bakter', 'duplaz']);
+    if (ty === 'kamat') { const X0 = 50000 * r(4, 20), p = pick([2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8]), n = r(3, 10); return { ty, X0, p, n, up: true }; }
+    if (ty === 'ertek') { const X0 = 100000 * r(15, 60), p = pick([8, 10, 12, 15, 20, 25]), n = r(2, 6); return { ty, X0, p, n, up: false }; }
+    if (ty === 'felezes') { const [ks, k, unit, what, per] = pick(DECAY), T = lg(0.5) / lg(k); if (roundEdge(T, 2)) continue; return { ty, ks, k, unit, what, per, T }; }
+    if (ty === 'duplaz') {
+      const p = pick([3, 4, 5, 6, 7, 7.5, 8, 10, 12, 15]), [rr, ph] = pick([[2, 'kétszeresére'], [3, 'háromszorosára'], [1.5, 'másfélszeresére']]);
+      const k = kFact(p, true), y = lg(rr) / lg(k), fy = y - Math.floor(y);
+      if (fy < 0.04 || fy > 0.96 || roundEdge(y, 2)) continue;
+      return { ty, p, rr, ph, k, y, up: true };
+    }
+    if (ty === 'felezT') {
+      const [name, T, unit] = pick(HALF), f = pick([2, 3, 4, 5, 1.5, 2.5, 0.5]), m0 = pick([100, 200, 400, 500, 800, 1000, 1600]);
+      const V = m0 * 0.5 ** f;
+      if (roundEdge(V, 2)) continue;
+      return { ty, name, T, unit, f, t: T * f, m0, V };
+    }
+    if (ty === 'kamatlab') {
+      const up = r(0, 1) === 1, n = r(3, 6), pt = pick([3, 4, 5, 6, 8, 10, 12, 15]) + r(0, 9) / 10;
+      const S0 = up ? 50000 * r(6, 30) : 100000 * r(15, 60), E = Math.round(S0 * (1 + (up ? 1 : -1) * pt / 100) ** n / 1000) * 1000;
+      const ratio = E / S0, k = ratio ** (1 / n), p = Math.abs(k - 1) * 100;
+      if (roundEdge(ratio, 4) || roundEdge(k, 4) || roundEdge(p, 1)) continue;
+      return { ty, up, n, S0, E, ratio, k, p };
+    }
+    const N0 = pick([2, 3, 5]), d = pick([15, 20, 30]), rr = pick([50, 75, 120, 200, 300, 500]);
+    const y = lg(rr) / lg(2), tt = d * y;
+    if (roundEdge(y, 2) || roundEdge(tt, 0)) continue;
+    return { ty: 'bakter', N0, d, rr, N1: N0 * rr, y, tt };
+  }
+}
+const ft = x => dF(Math.round(x)) + ' Ft';
+const SZOVEG = {
+  q(t) {
+    switch (t.ty) {
+      case 'kamat': case 'ertek': return 'A<sub>' + I('n') + '</sub> = A · ' + pw(I('k'), I('n'));
+      case 'felezes': return pw(t.ks, I('T')) + ' = 0,5';
+      case 'duplaz': return 'A · ' + pw(I('k'), I('n')) + ' = ' + dF(t.rr) + ' · A';
+      case 'felezT': return I('m') + ' = ' + I('m') + '<sub>0</sub> · ' + pw('0,5', I('t') + '/' + I('T'));
+      case 'kamatlab': return dF(t.S0) + ' · ' + pw(I('k'), t.n) + ' = ' + dF(t.E);
+      default: return I('N') + '(' + I('t') + ') = ' + t.N0 + ' · ' + pw(2, I('t') + '/' + t.d);
+    }
+  },
+  ask(t) {
+    switch (t.ty) {
+      case 'kamat': return dF(t.X0) + ' Ft-ot lekötünk ' + t.n + ' évre, évi ' + dF(t.p) + '%-os kamatos kamatra. Mennyi pénz lesz a számlán a futamidő végén? (Egész forintra kerekíts!)';
+      case 'ertek': return 'Egy ' + dF(t.X0) + ' Ft-os új autó értéke minden évben az előző évi értékének ' + t.p + '%-ával csökken. Mennyit ér ' + t.n + ' év múlva? (Egész forintra kerekíts!)';
+      case 'felezes': return t.what + ' ' + t.per + ' az előző érték ' + t.ks + '-szorosára csökken. Mennyi a felezési idő? (Két tizedesjegyre kerekíts!)';
+      case 'duplaz': return 'Évi ' + dF(t.p) + '%-os kamatos kamat mellett legalább hány teljes év alatt nő a betett pénz a ' + t.ph + '?';
+      case 'felezT': return t.name + ' felezési ideje ' + t.T + ' ' + t.unit + '. Egy mintában kezdetben ' + t.m0 + ' mg van belőle. Mennyi marad ' + dF(t.t) + ' ' + t.unit + ' múlva? (Két tizedesjegyre kerekíts, ha kell!)';
+      case 'kamatlab': return t.up ? 'Egy befektetés értéke ' + t.n + ' év alatt ' + dF(t.S0) + ' Ft-ról ' + dF(t.E) + ' Ft-ra nőtt, minden évben ugyanannyi százalékkal. Hány százalék volt az éves növekedés? (Egy tizedesjegyre kerekíts!)'
+        : 'Egy autó ára újonnan ' + dF(t.S0) + ' Ft, ' + t.n + ' év múlva ' + dF(t.E) + ' Ft. Az értéke minden évben az előző évi érték ugyanannyi százalékával csökken. Hány százalék ez az éves csökkenés? (Egy tizedesjegyre kerekíts!)';
+      default: return 'Egy tápoldatban kezdetben ' + t.N0 + ' millió baktérium van, a számuk ' + t.d + ' percenként megduplázódik. Hány perc alatt éri el a ' + t.N1 + ' milliót? (Egész percre kerekíts!)';
+    }
+  },
+  init(t) {
+    switch (t.ty) {
+      case 'kamat': case 'ertek': return [{ eq: t.q, note: 'A = ' + dF(t.X0) + ' Ft, ' + I('n') + ' = ' + t.n }];
+      case 'felezes': return [{ eq: I('M') + '(' + I('t') + ') = ' + I('M') + '<sub>0</sub> · ' + pw(t.ks, I('t')), note: I('t') + ' mértékegysége: ' + t.unit }];
+      case 'duplaz': return [{ eq: t.q, note: 'A a betett összeg' }];
+      case 'felezT': return [{ eq: t.q, note: I('m') + '<sub>0</sub> = ' + t.m0 + ' mg, ' + I('T') + ' = ' + t.T + ' ' + t.unit + ', ' + I('t') + ' = ' + dF(t.t) + ' ' + t.unit }];
+      case 'kamatlab': return [{ eq: t.q, note: I('k') + ': az éves szorzó' }];
+      default: return [{ eq: t.q + ' (millió)', note: I('t') + ' percben' }];
+    }
+  },
+  stages(t) {
+    if (t.ty === 'kamat' || t.ty === 'ertek') {
+      const { X0, p, n, up } = t, k = kFact(p, up), V = X0 * k ** n, lin = X0 * (1 + (up ? 1 : -1) * p * n / 100);
+      return [stageK(p, up), {
+        lbl: 'Számold ki az értéket ' + n + ' év múlva! (Egész forintra kerekíts.)',
+        body: ml(dF(X0) + ' · ' + pw(dF(k), n) + ' ≈ ' + fDec('fV', 'érték', 'wide') + ' Ft'),
+        tip: 'A részeredményeket ne kerekítsd, csak a végeredményt.',
+        hint: 'Számológépen: ' + dF(X0) + ' × ' + dF(k) + ' ^ ' + n + ' =',
+        ans: { fV: Math.round(V) },
+        check(v) {
+          if (near(v.fV, V, 1.01)) return okv('fV');
+          if (near(v.fV, lin, 2)) return no(['fV'], up ? 'Ez egyszerű kamat lenne. Kamatos kamatnál minden évben a megnövekedett összeg kamatozik: hatványozni kell.' : 'Minden évben a már csökkent érték csökken tovább: hatványozni kell.');
+          if (near(v.fV, X0 * k * n, 2)) return no(['fV'], 'A ' + I('k') + '-t nem szorozni, hanem hatványozni kell.');
+          if (near(v.fV, V, Math.max(50, V * 0.002))) return no(['fV'], 'Majdnem jó: a részeredményeket ne kerekítsd, és egész forintra kerekíts!');
+          return no(['fV'], 'Számold ki: ' + dF(X0) + ' · ' + pw(dF(k), n) + '.');
+        },
+        apply(rs) { rs.push({ eq: 'A<sub>' + n + '</sub> = ' + dF(X0) + ' · ' + pw(dF(k), n) + ' ≈ ' + ft(V), note: 'kész', fin: true }); }
+      }];
+    }
+    if (t.ty === 'felezes') {
+      const { ks, k, unit, T } = t;
+      return [{
+        lbl: 'Felezési idő (' + I('T') + '): ennyi idő alatt csökken a mennyiség a felére. Mennyi lesz ekkor a ' + pw(ks, I('T')) + '?',
+        body: ml(pw(ks, I('T')) + ' = ' + fDec('fH', 'hányszoros')),
+        hint: 'A fele azt jelenti, hogy 0,5-szeresére csökken.',
+        ans: { fH: 0.5 },
+        check: v => nearRel(v.fH, 0.5) ? okv('fH') : no(['fH'], nearRel(v.fH, 2) ? 'A mennyiség csökken: a fele, azaz 0,5-szöröse marad.' : 'A felére csökken: 0,5-szöröse marad meg.'),
+        apply(rs) { rs.push({ eq: pw(ks, I('T')) + ' = 0,5', note: 'a felére csökken' }); }
+      }, stageLg(I('T'), 0.5, '0,5', ks, k), stageCalc(I('T'), T, unit, 'fT', '', 'lg 0,5 ≈ −0,301, lg ' + ks + ' ≈ ' + dF(round(lg(k), 4)) + '. Két negatív szám hányadosa pozitív.', true)];
+    }
+    if (t.ty === 'duplaz') {
+      const { p, rr, k, y } = t, ny = Math.ceil(y);
+      return [stageK(p, true), {
+        lbl: 'Oszd el mindkét oldalt A-val! Mennyi lesz ' + pw(I('k'), I('n')) + '?',
+        body: ml(pw(dF(k), I('n')) + ' = ' + fDec('fR', 'hányszoros')),
+        hint: 'A pénz a ' + t.ph + ' nő.',
+        ans: { fR: rr },
+        check: v => nearRel(v.fR, rr) ? okv('fR') : no(['fR'], 'A · ' + pw(I('k'), I('n')) + ' = ' + dF(rr) + ' · A, ebből ' + pw(I('k'), I('n')) + ' = ?'),
+        apply(rs) { rs.push({ eq: pw(dF(k), I('n')) + ' = ' + dF(rr), note: 'osztottunk A-val' }); }
+      }, stageLg(I('n'), rr, dF(rr), dF(k), k), stageCalc(I('n'), y, '', 'fY'), {
+        lbl: 'Hány teljes év kell? Gondold végig, merre kell kerekíteni!',
+        body: ml(tx('legalább ') + fInt('fE', 'évek száma') + tx(' év')),
+        hint: 'Ha ' + dF(round(y, 2), 2) + ' év kell, akkor ' + Math.floor(y) + ' év alatt még nem éri el.',
+        ans: { fE: ny },
+        check: v => v.fE === ny ? okv('fE') : no(['fE'], v.fE === ny - 1 ? 'Ennyi év alatt még nem éri el! Felfelé kell kerekíteni.' : 'A kiszámolt ' + I('n') + '-et kerekítsd felfelé egész évre!'),
+        apply(rs) { rs.push({ eq: 'legalább ' + ny + ' év', note: 'kész', fin: true }); }
+      }];
+    }
+    if (t.ty === 'felezT') {
+      const { T, unit, f, m0, V } = t;
+      return [{
+        lbl: 'Hány felezési idő telik el?',
+        body: ml(I('t') + ' : ' + I('T') + ' = ' + dF(t.t) + ' : ' + T + ' = ' + fDec('fE', 'felezési idők száma')),
+        hint: 'Oszd el az eltelt időt a felezési idővel.',
+        ans: { fE: f },
+        check: v => nearRel(v.fE, f) ? okv('fE') : no(['fE'], nearRel(v.fE, 1 / f) ? 'Fordítva osztottál.' : 'Számold ki: ' + dF(t.t) + ' : ' + T + '.'),
+        apply(rs) { rs.push({ eq: I('m') + ' = ' + m0 + ' · ' + pw('0,5', dF(f)), note: dF(f) + ' felezési idő telt el' }); }
+      }, {
+        lbl: 'Számold ki a megmaradt mennyiséget!',
+        body: ml(I('m') + ' = ' + m0 + ' · ' + pw('0,5', dF(f)) + ' ≈ ' + fDec('fV', 'maradék', 'wide') + ' mg'),
+        hint: 'Minden felezési idő alatt a fele marad meg.' + (f % 1 ? ' Tört kitevőnél használd a számológép ^ gombját.' : ''),
+        ans: { fV: round(V, 2) },
+        check(v) {
+          if (near(v.fV, V, 0.0101)) return okv('fV');
+          if (near(v.fV, m0 * 0.5 * f, 0.02) || near(v.fV, m0 / (2 * f), 0.02)) return no(['fV'], 'Nem szorozni vagy osztani kell a felezések számával, hanem a 0,5-öt hatványozni.');
+          return no(['fV'], 'Számold ki: ' + m0 + ' · ' + pw('0,5', dF(f)) + '.');
+        },
+        apply(rs) { rs.push({ eq: I('m') + ' ≈ ' + dF(round(V, 2)) + ' mg', note: 'kész', fin: true }); }
+      }];
+    }
+    if (t.ty === 'kamatlab') {
+      const { up, n, S0, E, ratio, k, p } = t, rr = round(ratio, 4), kk = round(k, 4);
+      return [{
+        lbl: 'Oszd el mindkét oldalt a kezdeti értékkel! (4 tizedesjegyre kerekíts.)',
+        body: ml(pw(I('k'), n) + ' = ' + dF(E) + ' : ' + dF(S0) + ' ≈ ' + fDec('fR', 'hányados')),
+        hint: 'Számold ki: ' + dF(E) + ' : ' + dF(S0) + '.',
+        ans: { fR: rr },
+        check: v => near(v.fR, ratio, 0.00051) ? okv('fR') : near(v.fR, 1 / ratio, 0.001) ? no(['fR'], 'Fordítva osztottál.') : no(['fR'], 'Számold ki: ' + dF(E) + ' : ' + dF(S0) + '.'),
+        apply(rs) { rs.push({ eq: pw(I('k'), n) + ' ≈ ' + dF(rr, 4) }); }
+      }, {
+        lbl: 'Vonj ' + n + '. gyököt! (4 tizedesjegyre kerekíts.)',
+        body: ml(I('k') + ' = ' + rootH(n, dF(rr, 4)) + ' ≈ ' + fDec('fK', 'k')),
+        tip: 'Számológépen: ' + dF(rr, 4) + ' ^ (1 ÷ ' + n + ') =',
+        hint: rootH(n, I('a')) + ' = ' + pw(I('a'), '1/' + n) + '.',
+        ans: { fK: kk },
+        check(v) {
+          if (near(v.fK, k, 0.0006) || near(v.fK, rr ** (1 / n), 0.0006)) return okv('fK');
+          if (near(v.fK, rr / n, 0.001)) return no(['fK'], 'Nem osztunk ' + n + '-' + suffix(n) + ', hanem ' + n + '. gyököt vonunk.');
+          return no(['fK'], 'Számold ki: ' + rootH(n, dF(rr, 4)) + '.');
+        },
+        apply(rs) { rs.push({ eq: I('k') + ' ≈ ' + dF(kk, 4) }); }
+      }, {
+        lbl: up ? I('k') + ' = 1 + ' + I('p') + '/100. Mennyi a ' + I('p') + '? (Egy tizedesjegyre kerekíts.)' : I('k') + ' = 1 − ' + I('p') + '/100. Mennyi a ' + I('p') + '? (Egy tizedesjegyre kerekíts.)',
+        body: ml(I('p') + ' ≈ ' + fDec('fP', 'p') + ' %'),
+        hint: up ? I('p') + ' = (' + I('k') + ' − 1) · 100.' : I('p') + ' = (1 − ' + I('k') + ') · 100.',
+        ans: { fP: round(p, 1) },
+        check(v) {
+          if (near(v.fP, p, 0.06) || near(v.fP, Math.abs(kk - 1) * 100, 0.06)) return okv('fP');
+          if (near(v.fP, -p, 0.06)) return no(['fP'], 'A százalékot pozitív számként add meg' + (up ? '.' : ': ennyivel csökken.'));
+          if (near(v.fP, kk * 100, 0.1)) return no(['fP'], 'Ez az, hogy hány százalékára változik. A változás ennek és a 100%-nak a különbsége.');
+          return no(['fP'], up ? 'Számold ki: (' + dF(kk, 4) + ' − 1) · 100.' : 'Számold ki: (1 − ' + dF(kk, 4) + ') · 100.');
+        },
+        apply(rs) { rs.push({ eq: I('p') + ' ≈ ' + dF(round(p, 1), 1) + ' %', note: 'kész (' + (up ? 'növekedés' : 'csökkenés') + ')', fin: true }); }
+      }];
+    }
+    const { N0, d, rr, N1, y, tt } = t, ex = I('t') + '/' + d, yr = round(y, 2);
+    return [{
+      lbl: 'Hányszorosára kell nőnie a baktériumok számának?',
+      body: ml(N0 + ' · ' + pw(2, ex) + ' = ' + N1 + tx(', tehát ') + pw(2, ex) + ' = ' + fDec('fR', 'hányszoros')),
+      hint: 'Oszd el: ' + N1 + ' : ' + N0 + '.',
+      ans: { fR: rr },
+      check: v => nearRel(v.fR, rr) ? okv('fR') : no(['fR'], 'Oszd el mindkét oldalt ' + N0 + '-' + suffix(N0) + '!'),
+      apply(rs) { rs.push({ eq: pw(2, ex) + ' = ' + rr, note: 'osztottunk ' + N0 + '-' + suffix(N0) }); }
+    }, stageLg(ex, rr, String(rr), '2', 2), stageCalc(ex, y, '', 'fY'), {
+      lbl: 'Mennyi a ' + I('t') + '? (Egész percre kerekíts.)',
+      body: ml(ex + ' ≈ ' + dF(yr, 2) + tx(', tehát ') + I('t') + ' ≈ ' + fDec('fX', 't', 'wide') + ' perc'),
+      hint: 'Szorozd meg ' + d + '-' + suffix(d) + '!',
+      ans: { fX: Math.round(tt) },
+      check(v) {
+        if (near(v.fX, tt, 0.51 + d * 0.006)) return okv('fX');
+        if (near(v.fX, yr, 0.02)) return no(['fX'], 'Ez még a ' + ex + '. Szorozd meg ' + d + '-' + suffix(d) + '!');
+        if (near(v.fX, yr / d, 0.01)) return no(['fX'], 'Nem osztani, hanem szorozni kell ' + d + '-' + suffix(d) + '.');
+        return no(['fX'], 'Számold ki: ' + dF(yr, 2) + ' · ' + d + '.');
+      },
+      apply(rs) { rs.push({ eq: I('t') + ' ≈ ' + Math.round(tt) + ' perc', note: 'kész', fin: true }); }
+    }];
+  },
+  quick(t) {
+    const F = (body, ans, ok, msg) => ({ showQ: false, body: ml(body), ans, check: v => ok(v) ? { ok: true } : { ok: false, msg } });
+    switch (t.ty) {
+      case 'kamat': case 'ertek': {
+        const V = t.X0 * kFact(t.p, t.up) ** t.n;
+        return F(tx('Érték ' + t.n + ' év múlva: ') + fDec('fV', 'érték', 'wide') + ' Ft', { fV: Math.round(V) }, v => near(v.fV, V, 1.01), 'Még nem jó. Használd: A<sub>' + I('n') + '</sub> = A · ' + pw(I('k'), I('n')) + ', ahol ' + I('k') + ' = 1 ' + (t.up ? '+' : '−') + ' p/100.');
+      }
+      case 'felezes': return F(I('T') + ' ≈ ' + fDec('fT', 'T') + ' ' + t.unit, { fT: round(t.T, 2) }, v => near(v.fT, t.T, 0.0101), 'Még nem jó. Oldd meg: ' + pw(t.ks, I('T')) + ' = 0,5.');
+      case 'duplaz': return F(tx('legalább ') + fInt('fE', 'évek száma') + tx(' év'), { fE: Math.ceil(t.y) }, v => v.fE === Math.ceil(t.y), 'Még nem jó. Oldd meg: ' + pw(dF(t.k), I('n')) + ' = ' + dF(t.rr) + ', és kerekíts felfelé!');
+      case 'felezT': return F(tx('Marad: ') + fDec('fV', 'maradék', 'wide') + ' mg', { fV: round(t.V, 2) }, v => near(v.fV, t.V, 0.0101), 'Még nem jó. Használd: ' + t.q + '.');
+      case 'kamatlab': return F(I('p') + ' ≈ ' + fDec('fP', 'p') + ' %', { fP: round(t.p, 1) }, v => near(v.fP, t.p, 0.06), 'Még nem jó. Először számold ki ' + I('k') + '-t: ' + pw(I('k'), t.n) + ' = ' + dF(t.E) + ' : ' + dF(t.S0) + '.');
+      default: return F(I('t') + ' ≈ ' + fDec('fX', 't', 'wide') + ' perc', { fX: Math.round(t.tt) }, v => near(v.fX, t.tt, 0.51 + t.d * 0.006), 'Még nem jó. Oldd meg: ' + pw(2, I('t') + '/' + t.d) + ' = ' + t.rr + '.');
+    }
+  },
+  ans(t) {
+    switch (t.ty) {
+      case 'kamat': case 'ertek': return 'kb. ' + ft(t.X0 * kFact(t.p, t.up) ** t.n);
+      case 'felezes': return I('T') + ' ≈ ' + dF(round(t.T, 2), 2) + ' ' + t.unit;
+      case 'duplaz': return 'legalább ' + Math.ceil(t.y) + ' év';
+      case 'felezT': return 'kb. ' + dF(round(t.V, 2)) + ' mg';
+      case 'kamatlab': return I('p') + ' ≈ ' + dF(round(t.p, 1), 1) + ' %';
+      default: return I('t') + ' ≈ ' + Math.round(t.tt) + ' perc';
+    }
+  },
+  hint(t) {
+    switch (t.ty) {
+      case 'kamat': case 'ertek': return 'Növekedési tényező: ' + I('k') + ' = 1 ' + (t.up ? '+' : '−') + ' p/100, az érték ' + I('n') + ' év múlva A · ' + pw(I('k'), I('n')) + '.';
+      case 'felezes': return 'A felezési időre: ' + pw(t.ks, I('T')) + ' = 0,5, ebből ' + I('T') + ' = lg 0,5 / lg ' + t.ks + '.';
+      case 'duplaz': return 'Oldd meg: ' + pw(I('k'), I('n')) + ' = ' + dF(t.rr) + ', és kerekíts felfelé egész évre!';
+      case 'felezT': return 'Hány felezési idő telik el? Minden felezési idő alatt a fele marad meg.';
+      case 'kamatlab': return pw(I('k'), t.n) + ' = ' + dF(t.E) + ' : ' + dF(t.S0) + ', ebből ' + I('k') + ' = ' + rootH(t.n, '…') + ', végül ' + I('p') + ' = |' + I('k') + ' − 1| · 100.';
+      default: return 'Oldd meg: ' + pw(2, I('t') + '/' + t.d) + ' = ' + t.rr + ' (logaritmussal).';
+    }
+  }
+};
+
+/* ===================== Témakörök, szabályok ===================== */
+const H = { neg: NEG, gyok: GYOK, frac: FRAC, alap: ALAP, log: LOG, logdef: LOGDEF, expeq: EXPEQ, lgcalc: LG, ineq: INEQ, szoveg: SZOVEG };
+const TOPICS = [
+  { id: 'neg', name: 'Negatív kitevő', kind: 'Negatív és nulla kitevő', ex: '2<sup>−3</sup> = 1/8', gen: genNeg },
+  { id: 'gyok', name: 'n-edik gyök', kind: 'Számok n-edik gyöke', ex: rootH(3, '−8') + ' = −2', gen: genGyok },
+  { id: 'frac', name: 'Törtkitevő', kind: 'Racionális kitevőjű hatvány', ex: '8<sup>2/3</sup> = 4', gen: genFrac },
+  { id: 'alap', name: 'Egyetlen hatványként', kind: 'Hatványazonosságok, közös alap', ex: '4<sup>3</sup> · 8<sup>−5</sup> = 2<sup>−9</sup>', gen: genAlap },
+  { id: 'log', name: 'Logaritmus értéke', kind: 'A logaritmus fogalma', ex: 'log<sub>2</sub> 32 = 5', gen: genLog },
+  { id: 'logdef', name: 'Logaritmus ↔ hatvány', kind: 'Hiányzó szám a logaritmusban', ex: 'log<sub>3</sub> <i>k</i> = 4 → <i>k</i> = 81', gen: genLogdef },
+  { id: 'expeq', name: 'Exponenciális egyenlet', kind: 'Exponenciális egyenlet közös alappal', ex: '3<sup><i>x</i>+1</sup> = 81', gen: genExpeq },
+  { id: 'lgcalc', name: 'Egyenlet lg-vel', kind: 'Exponenciális egyenlet logaritmussal', ex: '1,15<sup><i>x</i></sup> = 3', gen: genLgcalc },
+  { id: 'ineq', name: 'Egyenlőtlenség', kind: 'Exponenciális egyenlőtlenség', ex: '0,5<sup><i>x</i></sup> &gt; 8', gen: genIneq },
+  { id: 'szoveg', name: 'Szöveges feladat', kind: 'Exponenciális folyamatok', ex: 'kamatos kamat, felezési idő', gen: genSzoveg },
+  { id: 'mixed', name: 'Vegyes', kind: 'Vegyes feladat', ex: 'minden típus', gen: null }
+];
+const A_ = I('a'), B_ = I('b'), N_ = I('n');
+const RULES = {
+  neg: { title: 'Negatív és nulla kitevő', big: pw(A_, 0) + ' = 1  ·  ' + pw(A_, '−' + N_) + ' = ' + frH(1, pw(A_, N_)) + '  ·  ' + pw('(' + frH(A_, B_) + ')', '−' + N_) + ' = ' + pw('(' + frH(B_, A_) + ')', N_),
+    text: 'Bármely 0-tól különböző szám nulladik hatványa 1. Negatív kitevőnél az alap reciprokát emeljük a kitevő ellentettjére.' },
+  gyok: { title: 'Az n-edik gyök', big: rootH(N_, A_) + ' = ' + B_ + '  ⇔  ' + pw(B_, N_) + ' = ' + A_,
+    text: 'Páros ' + N_ + ' esetén csak nemnegatív számból vonunk gyököt, és az eredmény is nemnegatív. Páratlan ' + N_ + ' esetén minden valós számból vonhatunk gyököt; az eredmény előjele ugyanaz, mint a gyökjel alatti számé.' },
+  frac: { title: 'Törtkitevőjű hatvány', big: pw(A_, I('p') + '/' + I('q')) + ' = ' + pw('(' + rootH(I('q'), A_) + ')', I('p')) + '  ·  ' + pw(A_, '−' + I('p') + '/' + I('q')) + ' = ' + frH(1, pw(A_, I('p') + '/' + I('q'))),
+    text: 'A kitevő nevezője a gyökkitevő, a számlálója a hatványkitevő (' + A_ + ' > 0). Először gyököt vonunk, aztán hatványozunk.' },
+  alap: { title: 'Hatványazonosságok', big: pw(A_, I('m')) + ' · ' + pw(A_, N_) + ' = ' + pw(A_, I('m') + '+' + N_) + '  ·  ' + pw(A_, I('m')) + ' : ' + pw(A_, N_) + ' = ' + pw(A_, I('m') + '−' + N_) + '  ·  ' + pw('(' + pw(A_, I('m')) + ')', N_) + ' = ' + pw(A_, I('m') + '·' + N_),
+    text: 'Gyököt is felírhatunk hatványként: ' + rootH(N_, pw(A_, I('m'))) + ' = ' + pw(A_, I('m') + '/' + N_) + '. A reciprok negatív kitevőt jelent: 1/' + pw(A_, N_) + ' = ' + pw(A_, '−' + N_) + '.' },
+  log: { title: 'A logaritmus fogalma', big: 'log<sub>' + A_ + '</sub> ' + B_ + ' = ' + I('c') + '  ⇔  ' + pw(A_, I('c')) + ' = ' + B_,
+    text: 'A logaritmus egy kitevő: az a kitevő, amelyre ' + A_ + '-t emelve ' + B_ + '-t kapunk (' + A_ + ' > 0, ' + A_ + ' ≠ 1, ' + B_ + ' > 0). A tízes alapú logaritmus jele: lg.' },
+  logdef: { title: 'Logaritmus és hatvány', big: 'log<sub>' + A_ + '</sub> ' + B_ + ' = ' + I('c') + '  ⇔  ' + pw(A_, I('c')) + ' = ' + B_ + '  ·  ' + pw(A_, 'log<sub>' + A_ + '</sub> ' + B_) + ' = ' + B_,
+    text: 'Írd át a logaritmust hatványalakba, és a hiányzó szám kiszámolható. A logaritmus alapja csak pozitív, 1-től különböző szám lehet.' },
+  expeq: { title: 'Exponenciális egyenlet', big: pw(A_, I('f') + '(' + X + ')') + ' = ' + pw(A_, I('g') + '(' + X + ')') + '  ⇔  ' + I('f') + '(' + X + ') = ' + I('g') + '(' + X + ')',
+    text: 'Írjuk fel mindkét oldalt ugyanannak a számnak a hatványaként! Mivel az exponenciális függvény szigorúan monoton, két hatvány csak akkor egyenlő, ha a kitevők egyenlők.' },
+  lgcalc: { title: 'Áttérés tízes alapra', big: pw(A_, X) + ' = ' + B_ + '  ⇒  ' + X + ' = log<sub>' + A_ + '</sub> ' + B_ + ' = ' + frH('lg ' + B_, 'lg ' + A_),
+    text: 'Ha a két oldal nem írható fel ugyanannak a számnak a hatványaként, logaritmussal oldjuk meg. A számológép log (lg) gombjával számolunk.' },
+  ineq: { title: 'Exponenciális egyenlőtlenség', big: A_ + ' > 1: ' + pw(A_, X) + ' &lt; ' + pw(A_, I('y')) + ' ⇔ ' + X + ' &lt; ' + I('y') + '  ·  0 &lt; ' + A_ + ' &lt; 1: ' + pw(A_, X) + ' &lt; ' + pw(A_, I('y')) + ' ⇔ ' + X + ' &gt; ' + I('y'),
+    text: 'Ha az alap 1-nél nagyobb, a függvény növekvő: a relációs jel marad. Ha az alap 0 és 1 között van, a függvény csökkenő: a relációs jel megfordul.' },
+  szoveg: { title: 'Exponenciális folyamatok', big: I('N') + '(' + I('t') + ') = ' + I('N') + '<sub>0</sub> · ' + pw(I('k'), I('t')),
+    text: I('N') + '<sub>0</sub> a kezdeti érték, ' + I('k') + ' a növekedési tényező: p%-os növekedésnél ' + I('k') + ' = 1 + p/100, csökkenésnél ' + I('k') + ' = 1 − p/100. A felezési időre: ' + pw(I('k'), I('T')) + ' = 0,5.' }
+};
+
+function makeTask(topicId, level, prevKey) {
+  const T = TOPICS.find(x => x.id === topicId);
+  let t, g = 0;
+  do {
+    const src = T.gen ? T : pick(TOPICS.filter(x => x.gen));
+    t = src.gen(level); t.topic = src.id; t.L = level;
+    const h = H[t.topic];
+    t.q = h.q(t); t.ask = h.ask(t); t.key = t.q + '|' + t.ask;
+  } while (t.key === prevKey && ++g < 30);
+  return t;
+}
+const stagesOf = t => H[t.topic].stages(t);
+const initRows = t => H[t.topic].init ? H[t.topic].init(t) : [{ eq: t.q, note: '' }];
+const quickOf = t => H[t.topic].quick(t);
+const answerHtml = t => H[t.topic].ans(t);
+const ruleOf = t => RULES[t.topic];
+const hintQuick = t => H[t.topic].hint(t);
+function keysOf(t) {
+  if (t.topic === 'szoveg') return [','];
+  if (t.topic === 'lgcalc') return ['−', ','];
+  const k = ['−', '/', ','];
+  if (t.topic === 'gyok') k.push('nincs');
+  if ((t.topic === 'expeq' && t.i !== 1) || (t.topic === 'ineq' && t.aD)) k.push('x');
+  return k;
+}
+
+// ENGINE END
+
+/* ===== Felület (közös rész) =====
+   A motor adja: KEY, TOPICS, LEVELS, makeTask, stagesOf, initRows, quickOf, solRows, answerHtml, ruleOf, keysOf, hintQuick */
+const $ = id => document.getElementById(id);
+const MODES = [{ id: 'step', name: 'Lépésenként' }, { id: 'quick', name: 'Csak eredmény' }];
+let state = { topic: TOPICS[0].id, level: 1, mode: 'step', streak: 0, stats: {} };
+let cur = null, prevKey = '', stages = [], si = 0, rows = [], ui = null, lastInput = null;
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && typeof s === 'object') {
+      state.topic = TOPICS.some(t => t.id === s.topic) ? s.topic : TOPICS[0].id;
+      state.level = [1, 2, 3].includes(s.level) ? s.level : 1;
+      state.mode = s.mode === 'quick' ? 'quick' : 'step';
+      state.streak = Number.isFinite(s.streak) ? s.streak : 0;
+      state.stats = s.stats && typeof s.stats === 'object' ? s.stats : {};
+    }
+  } catch (e) { /* nincs mentett adat */ }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* nem baj */ } }
+const stat = id => state.stats[id] || { ok: 0, done: 0 };
+const topicObj = id => TOPICS.find(t => t.id === id);
+const modeNow = () => topicObj(state.topic).modes === false ? 'quick' : state.mode;
+
+function renderTopics() {
+  $('topics').innerHTML = TOPICS.map(t => {
+    const s = stat(t.id);
+    return '<button type="button" class="topic" data-id="' + t.id + '" aria-pressed="' + (t.id === state.topic) + '">' +
+      '<span class="nm">' + t.name + '</span><span class="sc">' + s.ok + ' / ' + s.done + '</span>' +
+      '<span class="fm">' + t.ex + '</span></button>';
+  }).join('');
+}
+function renderSeg(boxId, items, curId) {
+  const box = $(boxId);
+  box.querySelectorAll('.lv').forEach(n => n.remove());
+  items.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lv'; b.dataset.id = l.id; b.textContent = l.name;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(l.id === curId));
+    box.appendChild(b);
+  });
+}
+function renderOpts() {
+  renderSeg('levels', LEVELS, state.level); renderSeg('modes', MODES, state.mode);
+  $('modes').hidden = topicObj(state.topic).modes === false;
+}
+function renderTally() {
+  let ok = 0, done = 0;
+  Object.values(state.stats).forEach(s => { ok += s.ok; done += s.done; });
+  $('tStreak').textContent = state.streak + (state.streak >= 2 ? ' 🔥' : '');
+  $('tTotal').textContent = ok + ' / ' + done;
+}
+function renderRule() {
+  const R = ruleOf(cur);
+  const locked = topicObj(state.topic).gen === null && !ui.hintShown && !ui.finished;
+  $('rule').classList.toggle('locked', locked);
+  $('ruleTitle').textContent = locked ? 'Melyik szabály kell ide?' : R.title;
+  $('ruleBig').innerHTML = R.big;
+  $('ruleText').innerHTML = locked ? 'Gondold végig, aztán kérj segítséget, ha elakadsz.' : R.text;
+}
+function setFb(cls, msg) { $('fb').className = 'fb ' + cls; $('fb').innerHTML = msg; }
+function record(credit) {
+  ui.finished = true;
+  const s = stat(state.topic);
+  state.stats[state.topic] = { ok: s.ok + (credit ? 1 : 0), done: s.done + 1 };
+  state.streak = credit ? state.streak + 1 : 0;
+  save(); renderTopics(); renderTally(); renderRule();
+  // pont a webfelgen.hu-n (máshol, pl. GitHub Pages-en nem csinál semmit)
+  if (window.Gamify) Gamify.report({ task: cur.topic, correct: !!credit });
+}
+function renderKeys() {
+  const ks = keysOf(cur);
+  $('helpKeys').innerHTML = ks.map(k => '<button type="button" class="key' + (k.length > 2 ? ' wide' : '') + '" data-k="' + k + '">' + k + '</button>').join('');
+  $('helpKeys').hidden = !ks.length;
+}
+
+/* ---------- Új feladat ---------- */
+function newTask() {
+  cur = makeTask(state.topic, state.level, prevKey);
+  prevKey = cur.key;
+  ui = { finished: false, hintShown: false, errors: 0, attempts: 0 };
+  if (window.Gamify) Gamify.newTask();
+  const T = topicObj(state.topic);
+  $('qKind').textContent = T.gen === null ? T.kind : topicObj(cur.topic).kind;
+  $('qAsk').innerHTML = cur.ask;
+  const step = modeNow() === 'step';
+  $('step').hidden = !step; $('quick').hidden = step;
+  $('bHint').hidden = false; $('bReveal').hidden = true; $('bNext').hidden = true; $('sol').hidden = true;
+  setFb('', '');
+  renderRule(); renderKeys();
+  $(step ? 'qpanel' : 'panel').innerHTML = '';          // a másik mód mezői ne maradjanak bent (azonos id-k)
+  if (step) { stages = stagesOf(cur); si = 0; rows = initRows(cur); renderStep(); }
+  else renderQuick();
+}
+
+/* ---------- Mezők ---------- */
+function rowsHtml(box, rs, finished) {
+  const n = rs.length;
+  box.innerHTML = rs.map((row, i) => {
+    const c = (row.auto ? ' auto' : '') + (row.fin ? ' fin' : '') + (i === n - 1 && !finished ? ' cur' : '');
+    return '<div class="eq' + c + '">' + row.eq + '</div><div class="nt' + (row.auto ? ' auto' : '') + '">' + (row.note || '') + '</div>';
+  }).join('');
+}
+const fieldsIn = box => [...box.querySelectorAll('[data-kind]')];
+function wireFields(box, onEnter) {
+  fieldsIn(box).forEach(el => {
+    if (el.dataset.kind === 'choice') {
+      el.addEventListener('click', e => {
+        const b = e.target.closest('.opt'); if (!b || el.dataset.locked) return;
+        el.querySelectorAll('.opt').forEach(o => { o.setAttribute('aria-pressed', String(o === b)); o.classList.remove('bad'); });
+      });
+      return;
+    }
+    el.addEventListener('focus', () => { lastInput = el; });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onEnter(el); } });
+    el.addEventListener('input', () => { el.classList.remove('bad'); if (el.dataset.kind === 'expr') preview(el); });
+    if (el.dataset.kind === 'expr') {
+      const line = el.closest('.mline') || el;
+      const pv = document.createElement('span');
+      pv.className = 'pv'; pv.id = 'pv_' + el.id;
+      line.insertAdjacentElement('afterend', pv);
+    }
+  });
+  const first = fieldsIn(box).find(el => el.dataset.kind !== 'choice' && !el.readOnly);
+  if (first) { lastInput = first; first.focus({ preventScroll: true }); }
+}
+/* élő előnézet: így értette a program a beírt kifejezést */
+function preview(el) {
+  const pv = $('pv_' + el.id); if (!pv) return;
+  const s = el.value.trim();
+  if (!s) { pv.className = 'pv'; pv.innerHTML = ''; return; }
+  const x = readExpr(s);
+  if (x.err) { pv.className = 'pv'; pv.innerHTML = ''; return; }
+  pv.className = 'pv'; pv.innerHTML = 'Így olvasom: <span class="m">' + astH(x.ast) + '</span>';
+}
+function iparse(str) {
+  const s = String(str).trim().replace(/[−–—]/g, '-').replace(/\s+/g, '');
+  return /^[+-]?\d+$/.test(s) ? parseInt(s, 10) : null;
+}
+/* a mezők beolvasása; null, ha valami hiányzik vagy hibás (ilyenkor üzenetet is ír) */
+function readFields(box) {
+  const out = {};
+  for (const el of fieldsIn(box)) {
+    const id = el.id, kind = el.dataset.kind;
+    if (kind === 'choice') {
+      const b = el.querySelector('.opt[aria-pressed="true"]');
+      if (!b) { setFb('info', 'Válassz egyet a lehetőségek közül!'); return null; }
+      out[id] = Number(b.dataset.i); continue;
+    }
+    const raw = el.value.trim();
+    if (raw === '' && el.dataset.opt) { out[id] = null; continue; }
+    if (raw === '') { setFb('info', 'Töltsd ki az üres mezőt.'); el.focus(); return null; }
+    if (kind === 'int') {
+      const v = iparse(raw);
+      if (v === null) { setFb('info', 'Egész számot írj be, például 6 vagy −3.'); el.focus(); el.select(); return null; }
+      out[id] = v;
+    } else if (kind === 'rat') {
+      const v = rparse(raw, !!el.dataset.none);
+      if (!v) { setFb('info', 'Számot írj be, például 3, −2, 3/4 vagy 0,25.'); el.focus(); el.select(); return null; }
+      out[id] = v;
+    } else if (kind === 'dec') {
+      const v = rparse(raw);
+      if (!v) { setFb('info', 'Számot írj be, például 1,15 vagy 0,5 (tizedesvesszővel).'); el.focus(); el.select(); return null; }
+      out[id] = qv(v);
+    } else {
+      const x = readExpr(raw);
+      if (x.err) { setFb('bad', x.err); el.classList.add('bad'); el.focus(); return null; }
+      out[id] = Object.assign(x, { raw });
+    }
+  }
+  return out;
+}
+function mark(box, res) {
+  (res.good || []).forEach(id => {
+    const el = $(id); if (!el) return;
+    if (el.dataset.kind === 'choice') { el.dataset.locked = '1'; el.querySelectorAll('.opt[aria-pressed="true"]').forEach(o => o.classList.add('ok')); return; }
+    el.classList.remove('bad'); el.classList.add('ok'); el.readOnly = true;
+  });
+  (res.bad || []).forEach(id => {
+    const el = $(id); if (!el) return;
+    if (el.dataset.kind === 'choice') { el.querySelectorAll('.opt[aria-pressed="true"]').forEach(o => o.classList.add('bad')); return; }
+    el.classList.add('bad');
+  });
+  const b = (res.bad || []).map($).find(el => el && el.dataset.kind !== 'choice');
+  if (b) { b.focus(); b.select(); }
+}
+function onEnterIn(box, check) {
+  return el => {
+    const empty = fieldsIn(box).find(x => x.dataset.kind !== 'choice' && !x.readOnly && x.value.trim() === '' && x !== el && !x.dataset.opt);
+    if (el.value.trim() !== '' && empty) { empty.focus(); return; }
+    check();
+  };
+}
+const checkBtn = '<div class="keys"><button class="btn primary sm" id="bCheck" type="button">Ellenőrzés</button></div>';
+function wrong(msg) {
+  ui.errors++; ui.attempts++; ui.hintShown = true; renderRule();
+  setFb('bad', msg);
+  if (ui.errors >= 2) $('bReveal').hidden = false;
+}
+
+/* ---------- Lépésenkénti mód ---------- */
+function renderStep() {
+  rowsHtml($('rows'), rows, ui.finished);
+  const Pn = $('panel');
+  Pn.hidden = ui.finished;
+  if (ui.finished) return;
+  const S = stages[si];
+  Pn.innerHTML = '<span class="lbl">' + S.lbl + '</span>' + S.body + (S.tip ? '<p class="tip">' + S.tip + '</p>' : '') + checkBtn;
+  wireFields(Pn, onEnterIn(Pn, checkStep));
+}
+function checkStep() {
+  if (ui.finished) return;
+  const v = readFields($('panel')); if (!v) return;
+  const S = stages[si], res = S.check(v);
+  mark($('panel'), res);
+  if (!res.ok) { wrong(res.msg); return; }
+  if (!res.info && Object.values(v).some(o => o && o.simp === false)) res.info = 'Jó! A törtet érdemes egyszerűsítve írni.';
+  setFb(res.info ? 'info' : '', res.info || '');
+  S.apply(rows);
+  si++;
+  if (si >= stages.length) { finishStep(false); return; }
+  renderStep();
+}
+function finishStep(revealed) {
+  record(!revealed && ui.errors === 0);
+  rowsHtml($('rows'), rows, true);
+  $('panel').hidden = true; $('helpKeys').hidden = true;
+  $('bHint').hidden = true; $('bReveal').hidden = true; $('bNext').hidden = false;
+  if (revealed) setFb('info', 'A hátralévő lépéseket a program mutatta meg. Az eredmény: <span class="m">' + answerHtml(cur) + '</span>. Ez a feladat nem számít hibátlannak.');
+  else setFb('ok', (ui.errors === 0 ? 'Kész, hibátlanul! ' : 'Kész! ') + 'Az eredmény: <span class="m">' + answerHtml(cur) + '</span>');
+  $('bNext').focus({ preventScroll: true });
+}
+function revealStep() {
+  if (ui.finished) return;
+  const from = rows.length;
+  while (si < stages.length) stages[si++].apply(rows);
+  rows.forEach((row, i) => { if (i >= from) row.auto = true; });
+  finishStep(true);
+}
+
+/* ---------- Csak eredmény mód ---------- */
+let QK = null;
+function renderQuick() {
+  QK = quickOf(cur);
+  $('q').innerHTML = cur.q; $('q').hidden = QK.showQ === false;
+  const Pn = $('qpanel');
+  Pn.innerHTML = (QK.lbl ? '<span class="lbl">' + QK.lbl + '</span>' : '') + QK.body + (QK.tip ? '<p class="tip">' + QK.tip + '</p>' : '') + checkBtn;
+  wireFields(Pn, onEnterIn(Pn, checkQuick));
+}
+function checkQuick() {
+  if (ui.finished) return;
+  const v = readFields($('qpanel')); if (!v) return;
+  const res = QK.check(v);
+  if (res.ok) {
+    mark($('qpanel'), { good: fieldsIn($('qpanel')).map(el => el.id) });
+    ui.attempts++;
+    const first = ui.errors === 0;
+    if (!res.info && Object.values(v).some(o => o && o.simp === false)) res.info = 'A törtet érdemes egyszerűsítve írni.';
+    setFb('ok', (first ? 'Helyes, elsőre!' : 'Helyes.') + (res.info ? ' ' + res.info : ''));
+    finishQuick(first);
+    return;
+  }
+  mark($('qpanel'), res.bad ? res : { bad: fieldsIn($('qpanel')).map(el => el.id) });
+  wrong(res.msg);
+}
+function finishQuick(credit) {
+  record(credit);
+  $('qpanel').querySelector('#bCheck').hidden = true;
+  $('bHint').hidden = true; $('bReveal').hidden = true; $('bNext').hidden = false; $('helpKeys').hidden = true;
+  rowsHtml($('solRows'), solRows(cur), true);
+  $('sol').hidden = false;
+  $('bNext').focus({ preventScroll: true });
+}
+function revealQuick() {
+  fieldsIn($('qpanel')).forEach(el => { if (el.dataset.kind !== 'choice') { el.readOnly = true; el.className = el.className.replace(/\b(ok|bad)\b/g, '') + ' shown'; } });
+  setFb('info', 'A megoldás: <span class="m">' + answerHtml(cur) + '</span>. Ez a feladat nem számít elsőre jónak.');
+  finishQuick(false);
+}
+
+/* ---------- Események ---------- */
+['panel', 'qpanel'].forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('#bCheck'); if (!b || ui.finished) return;
+  if (id === 'panel') checkStep(); else checkQuick();
+}));
+$('helpKeys').addEventListener('pointerdown', e => { if (e.target.closest('.key')) e.preventDefault(); });
+$('helpKeys').addEventListener('click', e => {
+  const b = e.target.closest('.key'); if (!b) return;
+  const box = modeNow() === 'step' ? $('panel') : $('qpanel');
+  const el = lastInput && box.contains(lastInput) && !lastInput.readOnly ? lastInput
+    : fieldsIn(box).find(x => x.dataset.kind !== 'choice' && !x.readOnly);
+  if (!el) return;
+  if (b.dataset.k === 'nincs') { el.value = 'nincs'; el.classList.remove('bad'); el.focus(); return; }
+  try { el.setRangeText(b.dataset.k, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, 'end'); }
+  catch (err) { el.value += b.dataset.k; }
+  el.classList.remove('bad');
+  if (el.dataset.kind === 'expr') preview(el);
+  el.focus();
+});
+$('topics').addEventListener('click', e => {
+  const b = e.target.closest('.topic'); if (!b) return;
+  state.topic = b.dataset.id; save(); renderTopics(); renderOpts(); newTask();
+});
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  state.level = Number(b.dataset.id); save(); renderOpts(); newTask();
+});
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  state.mode = b.dataset.id; save(); renderOpts(); newTask();
+});
+$('bHint').addEventListener('click', () => {
+  ui.hintShown = true; renderRule();
+  setFb('info', modeNow() === 'step' ? stages[si].hint : hintQuick(cur));
+});
+$('bReveal').addEventListener('click', () => { if (modeNow() === 'step') revealStep(); else revealQuick(); });
+$('bNext').addEventListener('click', newTask);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && ui && ui.finished && document.activeElement !== $('bNext')) { e.preventDefault(); newTask(); }
+});
+let resetArmed = false, resetTimer = null;
+$('bReset').addEventListener('click', () => {
+  const b = $('bReset');
+  if (!resetArmed) {
+    resetArmed = true; b.textContent = 'Biztosan törlöd? Kattints még egyszer.'; b.classList.add('warn');
+    resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Eredmények törlése'; b.classList.remove('warn'); }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Eredmények törlése'; b.classList.remove('warn');
+  state.stats = {}; state.streak = 0; save(); renderTopics(); renderTally();
+});
+
+load(); renderTopics(); renderOpts(); renderTally(); newTask();
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'logaritmus' });</script>
+</body></html>
