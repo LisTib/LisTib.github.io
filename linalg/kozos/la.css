@@ -154,14 +154,14 @@ body {
 .lehm .slot { width: 2.6em; }
 /* ábrák */
 .fig { margin: 8px 0 12px; overflow-x: auto; }
-.fig svg { display: block; max-width: 100%; height: auto; color: var(--ink); font-family: var(--f-math); }
+.sheet svg { display: block; max-width: 100%; height: auto; color: var(--ink); font-family: var(--f-math); }
 .fig figcaption, .figcap { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
-.fig svg text { fill: currentColor; }
-.fig svg .pen { stroke: var(--pen); } .fig svg .penf { fill: var(--pen); }
-.fig svg .soft { stroke: var(--line); } .fig svg .node { fill: var(--sheet); stroke: currentColor; }
-.fig svg text.on { fill: var(--sheet); } .fig svg text.p { fill: var(--pen); }
-.fig svg .cell { fill: var(--sheet); stroke: var(--line); } .fig svg .cell.hit { fill: var(--pen-soft); stroke: var(--pen); }
-.fig svg .cell.no { fill: var(--red-soft); stroke: var(--red); }
+.sheet svg text { fill: currentColor; }
+.sheet svg .pen { stroke: var(--pen); } .sheet svg .penf { fill: var(--pen); }
+.sheet svg .soft { stroke: var(--line); } .sheet svg .node { fill: var(--sheet); stroke: currentColor; }
+.sheet svg text.on { fill: var(--sheet); } .sheet svg text.p { fill: var(--pen); }
+.sheet svg .cell { fill: var(--sheet); stroke: var(--line); } .sheet svg .cell.hit { fill: var(--pen-soft); stroke: var(--pen); }
+.sheet svg .cell.no { fill: var(--red-soft); stroke: var(--red); }
 /* elmélet */
 .rule .ref { font-size: 13px; }
 .rule details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
