@@ -344,7 +344,7 @@ const LA = (() => {
         (cfg.extra ? '<details' + (isOpen ? ' open' : '') + '><summary>' + cfg.extra.title + '</summary><div class="scroll">' + cfg.extra.html + '</div></details>' : '');
     }
     function drawRows(box, rows, finished) {
-      box.innerHTML = rows.map((x, i) => '<div class="eq' + (x.auto ? ' auto' : '') + (finished && i === rows.length - 1 ? ' fin' : '') + '">' + x.eq + '</div><div class="nt">' + (x.note || '') + '</div>').join('');
+      box.innerHTML = rows.map((x, i) => '<div class="eq' + (x.auto ? ' auto' : '') + (finished && i === rows.length - 1 ? ' fin' : '') + '">' + x.eq.replace(/([·+×])(?![^<]*>)/g, '$1<wbr>') + '</div><div class="nt">' + (x.note || '') + '</div>').join('');
     }
     const steps = () => state.mode === 'step' ? cur.steps.filter(s => !s.quickOnly) : cur.steps.filter(s => s.quick);
     const step = () => steps()[ui.i];

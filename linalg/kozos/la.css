@@ -198,3 +198,6 @@ body {
 .mat .off { opacity: .38; }
 .mat .slot { vertical-align: middle; }
 .mline.wrapln .mat { margin: 4px 0; }
+
+/* Telefonon a hosszú levezetéssor törjön új sorba, ne lógjon ki: egy félig látszó szám félrevezető */
+@media (max-width: 560px) { .rows { grid-template-columns: minmax(0, 1fr); width: auto; min-width: 0; } .rows .eq { white-space: normal; line-height: 1.7; min-width: 0; } }
