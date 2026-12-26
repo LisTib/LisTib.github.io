@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vektorok 3D-ben – Lineáris algebra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../kozos/la.css?v=4">
+</head>
+<body>
+<script src="../kozos/la.js?v=3"></script>
+<script>
+/* ===== 3. altéma: vektorok 3D-ben =====
+   Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 3. fejezet.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, range, num, I, fr, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin } = LA;
+const M = s => '<span class="m">' + s + '</span>', D = s => ' <span class="disp">' + s + '</span>', nw = s => '<span style="white-space:nowrap">' + s + '</span>';
+const sup = s => '<sup>' + s + '</sup>', sub = s => '<sub>' + s + '</sub>';
+const V = s => '<b>' + s + '</b>', a_ = V('a'), b_ = V('b'), c_ = V('c'), x_ = I('x'), AR = s => '<span class="ar">' + s + '</span>', X = '×';
+const NAMES = { a: a_, b: b_, c: c_ };
+
+/* ---------- Vektorok ---------- */
+const add = (u, v, k = 1) => u.map((x, i) => x + k * v[i]), mul = (k, u) => u.map(x => k * x || 0), dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]].map(x => x || 0);
+const n2 = u => dot(u, u), len = u => R(1, n2(u)), zero = u => !n2(u), par = (u, v) => zero(cross(u, v));
+const rv = (m = 5, no0) => { let v; do { v = [r(-m, m), r(-m, m), r(-m, m)]; } while (zero(v) || (no0 && v.filter(x => !x).length > (no0 === 2 ? 0 : 1))); return v; };
+const vh = u => nw('(' + u.map(rh).join('; ') + ')');
+const pn = x => { const v = toR(x); return v.n < 0 ? '(' + rh(v) + ')' : rh(v); };
+const given = o => D(Object.entries(o).map(([k, v]) => nw((NAMES[k] || k) + ' = ' + vh(v))).join(', &nbsp;'));
+const pts = o => Object.entries(o).map(([k, v]) => M(nw(I(k) + vh(v))));
+const vs = (u, lab = 'eredmény') => u.map((x, i) => rs(x, lab + ' ' + (i + 1) + '. koordinátája'));
+const L3 = '({0}; {1}; {2})';
+const dotx = (u, v) => u.map((x, i) => (i ? pn(x) : rh(x)) + '·' + pn(v[i])).join(' + ');
+const sqx = u => u.map(x => pn(x) + sup(2)).join(' + ');
+
+const KI = ['−', '/'], KR = ['−', '/', '√', '(', ')'], KA = ['−', '/', 'π', '°'];
+const TIPR = 'Pontos értéket írj, például 3√2 vagy √14/2.', TIPA = 'A szöget radiánban (2π/3) vagy fokban (120°) is megadhatod.';
+const T = (code, kind, ask, ans, steps, o = {}) => ({ code, kind, ask, ans, steps, v: ans, hint: o.hint, fig: o.fig, solFig: o.solFig });
+const S = (lbl, line, slots, hint, eq, note, o = {}) => ({ lbl, line, slots, hint, eq, note: note || '', keys: slots.some(s => s.kind === 'angle') ? KA : slots.some(s => /√/.test(s.show)) ? KR : KI, wrap: true, tip: slots.some(s => s.kind === 'angle') ? TIPA : slots.some(s => /√/.test(s.show)) ? TIPR : '', ...o });
+const Q = { quick: true };
+const vf = (...a) => a.map(([v, lab, cls]) => ({ v, lab, cls }));
+const negSay = (...w) => (v, q) => q.length === w.length && q.every((z, i) => z.x === -w[i]) && w.some(z => z) ? 'Minden előjel fordítva van.' : '';
+
+/* ---------- Koordináták ---------- */
+function genKoord(L) {
+  const kind = 'Vektor koordinátái';
+  if (L === 1 && Math.random() < .5) { let v; do { v = [r(-3, 4), r(-3, 4), r(-3, 4)]; } while (v.some(x => !x) || v.filter(x => x < 0).length > 1);
+    return T('koord', kind, 'Olvasd le az ábráról az ' + M(a_) + ' helyvektor koordinátáit!', a_ + ' = ' + vh(v), [
+      S('Az alaprajz: mennyi az ' + I('x') + ' és az ' + I('y') + ' koordináta?', I('x') + ' = {0} &nbsp; ' + I('y') + ' = {1}', [rs(v[0], 'x'), rs(v[1], 'y')], 'A vektor végpontja alatt (vagy felett) megtalálod a vetületét az ' + I('xy') + '-síkon. Onnan a szaggatott vonalak a két tengelyhez vezetnek.', I('x') + ' = ' + num(v[0]) + ', ' + I('y') + ' = ' + num(v[1]), 'a végpont vetülete az xy-síkon', { say: (_, q) => q[0].x === v[1] && q[1].x === v[0] ? 'Felcserélted az x és az y tengelyt.' : '' }),
+      S('Írd fel a vektort!', a_ + ' = ' + L3, vs(v), 'A harmadik koordináta a végpont magassága az ' + I('xy') + '-sík felett (ha alatta van, negatív).', a_ + ' = ' + vh(v), 'a harmadik koordináta a magasság', Q)], { hint: 'Kövesd a szaggatott vonalakat a végponttól a tengelyekig.', fig: space({ vecs: vf([v, 'a']), box: v, title: 'helyvektor a koordinátadobozával' }) }); }
+  const m = L === 1 ? 6 : 9, A = rv(m), B = (() => { let q; do { q = rv(m); } while (zero(add(q, A, -1))); return q; })(), AB = add(B, A, -1);
+  if (L === 1 || (L === 2 && Math.random() < .4)) return T('koord', kind, 'Mik az ' + M(AR('AB')) + ' vektor koordinátái, ha ' + pts({ A, B }).join(' és ') + '?', AR('AB') + ' = ' + vh(AB), [
+    S('Melyik két szám különbsége az első koordináta?', '{0} − ({1})', [rs(B[0], 'kisebbítendő'), rs(A[0], 'kivonandó')], 'A végpont koordinátájából vonjuk ki a kezdőpontét.', num(B[0]) + ' − ' + pn(A[0]) + ' = ' + num(AB[0]), 'végpont mínusz kezdőpont', { say: (_, q) => q[0].x === A[0] && q[1].x === B[0] ? 'Fordítva: a végpontból vonjuk ki a kezdőpontot.' : '' }),
+    S('Írd fel a vektort!', AR('AB') + ' = ' + L3, vs(AB), 'Mindhárom koordinátánál: végpont mínusz kezdőpont.', AR('AB') + ' = ' + vh(AB), '', { ...Q, say: (_, q) => negSay(...AB)(_, q) && 'Ez a BA vektor. A végpontból (B) vond ki a kezdőpontot (A)!' })],
+    { hint: 'A végpont koordinátáiból vond ki a kezdőpontéit.', solFig: L === 1 ? space({ pts: [{ p: A, lab: 'A' }, { p: B, lab: 'B' }], vecs: [{ v: A, cls: 'soft' }, { v: B, cls: 'soft' }, { v: AB, from: A }] }, 'Az AB vektor a két helyvektor különbsége.') : '' });
+  if (L === 2) return T('koord', 'Végpont meghatározása', 'Hol van a ' + M(I('B')) + ' pont, ha ' + pts({ A })[0] + ' és ' + M(AR('AB') + ' = ' + vh(AB)) + '?', I('B') + vh(B), [
+    S('Hogyan kapjuk meg ' + I('B') + ' első koordinátáját?', '{0} + ({1})', [rs(A[0], 'kezdőpont'), rs(AB[0], 'vektor')], 'A kezdőpont helyvektorához hozzáadjuk az elmozdulást.', num(A[0]) + ' + ' + pn(AB[0]) + ' = ' + num(B[0]), 'kezdőpont + vektor', { pair: true }),
+    S('Írd fel a pontot!', I('B') + L3, vs(B), 'Add össze koordinátánként az ' + I('A') + ' pontot és az ' + AR('AB') + ' vektort.', I('B') + vh(B), '', Q)], { hint: 'B = A + AB, koordinátánként.' });
+  /* L3: paralelogramma negyedik csúcsa, felezőpont */
+  if (Math.random() < .5) { let C; do { C = rv(7); } while (par(add(B, A, -1), add(C, A, -1))); const E = add(add(A, C), B, -1);
+    return T('koord', 'Paralelogramma negyedik csúcsa', 'Az ' + M(I('ABCD')) + ' paralelogramma három csúcsa ' + pts({ A, B, C }).join(', ') + '. Hol van a ' + M(I('D')) + ' csúcs?', I('D') + vh(E), [
+      S('Számítsd ki a ' + AR('BC') + ' vektort!', AR('BC') + ' = ' + L3, vs(add(C, B, -1)), 'Végpont mínusz kezdőpont: C − B.', AR('BC') + ' = ' + vh(add(C, B, -1)), 'C − B'),
+      S('Írd fel a ' + I('D') + ' csúcsot!', I('D') + L3, vs(E), 'A paralelogrammában ' + AR('AD') + ' = ' + AR('BC') + ', tehát D = A + ' + AR('BC') + '.', I('D') + vh(E), AR('AD') + ' = ' + AR('BC'), Q)], { hint: 'A szemközti oldalak vektorai egyenlők: ' + AR('AD') + ' = ' + AR('BC') + '.', solFig: space({ pts: [{ p: A, lab: 'A' }, { p: B, lab: 'B' }, { p: C, lab: 'C' }, { p: E, lab: 'D' }], polys: [[A, B, C, E]], vecs: [{ v: add(C, B, -1), from: B }, { v: add(E, A, -1), from: A }] }) }); }
+  const [p, q] = pick([[1, 2], [2, 1], [1, 3], [3, 1], [1, 1]]), P0 = A.map((x, i) => R(q * x + p * B[i], 1, p + q));
+  return T('koord', 'Osztópont', 'A ' + M(I('P')) + ' pont az ' + M(I('AB')) + ' szakaszon van, és ' + M(I('AP') + ' : ' + I('PB') + ' = ' + p + ' : ' + q) + '. Hol van ' + M(I('P')) + ', ha ' + pts({ A, B }).join(' és ') + '?', I('P') + vh(P0), [
+    S('Számítsd ki az ' + AR('AB') + ' vektort!', AR('AB') + ' = ' + L3, vs(AB), 'B − A, koordinátánként.', AR('AB') + ' = ' + vh(AB), 'B − A'),
+    S('Hányszorosa ' + AR('AP') + ' az ' + AR('AB') + ' vektornak?', '{0}', [rs(R(p, 1, p + q), 'arány')], 'A szakasz ' + (p + q) + ' egyenlő részéből ' + p + ' jut az AP szakaszra.', AR('AP') + ' = ' + fr(p, p + q) + AR('AB'), (p + q) + ' részből ' + p),
+    S('Írd fel a ' + I('P') + ' pontot!', I('P') + L3, vs(P0), 'P = A + ' + fr(p, p + q) + '·' + AR('AB') + ', koordinátánként. Törtet is beírhatsz.', I('P') + vh(P0), 'P = A + ' + AR('AP'), Q)], { hint: 'P = A + ' + fr(p, p + q) + '·' + AR('AB') });
+}
+
+/* ---------- Műveletek ---------- */
+const lc = (...a) => lin(...a);
+function genMuv(L) {
+  if (L > 1 && Math.random() < .5) return genKifej(L);
+  const kind = 'Vektorműveletek', a = rv(L === 1 ? 4 : 6), b = rv(L === 1 ? 4 : 6);
+  if (L === 1) { if (Math.random() < .3) { const k = pick([-4, -3, -2, 2, 3, 4, 5]), w = mul(k, a); return T('muv', 'Szorzás skalárral', 'Számítsd ki!' + D(num(k) + a_ + ' = ?') + given({ a }), vh(w), [
+        S('Melyik irányba mutat ' + num(k) + a_ + '?', '', [], '', '', '', { choice: { opts: [{ id: 1, t: 'Ugyanarra, mint ' + a_ }, { id: 0, t: 'Az ' + a_ + ' vektorral ellentétes irányba' }], a: k > 0 ? 1 : 0, why: () => 'A skalár előjele dönt: pozitív szorzónál az irány megmarad, negatívnál megfordul.' }, hint: 'Nézd a szorzó előjelét!', eq: num(k) + (k > 0 ? ' &gt; 0' : ' &lt; 0'), note: k > 0 ? 'azonos irányú' : 'ellentétes irányú' }),
+        S('Számítsd ki a koordinátákat!', num(k) + a_ + ' = ' + L3, vs(w), 'Minden koordinátát megszorzunk ezzel: ' + num(k) + '.', num(k) + a_ + ' = ' + vh(w), 'minden koordinátát szorzunk', Q)], { hint: 'Minden koordinátát szorozz meg!', solFig: Math.abs(k) < 4 ? space({ vecs: vf([w, num(k) + 'a'], [a, 'a', 'alt']) }) : '' }); }
+    const g = pick([1, -1]), w = add(a, b, g), o = g > 0 ? ' + ' : ' − '; return T('muv', kind, 'Számítsd ki!' + D(a_ + o + b_ + ' = ?') + given({ a, b }), vh(w), [
+      S('Mennyi az első koordináta?', num(a[0]) + o + pn(b[0]) + ' = {0}', [rs(w[0], 'első koordináta')], 'Koordinátánként számolunk.', num(a[0]) + o + pn(b[0]) + ' = ' + num(w[0]), 'az első koordináta'),
+      S('Írd fel az eredményt!', a_ + o + b_ + ' = ' + L3, vs(w), 'A másik két koordinátánál ugyanígy: ' + [1, 2].map(i => num(a[i]) + o + pn(b[i])).join(' és ') + '.', a_ + o + b_ + ' = ' + vh(w), 'koordinátánként', Q)], { hint: 'Koordinátánként add össze, illetve vond ki.', solFig: space(g > 0 ? { vecs: [...vf([w, 'a+b'], [a, 'a', 'alt'], [b, 'b', 'alt'])], polys: [[[0, 0, 0], a, w, b]] } : { vecs: [...vf([a, 'a', 'alt'], [b, 'b', 'alt']), { v: w, from: b, lab: '' }] }, g > 0 ? 'Az összeg a paralelogramma átlója.' : 'A különbség a b végpontjából az a végpontjába mutat.') }); }
+  const p = pick([2, 3, 4, -2]), q = nz(-4, 4), c = L === 3 ? rv(5) : null, s = c ? nz(-3, 3) : 0, w = add(add(mul(p, a), b, q), c || [0, 0, 0], s), e = lc([p, a_], [q, b_], [s, c_]);
+  return T('muv', 'Lineáris kombináció', 'Számítsd ki!' + D(e + ' = ?') + given(c ? { a, b, c } : { a, b }), vh(w), [
+    S('Előbb a szorzások! Mennyi ' + lc([p, a_]) + ' és ' + lc([q, b_]) + '?', nw(lc([p, a_]) + ' = ' + L3) + ' &nbsp; ' + nw(lc([q, b_]) + ' = ({3}; {4}; {5})'), [...vs(mul(p, a), 'első vektor'), ...vs(mul(q, b), 'második vektor')], 'Minden koordinátát megszorzunk a skalárral. A negatív előjelet is vidd végig!', lc([p, a_]) + ' = ' + vh(mul(p, a)) + ', &nbsp; ' + lc([q, b_]) + ' = ' + vh(mul(q, b)), 'szorzás skalárral'),
+    S('Írd fel az eredményt!', L3, vs(w), 'Add össze a kapott vektorokat koordinátánként.' + (c ? ' Ne feledd: ' + M(lc([s, c_]) + ' = ' + vh(mul(s, c))) + '.' : ''), e + ' = ' + vh(w), 'összeadás koordinátánként', Q)], { hint: 'Előbb szorozz a számokkal, aztán add össze koordinátánként.' });
+}
+function genKifej(L) {                                // vektor kifejezése adott vektorokkal
+  const kind = 'Kifejezés adott vektorokkal';
+  if (L === 2) { const C = { A: [1, 0, 0], B: [0, 1, 0], C: [0, 0, 1], D: [1, 1, 0], E: [1, 0, 1], F: [0, 1, 1], G: [1, 1, 1], O: [0, 0, 0] }, ks = Object.keys(C); let P, Z; do { P = Math.random() < .35 ? 'O' : pick(ks); Z = pick(ks); } while (P === Z || C[Z].reduce((s, x, i) => s + Math.abs(x - C[P][i]), 0) < 2); const w = add(C[Z], C[P], -1);
+    const E = [['O', 'A'], ['O', 'B'], ['O', 'C'], ['A', 'D'], ['B', 'D'], ['A', 'E'], ['C', 'E'], ['B', 'F'], ['C', 'F'], ['D', 'G'], ['E', 'G'], ['F', 'G']], k = v => v.map(x => x * 3);
+    return T('kifej', kind, 'Egy kocka ' + M(I('O')) + ' csúcsából induló élvektorai ' + M(a_ + ' = ' + AR('OA')) + ', ' + M(b_ + ' = ' + AR('OB')) + ' és ' + M(c_ + ' = ' + AR('OC')) + '. Fejezd ki velük a(z) '.replace('a(z)', /^[AEFO]/.test(P) ? 'az' : 'a') + M(AR(P + Z)) + ' vektort!', AR(P + Z) + ' = ' + lc([w[0], a_], [w[1], b_], [w[2], c_]), [
+      S('Melyik együtthatóval szerepelnek az élvektorok?', AR(P + Z) + ' = {0}·' + a_ + ' + {1}·' + b_ + ' + {2}·' + c_, [rs(w[0], 'a együtthatója'), rs(w[1], 'b együtthatója'), rs(w[2], 'c együtthatója')], 'Menj végig az éleken a kezdőponttól a végpontig. Ha egy élen az élvektor irányában haladsz, az együttható 1, ha szembe, akkor −1, ha nem mész azzal párhuzamosan, akkor 0.', AR(P + Z) + ' = ' + lc([w[0], a_], [w[1], b_], [w[2], c_]), 'út az éleken', { ...Q, say: negSay(...w) })],
+      { hint: 'Keress utat az éleken a kezdőponttól a végpontig!', fig: space({ noGrid: true, pts: ks.map(n => ({ p: k(C[n]), lab: n })), lines: E.map(e => e.map(n => k(C[n]))), vecs: vf([[3, 0, 0], '', 'alt'], [[0, 3, 0], '', 'alt'], [[0, 0, 3], '', 'alt']) }), solFig: space({ noGrid: true, pts: ks.map(n => ({ p: k(C[n]), lab: n })), lines: E.map(e => e.map(n => k(C[n]))), vecs: [{ v: k(w), from: k(C[P]) }] }) }); }
+  if (Math.random() < .5) { const p = nz(-4, 4), q = nz(-4, 4), u = V('u'), v = V('v'), [s, t] = pick([[1, 1], [2, 1], [1, 2]]), A = p * s + q, B = p * t - q;   // u = s·a + t·b, v = a − b
+    return T('kifej', kind, 'Legyen ' + M(u + ' = ' + lc([s, a_], [t, b_])) + ' és ' + M(v + ' = ' + a_ + ' − ' + b_) + '. Fejezd ki ' + M(a_) + ' és ' + M(b_) + ' segítségével!' + D(lc([p, u], [q, v])), lc([A, a_], [B, b_]), [
+      S('Bontsd fel a zárójeleket!', lc([p, u]) + ' = {0}·' + a_ + ' + {1}·' + b_ + ', &nbsp; ' + lc([q, v]) + ' = {2}·' + a_ + ' + {3}·' + b_, [rs(p * s, 'a'), rs(p * t, 'b'), rs(q, 'a'), rs(-q, 'b')], 'Írd be a definíciókat, és szorozz tagonként: ' + num(p) + '(' + lc([s, a_], [t, b_]) + ') és ' + num(q) + '(' + a_ + ' − ' + b_ + ').', lc([p, u]) + ' = ' + lc([p * s, a_], [p * t, b_]) + ', &nbsp; ' + lc([q, v]) + ' = ' + lc([q, a_], [-q, b_]), 'tagonkénti szorzás'),
+      S('Vond össze!', '{0}·' + a_ + ' + {1}·' + b_, [rs(A, 'a együtthatója'), rs(B, 'b együtthatója')], 'Az ' + a_ + '-s és a ' + b_ + '-s tagokat külön vond össze.', '= ' + lc([A, a_], [B, b_]), 'összevonás', Q)], { hint: 'Helyettesítsd be u és v kifejezését, és vond össze az egynemű tagokat.' }); }
+  const C = { A: [1, 0, 0], B: [0, 1, 0], C: [0, 0, 1], D: [0, 0, 0] }, e = () => { const [p, q] = shuffle(['A', 'B', 'C', 'D']); return [p + q, add(C[q], C[p], -1)]; }; let p, q, g, w; do { p = e(); q = e(); g = pick([1, -1]); w = add(p[1], q[1], g); } while (zero(w) || [...p[0]].sort().join() === [...q[0]].sort().join() || (g > 0 ? p[0][1] === q[0][0] || q[0][1] === p[0][0] : p[0][0] === q[0][0]));
+  const o = g > 0 ? ' + ' : ' − ', T4 = { A: [3, 0, 0], B: [-1.5, 2.6, 0], C: [-1.5, -2.6, 0], D: [0, 0, 4.24] };
+  return T('kifej', kind, 'Egy ' + M(I('ABCD')) + ' tetraéder ' + M(I('D')) + ' csúcsából az ' + M(a_ + ' = ' + AR('DA')) + ', ' + M(b_ + ' = ' + AR('DB')) + ' és ' + M(c_ + ' = ' + AR('DC')) + ' vektorok indulnak. Fejezd ki velük!' + D(AR(p[0]) + o + AR(q[0])), lc([w[0], a_], [w[1], b_], [w[2], c_]), [
+    S('Írd fel a két élvektort!', nw(AR(p[0]) + ' = {0}·' + a_ + ' + {1}·' + b_ + ' + {2}·' + c_) + ' &nbsp; ' + nw(AR(q[0]) + ' = {3}·' + a_ + ' + {4}·' + b_ + ' + {5}·' + c_), [...p[1], ...q[1]].map((x, i) => rs(x, 'abc'[i % 3] + ' együtthatója')), 'Végpont mínusz kezdőpont, például ' + AR('AB') + ' = ' + b_ + ' − ' + a_ + '. A ' + I('D') + ' csúcshoz a nullvektor tartozik.', AR(p[0]) + ' = ' + lc(...p[1].map((x, i) => [x, [a_, b_, c_][i]])) + ', &nbsp; ' + AR(q[0]) + ' = ' + lc(...q[1].map((x, i) => [x, [a_, b_, c_][i]])), 'végpont mínusz kezdőpont'),
+    S('Vond össze!', '{0}·' + a_ + ' + {1}·' + b_ + ' + {2}·' + c_, w.map((x, i) => rs(x, 'abc'[i] + ' együtthatója')), 'Vond össze külön az ' + a_ + '-s, ' + b_ + '-s és ' + c_ + '-s tagokat.', '= ' + lc([w[0], a_], [w[1], b_], [w[2], c_]), 'összevonás', Q)],
+    { hint: 'Minden élvektor két helyvektor különbsége.', fig: space({ noGrid: true, pts: Object.entries(T4).map(([lab, p]) => ({ p, lab })), lines: [['A', 'B'], ['B', 'C'], ['C', 'A']].map(e => e.map(n => T4[n])), vecs: ['A', 'B', 'C'].map(n => ({ v: add(T4[n], T4.D, -1), from: T4.D, cls: 'alt' })) }) });
+}
+
+/* ---------- Hossz ---------- */
+const QUAD = [[1, 2, 2], [2, 3, 6], [1, 4, 8], [4, 4, 7], [2, 6, 9], [6, 6, 7], [3, 4, 12], [2, 4, 4], [2, 5, 14], [4, 6, 12]];
+const sgn = u => u.map(x => x * pick([1, -1]));
+function genHossz(L) {
+  const kind = 'Vektor hossza';
+  if (L === 1) { const a = sgn(shuffle(pick(QUAD))), n = len(a); return T('hossz', kind, 'Milyen hosszú az ' + M(a_) + ' vektor?' + given({ a }), '|' + a_ + '| = ' + rh(n), lenSteps(a, a_), { hint: '|' + a_ + '| = ' + rt('a₁² + a₂² + a₃²'), solFig: Math.max(...a.map(Math.abs)) < 8 ? space({ vecs: vf([a, 'a']), box: a }, 'A hossz a koordinátadoboz testátlója.') : '' }); }
+  if (L === 2) { if (Math.random() < .5) { const A = rv(6), B = (() => { let q; do { q = rv(6); } while (zero(add(q, A, -1))); return q; })(), w = add(B, A, -1); return T('hossz', 'Két pont távolsága', 'Milyen messze van egymástól az ' + pts({ A })[0] + ' és a ' + pts({ B })[0] + ' pont?', rh(len(w)), [
+        S('Írd fel az ' + AR('AB') + ' vektort!', AR('AB') + ' = ' + L3, vs(w), 'B − A, koordinátánként.', AR('AB') + ' = ' + vh(w), 'B − A'), ...lenSteps(w, AR('AB'))], { hint: 'A távolság az AB vektor hossza.' }); }
+    const a = rv(7, 1); return T('hossz', kind, 'Milyen hosszú az ' + M(a_) + ' vektor?' + given({ a }), '|' + a_ + '| = ' + rh(len(a)), lenSteps(a, a_), { hint: '|' + a_ + '| = ' + rt('a₁² + a₂² + a₃²') }); }
+  if (Math.random() < .5) { let u, d; if (Math.random() < .5) { u = sgn(shuffle(pick(QUAD.slice(0, 4)))).map(x => R(x)); d = Math.sqrt(u.reduce((s, x) => s + x.n * x.n, 0)); } else { const [q, w] = pick([[[2, 3], 4], [[1, 2], 3], [[2, 2], 3], [[3, 2], 4], [[1, 1], 2], [[4, 1], 5]]), rest = w * w - q[0] ** 2 - q[1] ** 2; u = shuffle([R(q[0] * pick([1, -1])), R(q[1] * pick([1, -1])), R(1, rest)]); d = w; }
+    const e = u.map(x => R(x.n, x.q, x.d * d)); return T('egyseg', 'Egységvektor', 'Add meg az ' + M(a_) + ' vektorral azonos irányú egységvektort!' + D(nw(a_ + ' = ' + vh(u))), a_ + sup(0) + ' = ' + vh(e), [
+      S('Mennyi az ' + a_ + ' hossza?', '|' + a_ + '| = {0}', [rs(d, 'hossz')], 'Add össze a koordináták négyzetét, és vonj gyököt.', '|' + a_ + '| = ' + rt(sqx(u)) + ' = ' + d, 'a vektor hossza'),
+      S('Írd fel az egységvektort!', a_ + sup(0) + ' = ' + L3, vs(e), 'Oszd el mindhárom koordinátát a hosszal (' + d + ').', a_ + sup(0) + ' = ' + fr(a_, '|' + a_ + '|') + ' = ' + vh(e), 'osztás a hosszal', { ...Q, keys: KR })], { hint: 'Az egységvektor: a vektor osztva a hosszával.' }); }
+  const p = nz(-4, 4), q = nz(-4, 4), A = r(1, 5), B = r(1, 5), k = pick([6, 6, 4, 8]), ab = mulR(A * B, cosT(k)), v = p * p * A * A + q * q * B * B + 2 * p * q * ab.v, f = ang(k, 12);
+  if (Math.round(v) <= 0) return genHossz(L);
+  return T('hossz', 'Hossz a skalárszorzatból', 'Milyen hosszú a ' + M(lc([p, a_], [q, b_])) + ' vektor, ha ' + M('|' + a_ + '| = ' + A) + ', ' + M('|' + b_ + '| = ' + B) + ', és a két vektor közbezárt szöge ' + M(f.h) + '?', rh(R(1, Math.round(v))), [
+    S('Mennyi ' + a_ + '·' + b_ + '?', a_ + '·' + b_ + ' = {0}', [rs(ab, 'skalárszorzat')], a_ + '·' + b_ + ' = |' + a_ + '|·|' + b_ + '|·cos φ, és cos ' + f.h + ' = ' + rh(cosT(k)) + '.', a_ + '·' + b_ + ' = ' + A + '·' + B + '·' + pn(cosT(k)) + ' = ' + rh(ab), k === 6 ? 'merőleges vektorok' : 'a definíció szerint'),
+    S('Mennyi a keresett vektor hosszának négyzete?', '(' + lc([p, a_], [q, b_]) + ')' + sup(2) + ' = {0}', [rs(Math.round(v), 'hossz négyzete')], 'Bontsd ki, mint egy összeg négyzetét: ' + lc([p * p, '|' + a_ + '|²'], [2 * p * q, a_ + '·' + b_], [q * q, '|' + b_ + '|²']) + '.', '(' + lc([p, a_], [q, b_]) + ')' + sup(2) + ' = ' + p * p + '·' + A * A + ' + ' + pn(2 * p * q) + '·' + pn(ab) + ' + ' + q * q + '·' + B * B + ' = ' + num(Math.round(v)), 'egy vektor négyzete a hosszának négyzete'),
+    S('Mennyi a hossz?', '|' + lc([p, a_], [q, b_]) + '| = {0}', [rs(R(1, Math.round(v)), 'hossz')], 'Vonj négyzetgyököt!', '|' + lc([p, a_], [q, b_]) + '| = ' + rh(R(1, Math.round(v))), '', { ...Q, keys: KR, tip: TIPR })], { hint: 'A hossz négyzete a vektor önmagával vett skalárszorzata.' });
+}
+const lenSteps = (a, nm) => [S('Mennyi a koordináták négyzetösszege?', nw(sqx(a)) + ' = {0}', [rs(n2(a), 'négyzetösszeg')], 'Negatív szám négyzete is pozitív.', '|' + nm + '|' + sup(2) + ' = ' + sqx(a) + ' = ' + n2(a), 'a koordináták négyzetösszege'),
+  S('Mennyi a hossz?', '|' + nm + '| = {0}', [rs(len(a), 'hossz')], 'Vonj négyzetgyököt az előző eredményből!', '|' + nm + '| = ' + rt(n2(a)) + (len(a).q === n2(a) ? '' : ' = ' + rh(len(a))), '', { ...Q, keys: KR, tip: TIPR })];
+
+/* ---------- Skalárszorzat ---------- */
+const dotStep = (a, b, n1 = a_, nn = b_) => S('Szorozd össze a megfelelő koordinátákat!', '{0} + {1} + {2}', a.map((x, i) => rs(x * b[i], (i + 1) + '. szorzat')), 'Elsőt az elsővel, másodikat a másodikkal, harmadikat a harmadikkal: ' + dotx(a, b) + '.', n1 + '·' + nn + ' = ' + dotx(a, b), 'a megfelelő koordináták szorzata');
+function genSkalar(L) {
+  const kind = 'Skalárszorzat', a = rv(L === 1 ? 5 : 6, 1), b = rv(L === 1 ? 5 : 6, 1);
+  if (L === 1 || (L === 2 && Math.random() < .35)) { const v = dot(a, b); return T('skalar', kind, 'Számítsd ki az ' + M(a_ + '·' + b_) + ' skalárszorzatot!' + given({ a, b }), num(v), [dotStep(a, b),
+    S('Mennyi a skalárszorzat?', a_ + '·' + b_ + ' = {0}', [rs(v, 'skalárszorzat')], 'Add össze a három szorzatot. Az eredmény egyetlen szám.', '= ' + num(v), 'az eredmény egy szám', Q)], { hint: 'Szorozd össze a megfelelő koordinátákat, és add össze őket.' }); }
+  if (L === 2) { const k = pick([2, 3, 4, 6, 8, 9, 10]), A = pick([R(r(1, 6)), R(r(1, 6)), R(1, 2), R(1, 3)]), B = pick([R(r(1, 6)), R(r(1, 6)), R(1, 2), R(1, 1, 2)]), v = mulR(mulR(A, B), cosT(k)), f = ang(k, 12); return T('skaldef', 'Skalárszorzat a hosszakból és a szögből', 'Számítsd ki az ' + M(a_ + '·' + b_) + ' skalárszorzatot, ha a két vektor közbezárt szöge ' + M('φ = ' + f.h) + '!' + D(nw('|' + a_ + '| = ' + rh(A)) + ', &nbsp;' + nw('|' + b_ + '| = ' + rh(B))), rh(v), [
+      S('Mennyi a szög koszinusza?', 'cos ' + f.h + ' = {0}', [rs(cosT(k), 'koszinusz')], 'Fokban: ' + f.deg + '°.' + (k > 6 ? ' Tompaszög koszinusza negatív.' : ''), 'cos ' + f.h + ' = ' + rh(cosT(k)), f.deg + '°', { keys: KR }),
+      S('Mennyi a skalárszorzat?', a_ + '·' + b_ + ' = {0}', [rs(v, 'skalárszorzat')], '|' + a_ + '|·|' + b_ + '|·cos φ = ' + rh(A) + '·' + rh(B) + '·' + pn(cosT(k)), a_ + '·' + b_ + ' = ' + rh(A) + '·' + rh(B) + '·' + pn(cosT(k)) + ' = ' + rh(v), '|a|·|b|·cos φ', { ...Q, keys: KR })], { hint: a_ + '·' + b_ + ' = |' + a_ + '|·|' + b_ + '|·cos φ' }); }
+  const [p, q, s, t] = pick([[1, 1, 1, 0], [1, -2, 1, -2], [1, 1, 1, -1], [2, 1, 1, -1], [1, -1, 0, 1], [3, -1, 1, 1], [2, -1, 2, -1]]), u = add(mul(p, a), b, q), w = add(mul(s, a), b, t), E = lc([p, a_], [q, b_]), F = lc([s, a_], [t, b_]), same = p === s && q === t, e = same ? '(' + E + ')' + sup(2) : '(' + E + ')·' + (s && t ? '(' + F + ')' : F), v = dot(u, w);
+  return T('skalar', kind, 'Számítsd ki!' + D(e + ' = ?') + given({ a, b }), num(v), [
+    S('Számítsd ki előbb a zárójelben álló vektor' + (same || !(s && t) ? 't' : 'okat') + '!', nw(E + ' = ' + L3) + (same || !(s && t) ? '' : ' &nbsp; ' + nw(F + ' = ({3}; {4}; {5})')), [...vs(u, 'első vektor'), ...(same || !(s && t) ? [] : vs(w, 'második vektor'))], 'Koordinátánként számolj.', E + ' = ' + vh(u) + (same || !(s && t) ? '' : ', &nbsp; ' + F + ' = ' + vh(w)), 'koordinátánként'),
+    S('Mennyi a skalárszorzat?', e + ' = {0}', [rs(v, 'eredmény')], dotx(u, w) + ' = ?' + (same ? ' Egy vektor négyzete önmagával vett skalárszorzata.' : ''), e + ' = ' + dotx(u, w) + ' = ' + num(v), 'az eredmény egy szám', Q)], { hint: 'Előbb a zárójelben álló vektorokat számold ki.' });
+}
+
+/* ---------- Közbezárt szög ---------- */
+const NICE = (() => { const o = {}, R5 = range(-2, 2), all = R5.flatMap(x => R5.flatMap(y => R5.map(z => [x, y, z]))).filter(v => !zero(v) && v.reduce((g, x) => gcd(g, x), 0) === 1); all.forEach((a, i) => all.forEach((b, j) => { if (j <= i) return; const d = dot(a, b), q = 4 * d * d / (n2(a) * n2(b)); const k = { 0: 6, 1: d > 0 ? 4 : 8, 2: d > 0 ? 3 : 9, 3: d > 0 ? 2 : 10, 4: d > 0 ? 0 : 12 }[Math.abs(q - Math.round(q)) < 1e-9 ? Math.round(q) : -1]; if (k !== undefined) (o[k] = o[k] || []).push([a, b]); })); return o; })();
+function genSzog(L) {
+  const kind = 'Közbezárt szög';
+  if (L === 1) { const k = pick([2, 3, 4, 6, 8, 9, 10]), A = pick([1, 2, 3, 4, 5]), B = pick([1, 2, 3, 4, 6]), ab = mulR(A * B, cosT(k)), f = ang(k, 12); return T('szog', kind, 'Mekkora szöget zár be ' + M(a_) + ' és ' + M(b_) + '?' + D(nw('|' + a_ + '| = ' + A) + ', &nbsp;' + nw('|' + b_ + '| = ' + B) + ', &nbsp;' + nw(a_ + '·' + b_ + ' = ' + rh(ab))), 'φ = ' + f.h, angSteps(k, ab, R(A), R(B)), { hint: 'cos φ = (a·b)/(|a|·|b|)' }); }
+  if (L === 3 && Math.random() < .5) { let p, q, s, t, c, k; do { [p, q, s, t] = [nz(-3, 3), nz(-3, 3), nz(-3, 3), nz(-3, 3)]; const n = -(p * s + q * t), d = p * t + q * s; c = d ? n / d : 9; k = { '0': 6, '0.5': 4, '-0.5': 8 }[String(c || 0)]; } while (k === undefined || (p * t + q * s) === 0); const d = p * t + q * s, n0 = p * s + q * t, f = ang(k, 12), E = lc([p, a_], [q, b_]), F = lc([s, a_], [t, b_]);
+    return T('szog', 'Szög merőlegességi feltételből', 'Az ' + M(a_) + ' és ' + M(b_) + ' egységvektorok. Mekkora szöget zárnak be, ha ' + M(E) + ' merőleges a következő vektorra: ' + M(F) + '?', 'φ = ' + f.h, [
+      S('Bontsd ki a skalárszorzatot! (' + a_ + '·' + a_ + ' = ' + b_ + '·' + b_ + ' = 1)', '(' + E + ')·(' + F + ') = {0} + {1}·(' + a_ + '·' + b_ + ')', [rs(n0, 'állandó'), rs(d, 'a·b együtthatója')], 'Tagonként szorozz: az ' + a_ + '·' + a_ + ' és a ' + b_ + '·' + b_ + ' tag 1-et ad, a két vegyes tag összevonható.', '(' + E + ')·(' + F + ') = ' + (n0 ? num(n0) + ' ' : '') + (n0 ? (d < 0 ? '− ' : '+ ') : d < 0 ? '−' : '') + Math.abs(d) + '·(' + a_ + '·' + b_ + ')', 'tagonkénti szorzás'),
+      S('Mennyi ' + a_ + '·' + b_ + '?', a_ + '·' + b_ + ' = {0}', [rs(cosT(k), 'skalárszorzat')], 'Merőleges vektorok skalárszorzata 0: ' + num(n0) + ' + ' + pn(d) + '·(' + a_ + '·' + b_ + ') = 0.', a_ + '·' + b_ + ' = ' + rh(cosT(k)), 'a merőlegesség miatt a szorzat 0'),
+      S('Mekkora a szög?', 'φ = {0}', [as(f, 'szög')], 'Egységvektoroknál ' + a_ + '·' + b_ + ' = cos φ.', 'cos φ = ' + rh(cosT(k)) + ', &nbsp; φ = ' + f.h, f.deg + '°', Q)], { hint: 'Merőleges vektorok skalárszorzata 0. Egységvektoroknál a·b = cos φ.' }); }
+  const k = L === 2 ? pick([4, 6, 8, 3, 9]) : pick([2, 3, 4, 8, 9, 10, 12]); let [a, b] = pick(NICE[k]); if (Math.random() < .5) [a, b] = [b, a]; const e = L === 3 ? pick([1, 2, 3]) : 1; a = mul(e, a); const f = ang(k, 12), ab = dot(a, b);
+  return T('szog', kind, 'Mekkora szöget zár be a két vektor?' + given({ a, b }), 'φ = ' + f.h, [
+    S('Mennyi a skalárszorzat?', a_ + '·' + b_ + ' = {0}', [rs(ab, 'skalárszorzat')], dotx(a, b) + ' = ?', a_ + '·' + b_ + ' = ' + dotx(a, b) + ' = ' + num(ab), ''),
+    S('Milyen hosszúak a vektorok?', '|' + a_ + '| = {0} &nbsp; |' + b_ + '| = {1}', [rs(len(a), 'a hossza'), rs(len(b), 'b hossza')], 'A koordináták négyzetösszegének gyöke: ' + rt(n2(a)) + ' és ' + rt(n2(b)) + '.', '|' + a_ + '| = ' + rh(len(a)) + ', &nbsp; |' + b_ + '| = ' + rh(len(b)), '', { keys: KR }),
+    ...angSteps(k, R(ab), len(a), len(b))], { hint: 'cos φ = (a·b)/(|a|·|b|)', solFig: space({ vecs: vf([a, 'a'], [b, 'b', 'alt']), polys: k % 12 ? [[[0, 0, 0], a, b]] : [] }) });
+}
+const angSteps = (k, ab, A, B) => { const f = ang(k, 12); return [S('Mennyi a szög koszinusza?', 'cos φ = {0}', [rs(cosT(k), 'koszinusz')], 'cos φ = ' + fr(a_ + '·' + b_, '|' + a_ + '|·|' + b_ + '|') + ' = ' + fr(rh(ab), rh(A) + '·' + rh(B)) + '. Egyszerűsíts!', 'cos φ = ' + fr(rh(ab), rh(A) + '·' + rh(B)) + ' = ' + rh(cosT(k)), 'a skalárszorzat definíciójából', { keys: KR }),
+  S('Mekkora a szög?', 'φ = {0}', [as(f, 'szög')], 'Melyik 0 és π közötti szög koszinusza ' + M(rh(cosT(k))) + '?' + (k > 6 ? ' Negatív koszinusznál a szög tompa.' : ''), 'φ = ' + f.h, f.deg + '°', Q)]; };
+
+/* ---------- Merőlegesség, vetület ---------- */
+function genMer(L) {
+  if (L === 1 || (L === 2 && Math.random() < .5)) { let a, b, x, i; do { a = rv(6, 2); b = rv(6, 2); i = r(0, 2); x = -(dot(a, b) - a[i] * b[i]) / a[i]; } while (!Number.isInteger(x) || Math.abs(x) > 12); const c = dot(a, b) - a[i] * b[i], bs = nw('(' + b.map((q, j) => j === i ? x_ : num(q)).join('; ') + ')');
+    if (L === 2 && Math.random() < .5) { const y = r(1, 7), p = nz(-5, 5), q = nz(-5, 5), z = nz(-4, 4), d = y * y - p * q; if (d % z || !d || Math.abs(d / z) > 12) return genMer(L); const w = d / z;   // −x² + p·q + z·w = 0
+      return T('meroleges', 'Merőleges vektorok', 'Milyen pozitív ' + M(x_) + ' értékre merőleges egymásra a két vektor?' + D(nw(a_ + ' = (' + x_ + '; ' + num(p) + '; ' + num(z) + ')') + ', &nbsp;' + nw(b_ + ' = (−' + x_ + '; ' + num(q) + '; ' + num(w) + ')')), x_ + ' = ' + y, [
+        S('Írd fel a skalárszorzatot!', a_ + '·' + b_ + ' = −' + x_ + sup(2) + ' + {0}', [rs(y * y, 'állandó')], x_ + '·(−' + x_ + ') + ' + pn(p) + '·' + pn(q) + ' + ' + pn(z) + '·' + pn(w), a_ + '·' + b_ + ' = −' + x_ + sup(2) + ' + ' + y * y, 'koordinátánkénti szorzás'),
+        S('Oldd meg az egyenletet!', x_ + ' = {0}', [rs(y, 'x')], 'Merőleges vektorok skalárszorzata 0: −' + x_ + sup(2) + ' + ' + y * y + ' = 0. A pozitív megoldást keressük.', '−' + x_ + sup(2) + ' + ' + y * y + ' = 0, &nbsp; ' + x_ + ' = ' + y, 'a pozitív gyök', Q)], { hint: 'Merőleges vektorok skalárszorzata 0.' }); }
+    b[i] = x; return T('meroleges', 'Merőleges vektorok', 'Milyen ' + M(x_) + ' értékre merőleges egymásra a két vektor?' + D(nw(a_ + ' = ' + vh(a)) + ', &nbsp;' + nw(b_ + ' = ' + bs)), x_ + ' = ' + num(x), [
+      S('Írd fel a skalárszorzatot!', a_ + '·' + b_ + ' = {0}·' + x_ + ' + {1}', [rs(a[i], 'x együtthatója'), rs(c, 'állandó')], 'Szorozd össze a megfelelő koordinátákat, és vond össze a számokat.', a_ + '·' + b_ + ' = ' + lin([a[i], x_], [c, '']), 'koordinátánkénti szorzás'),
+      S('Oldd meg az egyenletet!', x_ + ' = {0}', [rs(x, 'x')], 'Merőleges vektorok skalárszorzata 0: ' + M(lin([a[i], x_], [c, '']) + ' = 0') + '.', lin([a[i], x_], [c, '']) + ' = 0, &nbsp; ' + x_ + ' = ' + num(x), 'merőleges ⇔ a skalárszorzat 0', Q)], { hint: 'Merőleges vektorok skalárszorzata 0.', solFig: Math.max(...a, ...b, ...mul(-1, a), ...mul(-1, b)) < 8 ? space({ vecs: vf([a, 'a'], [b, 'b', 'alt']) }) : '' }); }
+  let b, a, k; do { b = rv(2, 1); a = rv(5); k = R(dot(a, b), 1, n2(b)); } while (!k.n || (L === 2 && k.d > 1) || k.d > 6 || par(a, b) || n2(b) < 2); const pl = b.map(x => mulR(k, x)), me = a.map((x, i) => R(x * pl[i].d - pl[i].n, 1, pl[i].d));
+  const st = [S('Mennyi ' + a_ + '·' + b_ + ' és ' + '|' + b_ + '|' + sup(2) + '?', a_ + '·' + b_ + ' = {0} &nbsp; |' + b_ + '|' + sup(2) + ' = {1}', [rs(dot(a, b), 'skalárszorzat'), rs(n2(b), 'b hosszának négyzete')], dotx(a, b) + ', illetve ' + sqx(b) + '.', a_ + '·' + b_ + ' = ' + num(dot(a, b)) + ', &nbsp; |' + b_ + '|' + sup(2) + ' = ' + n2(b), ''),
+    S('Írd fel a párhuzamos összetevőt!', a_ + sup('∥') + ' = ' + L3, vs(pl, 'párhuzamos összetevő'), 'A ' + b_ + ' vektort ezzel kell szorozni: ' + fr(a_ + '·' + b_, '|' + b_ + '|²') + ' = ' + rh(k) + '.', a_ + sup('∥') + ' = ' + (k.n === k.d ? '' : (k.n < 0 ? '(' + rh(k) + ')' : rh(k)) + '·') + b_ + ' = ' + vh(pl), '(a·b/|b|²)·b', L === 2 ? Q : {})], g = space({ vecs: [...vf([a, 'a', 'alt'], [b, 'b', 'soft']), { v: pl.map(x => x.v), lab: 'a∥' }], lines: [[a, pl.map(x => x.v)]] }, 'A párhuzamos összetevő az a merőleges vetülete a b egyenesére.');
+  if (L === 2) return T('vetulet', 'Merőleges vetület', 'Mi az ' + M(a_) + ' vektor ' + M(b_) + ' irányú összetevője (a merőleges vetületvektora)?' + given({ a, b }), a_ + sup('∥') + ' = ' + vh(pl), st, { hint: 'A vetületvektor: (a·b/|b|²)·b', solFig: g });
+  return T('vetulet', 'Felbontás összetevőkre', 'Bontsd fel az ' + M(a_) + ' vektort egy ' + M(b_) + ' vektorral párhuzamos és egy rá merőleges összetevőre! Eredményként a merőleges összetevőt add meg.' + given({ a, b }), a_ + sup('⊥') + ' = ' + vh(me), [...st, S('Írd fel a merőleges összetevőt!', a_ + sup('⊥') + ' = ' + L3, vs(me, 'merőleges összetevő'), 'A két összetevő összege ' + a_ + ', ezért ' + a_ + sup('⊥') + ' = ' + a_ + ' − ' + a_ + sup('∥') + '.', a_ + sup('⊥') + ' = ' + a_ + ' − ' + a_ + sup('∥') + ' = ' + vh(me), 'ellenőrzés: a⊥·b = 0', Q)], { hint: 'Előbb a párhuzamos összetevőt számold ki, azután vond ki a vektorból.', solFig: g });
+}
+
+/* ---------- Vektoriális szorzat ---------- */
+const crossTerms = (a, b) => [[1, 2], [2, 0], [0, 1]].map(([i, j]) => pn(a[i]) + '·' + pn(b[j]) + ' − ' + pn(a[j]) + '·' + pn(b[i]));
+const crossSteps = (a, b, n1 = a_, nn = b_, q = Q) => { const w = cross(a, b), t = crossTerms(a, b); return [
+  S('Kezdd az első koordinátával!', t[0] + ' = {0}', [rs(w[0], 'első koordináta')], 'Az első koordinátához a 2. és 3. koordináták kellenek: a₂b₃ − a₃b₂.', '1. koordináta: ' + t[0] + ' = ' + num(w[0]), 'a₂b₃ − a₃b₂'),
+  S('Írd fel a vektoriális szorzatot!', n1 + ' ' + X + ' ' + nn + ' = ' + L3, vs(w), 'A 2. koordináta: ' + t[1] + ', a 3. koordináta: ' + t[2] + '. Figyelj a sorrendre: a másodiknál a₃b₁ − a₁b₃.', n1 + ' ' + X + ' ' + nn + ' = ' + vh(w), 'ellenőrzés: mindkét vektorra merőleges', { ...q, say: (_, z) => z.length === 3 && z[0].ok && z[2].ok && z[1].x === -w[1] ? 'A második koordináta előjele fordított: a₃b₁ − a₁b₃.' : negSay(...w)(_, z) && 'Minden előjel fordítva van: ez a b × a szorzat.' })]; };
+const crossFig = (a, b, cap) => { const w = cross(a, b), l = Math.max(Math.hypot(...a), Math.hypot(...b)), k = l / Math.hypot(...w); return space({ vecs: [...vf([a, 'a', 'alt'], [b, 'b', 'alt']), { v: w.map(x => +(x * k).toFixed(3)), lab: 'a×b' }], polys: [[[0, 0, 0], a, add(a, b), b]] }, cap || 'Az a×b merőleges mindkét vektorra. (Az ábrán csak az iránya pontos, a hossza nem.)'); };
+function genVekt(L) {
+  const kind = 'Vektoriális szorzat';
+  if (L === 1 && Math.random() < .5) { const [i, j] = shuffle([0, 1, 2]), E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], p = nz(-4, 5), q = nz(-4, 5), w = mul(p * q, cross(E[i], E[j])), nm = 'ijk', k = 3 - i - j, s = w[k] / (p * q), co = (c, n) => lin([c, V(n)]);
+    return T('vektszor', kind, 'Számítsd ki a bázisvektorok segítségével!' + D((p < 0 ? '(' + co(p, nm[i]) + ')' : co(p, nm[i])) + ' ' + X + ' ' + (q < 0 ? '(' + co(q, nm[j]) + ')' : co(q, nm[j]))), lin([p * q * s, V(nm[k])]) + ' = ' + vh(w), [
+      S('Mennyi ' + V(nm[i]) + ' ' + X + ' ' + V(nm[j]) + '?', '', [], '', '', '', { choice: { opts: [0, 1, 2].filter(t => t !== i).flatMap(t => [[1, t], [-1, t]]).map(([g, t]) => ({ id: g + nm[t], t: lin([g, V(nm[t])]) })), a: s + nm[k], why: o => o.slice(-1) !== nm[k] ? 'Az eredmény mindkét tényezőre merőleges, tehát a harmadik bázisvektor irányába mutat.' : 'Az irány jó egyenesen van, de az előjel nem. A ciklikus sorrend: i → j → k → i.' }, hint: 'Ciklikus sorrendben: ' + V('i') + X + V('j') + ' = ' + V('k') + ', ' + V('j') + X + V('k') + ' = ' + V('i') + ', ' + V('k') + X + V('i') + ' = ' + V('j') + '. Fordított sorrendben az előjel megváltozik.', eq: V(nm[i]) + ' ' + X + ' ' + V(nm[j]) + ' = ' + lin([s, V(nm[k])]), note: s > 0 ? 'ciklikus sorrend' : 'fordított sorrend' }),
+      S('Add meg az eredmény koordinátáit!', L3, vs(w), 'A számokat kiemelhetjük: ' + pn(p) + '·' + pn(q) + ' = ' + num(p * q) + '. Ezzel szorzódik ' + M(lin([s, V(nm[k])])) + '.', lin([p * q * s, V(nm[k])]) + ' = ' + vh(w), 'a skalárok kiemelhetők', Q)], { hint: 'i×j = k, j×k = i, k×i = j; fordított sorrendben negatív.', solFig: space({ R: 2, vecs: vf([E[i], nm[i], 'alt'], [E[j], nm[j], 'alt'], [mul(s, E[k]), (s < 0 ? '−' : '') + nm[k]]) }) }); }
+  const m = L === 1 ? 3 : 5; let a, b; do { a = rv(m, 1); b = rv(m, 1); } while (par(a, b));
+  if (L < 3) return T('vektszor', kind, 'Számítsd ki az ' + M(a_ + ' ' + X + ' ' + b_) + ' vektoriális szorzatot!' + given({ a, b }), vh(cross(a, b)), crossSteps(a, b), { hint: 'a×b = (a₂b₃ − a₃b₂; a₃b₁ − a₁b₃; a₁b₂ − a₂b₁)', solFig: crossFig(a, b) });
+  const t = Math.random();
+  if (t < .35) { let c; do { c = rv(4, 1); } while (!dot(a, c) || !dot(b, c)); const f = Math.random() < .5, P = dot(a, c), O = f ? dot(b, c) : dot(a, b), w = f ? cross(cross(a, b), c) : cross(a, cross(b, c)), e = f ? '(' + a_ + ' ' + X + ' ' + b_ + ') ' + X + ' ' + c_ : a_ + ' ' + X + ' (' + b_ + ' ' + X + ' ' + c_ + ')', id = f ? '(' + a_ + '·' + c_ + ')' + b_ + ' − (' + b_ + '·' + c_ + ')' + a_ : '(' + a_ + '·' + c_ + ')' + b_ + ' − (' + a_ + '·' + b_ + ')' + c_;
+    return T('kettos', 'Kifejtési tétel', 'Számítsd ki a kifejtési tétellel!' + D(e) + given({ a, b, c }), vh(w), [
+      S('A kifejtési tétel: ' + e + ' = ' + id + '. Mennyi a két skalárszorzat?', a_ + '·' + c_ + ' = {0} &nbsp; ' + (f ? b_ + '·' + c_ : a_ + '·' + b_) + ' = {1}', [rs(P, 'első skalárszorzat'), rs(O, 'második skalárszorzat')], dotx(a, c) + ', illetve ' + (f ? dotx(b, c) : dotx(a, b)) + '.', a_ + '·' + c_ + ' = ' + num(P) + ', &nbsp; ' + (f ? b_ + '·' + c_ : a_ + '·' + b_) + ' = ' + num(O), 'a két együttható'),
+      S('Írd fel az eredményt!', L3, vs(w), 'Számítsd ki: ' + M(lin([P, b_], [-O, f ? a_ : c_])) + '.', e + ' = ' + lin([P, b_], [-O, f ? a_ : c_]) + ' = ' + vh(w), 'lineáris kombináció', Q)], { hint: e + ' = ' + id }); }
+  if (t < .7) { const p = nz(-3, 3), q = nz(-3, 3), s = nz(-3, 3), u = nz(-3, 3), k = p * u - q * s; return T('vektszor', 'Műveleti szabályok', 'Hozd egyszerűbb alakra! Az eredmény ' + M(a_ + ' ' + X + ' ' + b_) + ' valahányszorosa.' + D('(' + lin([p, a_], [q, b_]) + ') ' + X + ' (' + lin([s, a_], [u, b_]) + ')'), k ? lin([k, '(' + a_ + ' ' + X + ' ' + b_ + ')']) : V('0'), [
+      S('Szorozz tagonként! Mennyi a vegyes tagok együtthatója?', '{0}·(' + a_ + X + b_ + ') + {1}·(' + b_ + X + a_ + ')', [rs(p * u, 'a×b együtthatója'), rs(q * s, 'b×a együtthatója')], a_ + X + a_ + ' = ' + V('0') + ' és ' + b_ + X + b_ + ' = ' + V('0') + ', ezért csak a két vegyes tag marad. A sorrendet tartsd meg!', '= ' + lin([p * u, '(' + a_ + X + b_ + ')'], [q * s, '(' + b_ + X + a_ + ')']), 'a×a = b×b = 0'),
+      S('Vond össze!', '{0}·(' + a_ + X + b_ + ')', [rs(k, 'együttható')], b_ + X + a_ + ' = −' + a_ + X + b_ + ', tehát ' + num(p * u) + ' − ' + pn(q * s) + ' = ?', '= ' + (k ? lin([k, '(' + a_ + X + b_ + ')']) : V('0')), 'b×a = −a×b', { ...Q, say: (_, z) => z[0].x === p * u + q * s ? 'A b×a tag előjelet vált, amikor a×b-re írod át.' : '' })], { hint: 'Tagonként szorozz: a×a = 0 és b×a = −a×b.' }); }
+  const [B, n] = pick([[[[2, 3, 6], [3, -6, 2], [6, 2, -3]], 7], [[[1, 2, 2], [2, 1, -2], [2, -2, 1]], 3]]), pr = shuffle([0, 1, 2]), sg = [pick([1, -1]), pick([1, -1]), pick([1, -1])], W = shuffle(B).slice(0, 2).map(v => pr.map((q, i) => v[q] * sg[i])), w = cross(W[0], W[1]), h = w.map(x => x / n || 0);
+  return T('vektszor', 'Kocka harmadik élvektora', 'Egy kocka egy csúcsából induló három élvektora ' + M(a_) + ', ' + M(b_) + ' és ' + M(c_) + ', ebben a sorrendben jobbrendszert alkotnak. Mi a ' + M(c_) + ' vektor?' + given({ a: W[0], b: W[1] }), c_ + ' = ' + vh(h), [
+    S('Milyen hosszúak a kocka élei?', '|' + a_ + '| = {0}', [rs(n, 'élhossz')], 'Az ' + a_ + ' hossza: ' + rt(sqx(W[0])) + '.', '|' + a_ + '| = |' + b_ + '| = ' + n, 'az él hossza'),
+    ...crossSteps(W[0], W[1], a_, b_, {}).slice(1),
+    S('Írd fel a harmadik élvektort!', c_ + ' = ' + L3, vs(h), 'Az ' + a_ + X + b_ + ' iránya jó, de a hossza ' + n + '·' + n + ' = ' + n * n + '. Oszd el ' + n + ' értékével, hogy ' + n + ' hosszú legyen!', c_ + ' = ' + fr(a_ + ' ' + X + ' ' + b_, n) + ' = ' + vh(h), 'a hossza ' + n + ' legyen', Q)], { hint: 'Az a×b merőleges mindkettőre, csak a hosszát kell beállítani.', solFig: space({ vecs: vf([W[0], 'a', 'alt'], [W[1], 'b', 'alt'], [h, 'c']) }) });
+}
+
+/* ---------- Terület ---------- */
+function genTer(L) {
+  if (L === 1) { const k = pick([2, 3, 4, 6, 8, 9, 10]), A = r(2, 8), B = r(2, 8), f = ang(k, 12), tri = Math.random() < .4, v = mulR(R(A * B, 1, tri ? 2 : 1), sinT(k)); return T('terulet', 'Terület a hosszakból és a szögből', 'Mekkora a két vektor által kifeszített ' + (tri ? 'háromszög' : 'paralelogramma') + ' területe, ha a közbezárt szögük ' + M(f.h) + '?' + D(nw('|' + a_ + '| = ' + A) + ', &nbsp;' + nw('|' + b_ + '| = ' + B)), rh(v), [
+      S('Mennyi a szög szinusza?', 'sin ' + f.h + ' = {0}', [rs(sinT(k), 'szinusz')], 'Fokban: ' + f.deg + '°. 0° és 180° között a szinusz sosem negatív.', 'sin ' + f.h + ' = ' + rh(sinT(k)), f.deg + '°', { keys: KR }),
+      S('Mekkora a terület?', 'T = {0}', [rs(v, 'terület')], (tri ? 'A háromszög a paralelogramma fele: ' + fr(1, 2) + '·' : '') + '|' + a_ + '|·|' + b_ + '|·sin φ', 'T = ' + (tri ? fr(1, 2) + '·' : '') + A + '·' + B + '·' + rh(sinT(k)) + ' = ' + rh(v), tri ? 'a paralelogramma fele' : '|a×b| = |a|·|b|·sin φ', { ...Q, keys: KR, tip: TIPR })], { hint: 'A paralelogramma területe |a×b| = |a|·|b|·sin φ.' + (tri ? ' A háromszög ennek a fele.' : '') }); }
+  let a, b; do { a = rv(L === 2 ? 4 : 3, 1); b = rv(L === 2 ? 4 : 3, 1); } while (par(a, b)); const w = cross(a, b), W = len(w);
+  if (L === 2) return T('terulet', 'Paralelogramma területe', 'Mekkora területű paralelogrammát feszít ki a két vektor?' + given({ a, b }), rh(W), [...crossSteps(a, b, a_, b_, {}).slice(1),
+    S('Mekkora a terület?', 'T = |' + a_ + ' ' + X + ' ' + b_ + '| = {0}', [rs(W, 'terület')], 'A terület a vektoriális szorzat hossza: ' + rt(sqx(w)) + '.', 'T = ' + rt(sqx(w)) + ' = ' + rh(W), 'a vektoriális szorzat hossza', { ...Q, keys: KR, tip: TIPR })], { hint: 'A terület a vektoriális szorzat hossza.', solFig: crossFig(a, b, 'A terület az a×b hossza.') });
+  const A = rv(4), B = add(A, a), C = add(A, b), t = R(W.n, W.q, 2 * W.d), bc = add(C, B, -1), m = divR(W, len(bc)), hgt = Math.random() < .5; if (hgt && (m.q > 35 || m.d > 15)) return genTer(L);   // ne legyen csúnya a végeredmény
+  return T('terulet', hgt ? 'Háromszög magassága' : 'Háromszög területe', (hgt ? 'Mekkora az ' + M(I('ABC')) + ' háromszög ' + M(I('A')) + ' csúcsából induló magassága?' : 'Mekkora az ' + M(I('ABC')) + ' háromszög területe?') + ' A csúcsok: ' + pts({ A, B, C }).join(', ') + '.', rh(hgt ? m : t), [
+    S('Írj fel két oldalvektort!', nw(AR('AB') + ' = ' + L3) + ' &nbsp; ' + nw(AR('AC') + ' = ({3}; {4}; {5})'), [...vs(a, 'AB'), ...vs(b, 'AC')], 'B − A és C − A, koordinátánként.', AR('AB') + ' = ' + vh(a) + ', &nbsp; ' + AR('AC') + ' = ' + vh(b), 'végpont mínusz kezdőpont'),
+    ...crossSteps(a, b, AR('AB'), AR('AC'), {}).slice(1),
+    S('Mekkora a háromszög területe?', 'T = {0}', [rs(t, 'terület')], 'A háromszög a paralelogramma fele: ' + fr(1, 2) + '·' + rt(sqx(w)) + '.', 'T = ' + fr(1, 2) + '·' + rt(n2(w)) + (rh(t) === fr(rt(n2(w)), 2) ? '' : ' = ' + rh(t)), 'a paralelogramma fele', { keys: KR, tip: TIPR, quick: !hgt }),
+    ...(hgt ? [S('Mekkora a magasság?', I('m') + ' = {0}', [rs(m, 'magasság')], I('m') + ' = ' + fr('2T', '|' + AR('BC') + '|') + ', ahol ' + AR('BC') + ' = ' + vh(bc) + ' hossza ' + rh(len(bc)) + '.', I('m') + ' = ' + fr('2T', '|' + AR('BC') + '|') + ' = ' + fr(rh(W), rh(len(bc))) + ' = ' + rh(m), 'kétszeres terület osztva az alappal', { ...Q, keys: KR, tip: 'Törtet és gyököt is beírhatsz, például √35/√14 vagy 3√2/2.' })] : [])],
+    { hint: hgt ? 'A terület kétszeresét oszd el a BC oldal hosszával.' : 'A terület az AB×AC hosszának a fele.', solFig: space({ pts: [{ p: A, lab: 'A' }, { p: B, lab: 'B' }, { p: C, lab: 'C' }], polys: [[A, B, C]], vecs: [{ v: a, from: A, cls: 'alt' }, { v: b, from: A, cls: 'alt' }] }) });
+}
+
+/* ---------- Vegyes szorzat ---------- */
+const boxFig = (a, b, c, tet) => { const O = [0, 0, 0], ab = add(a, b), ac = add(a, c), bc = add(b, c), G = add(ab, c); return space(tet ? { vecs: vf([a, 'a', 'alt'], [b, 'b', 'alt'], [c, 'c', 'alt']), polys: [[O, a, b], [O, b, c], [O, a, c]], lines: [[a, b], [b, c], [c, a]] } : { vecs: vf([a, 'a', 'alt'], [b, 'b', 'alt'], [c, 'c', 'alt']), polys: [[O, a, ab, b]], lines: [[a, ab], [b, ab], [a, ac], [c, ac], [b, bc], [c, bc], [ab, G], [ac, G], [bc, G]] }); };
+function genVegyes(L) {
+  const m = L === 1 ? 3 : 4; let a, b, c, v; const flat = L === 2 && Math.random() < .3;
+  do { a = rv(m, 1); b = rv(m, 1); c = flat ? add(mul(pick([1, -1, 2]), a), b, pick([1, -1])) : rv(m, 1); v = dot(cross(a, b), c); } while (par(a, b) || par(b, c) || par(a, c) || (flat ? v !== 0 : !v) || Math.max(...c.map(Math.abs)) > 7);
+  const w = cross(a, b), abc = a_ + b_ + c_, st = [S('Mennyi ' + a_ + ' ' + X + ' ' + b_ + '?', a_ + ' ' + X + ' ' + b_ + ' = ' + L3, vs(w), 'Koordinátái: ' + crossTerms(a, b).join('; ') + '.', a_ + ' ' + X + ' ' + b_ + ' = ' + vh(w), 'vektoriális szorzat'),
+    S('Mennyi a vegyes szorzat?', '(' + a_ + ' ' + X + ' ' + b_ + ')·' + c_ + ' = {0}', [rs(v, 'vegyes szorzat')], 'Skalárisan szorozz ' + c_ + ' vektorral: ' + dotx(w, c) + '.', abc + ' = ' + dotx(w, c) + ' = ' + num(v), 'az eredmény egy szám', L === 1 ? Q : {})];
+  if (L === 1) return T('vegyes', 'Vegyes szorzat', 'Számítsd ki az ' + M(abc + ' = (' + a_ + ' ' + X + ' ' + b_ + ')·' + c_) + ' vegyes szorzatot!' + given({ a, b, c }), num(v), st, { hint: 'Előbb a vektoriális, aztán a skaláris szorzást végezd el.', solFig: boxFig(a, b, c) });
+  if (L === 2 && (flat || Math.random() < .5)) { const an = v > 0 ? 'j' : v < 0 ? 'b' : 's', N = { j: 'Jobbrendszert alkotnak', b: 'Balrendszert alkotnak', s: 'Egy síkban vannak' }; return T('vegyes', 'A három vektor helyzete', 'Milyen helyzetű a három vektor ebben a sorrendben?' + given({ a, b, c }), N[an].toLowerCase() + ' (' + abc + ' = ' + num(v) + ')', [...st, { lbl: 'Mit jelent ez a három vektor helyzetéről?', quick: true, choice: { opts: Object.entries(N).map(([id, t]) => ({ id, t })), a: an, why: () => 'A vegyes szorzat előjele dönt: pozitívnál jobbrendszer, negatívnál balrendszer, 0-nál egy síkban vannak.', good: 'Így van!' }, hint: 'Pozitív: jobbrendszer, negatív: balrendszer, 0: egy síkban vannak.', eq: abc + (v > 0 ? ' &gt; 0' : v < 0 ? ' &lt; 0' : ' = 0'), note: N[an].toLowerCase() }], { hint: 'Számítsd ki a vegyes szorzatot, és nézd az előjelét!', solFig: boxFig(a, b, c) }); }
+  if (L === 2) return T('terfogat', 'Paralelepipedon térfogata', 'Mekkora a három vektor által kifeszített paralelepipedon térfogata?' + given({ a, b, c }), num(Math.abs(v)), [...st, S('Mekkora a térfogat?', 'V = {0}', [rs(Math.abs(v), 'térfogat')], 'A térfogat a vegyes szorzat abszolút értéke.', 'V = |' + abc + '| = ' + num(Math.abs(v)), 'abszolút érték', Q)], { hint: 'A térfogat a vegyes szorzat abszolút értéke.', solFig: boxFig(a, b, c) });
+  if (Math.random() < .35) { let x, i, k, n; do { a = rv(4, 1); b = rv(4, 1); c = rv(4, 1); i = r(0, 2); const W = cross(a, b); k = W[i]; n = dot(W, c) - W[i] * c[i]; x = -n / k; } while (par(a, b) || !Number.isInteger(x) || Math.abs(x) > 12); const W = cross(a, b); return T('vegyes', 'Egy síkban fekvő vektorok', 'Milyen ' + M(x_) + ' értékre van a három vektor egy síkban?' + D(nw(a_ + ' = ' + vh(a)) + ', &nbsp;' + nw(b_ + ' = ' + vh(b)) + ', &nbsp;' + nw(c_ + ' = (' + c.map((q, j) => j === i ? x_ : num(q)).join('; ') + ')')), x_ + ' = ' + num(x), [
+      S('Mennyi ' + a_ + ' ' + X + ' ' + b_ + '?', a_ + ' ' + X + ' ' + b_ + ' = ' + L3, vs(W), 'Koordinátái: ' + crossTerms(a, b).join('; ') + '.', a_ + ' ' + X + ' ' + b_ + ' = ' + vh(W), 'vektoriális szorzat'),
+      S('Írd fel a vegyes szorzatot!', abc + ' = {0}·' + x_ + ' + {1}', [rs(k, 'x együtthatója'), rs(n, 'állandó')], 'Szorozd skalárisan ' + M(vh(W)) + ' vektort ' + c_ + ' vektorral.', abc + ' = ' + lin([k, x_], [n, '']), 'skaláris szorzás'),
+      S('Mennyi ' + x_ + '?', x_ + ' = {0}', [rs(x, 'x')], 'Egy síkban fekvő vektorok vegyes szorzata 0: ' + M(lin([k, x_], [n, '']) + ' = 0') + '.', lin([k, x_], [n, '']) + ' = 0, &nbsp; ' + x_ + ' = ' + num(x), 'egy síkban ⇔ a vegyes szorzat 0', Q)], { hint: 'Három vektor pontosan akkor van egy síkban, ha a vegyes szorzatuk 0.' }); }
+  const hgt = Math.random() < .5, Vt = R(Math.abs(v), 1, 6), h = divR(R(Math.abs(v)), len(w)); if (hgt && (h.q > 35 || h.d > 15)) return genVegyes(L);
+  return T('terfogat', hgt ? 'Tetraéder magassága' : 'Tetraéder térfogata', (hgt ? 'Mekkora a három vektor által kifeszített tetraéder ' + M(a_) + ' és ' + M(b_) + ' síkjára merőleges magassága?' : 'Mekkora a három vektor által kifeszített tetraéder térfogata?') + given({ a, b, c }), rh(hgt ? h : Vt), [...st,
+    hgt ? S('Mekkora a magasság?', I('m') + ' = {0}', [rs(h, 'magasság')], I('m') + ' = ' + fr('|' + abc + '|', '|' + a_ + ' ' + X + ' ' + b_ + '|') + ', és |' + a_ + ' ' + X + ' ' + b_ + '| = ' + rt(n2(w)) + '.', I('m') + ' = ' + fr('|' + abc + '|', '|' + a_ + ' ' + X + ' ' + b_ + '|') + ' = ' + fr(Math.abs(v), rh(len(w))) + ' = ' + rh(h), 'térfogat osztva az alapterülettel', { ...Q, keys: KR, tip: 'Törtet és gyököt is beírhatsz, például 11/√14.' })
+      : S('Mekkora a tetraéder térfogata?', 'V = {0}', [rs(Vt, 'térfogat')], 'A tetraéder a paralelepipedon hatoda: ' + fr('|' + abc + '|', 6) + '.', 'V = ' + fr('|' + num(v) + '|', 6) + ' = ' + rh(Vt), 'a paralelepipedon hatoda', { ...Q, say: (_, z) => z[0].x === Math.abs(v) ? 'Ez a paralelepipedon térfogata. A tetraéder ennek a hatoda.' : z[0].x < 0 ? 'A térfogat nem lehet negatív.' : '' })], { hint: hgt ? 'A paralelepipedon térfogatát oszd el az alaplap területével.' : 'A tetraéder térfogata a vegyes szorzat abszolút értékének hatoda.', solFig: boxFig(a, b, c, true) });
+}
+
+const TOPICS = [
+  { id: 'koord', name: 'Koordináták', ex: a_ + ' = (a₁; a₂; a₃)', gen: genKoord },
+  { id: 'muv', name: 'Vektorműveletek', ex: '2' + a_ + ' − 3' + b_, gen: genMuv },
+  { id: 'hossz', name: 'Hossz, egységvektor', ex: '|' + a_ + '|', gen: genHossz },
+  { id: 'skalar', name: 'Skalárszorzat', ex: a_ + '·' + b_, gen: genSkalar },
+  { id: 'szog', name: 'Közbezárt szög', ex: 'cos φ', gen: genSzog },
+  { id: 'meroleges', name: 'Merőlegesség, vetület', ex: a_ + ' ⊥ ' + b_, gen: genMer },
+  { id: 'vektszor', name: 'Vektoriális szorzat', ex: a_ + ' × ' + b_, gen: genVekt },
+  { id: 'terulet', name: 'Területszámítás', ex: '|' + a_ + ' × ' + b_ + '|', gen: genTer },
+  { id: 'vegyes', name: 'Vegyes szorzat, térfogat', ex: '(' + a_ + ' × ' + b_ + ')·' + c_, gen: genVegyes }
+];
+function makeTask(topic, level, prevKey) {
+  const t = TOPICS.find(q => q.id === topic); let q, g = 0;
+  do { q = t.gen(level); q.key = q.ask + q.v; } while (q.key === prevKey && ++g < 30);
+  return q;
+}
+// ENGINE END
+
+const RULES = {
+  koord: { title: 'Vektor koordinátái', big: a_ + ' = a₁' + V('i') + ' + a₂' + V('j') + ' + a₃' + V('k') + ' = (a₁; a₂; a₃), &nbsp; ' + AR('AB') + ' = B − A', text: 'A helyvektor koordinátái megegyeznek a végpontjának koordinátáival. Két pont közötti vektort úgy kapunk, hogy a végpont koordinátáiból kivonjuk a kezdőpontéit.', ref: '3.1–3.2., 24. és 27. oldal' },
+  muv: { title: 'Műveletek koordinátákkal', big: a_ + ' + ' + b_ + ' = (a₁+b₁; a₂+b₂; a₃+b₃), &nbsp; λ' + a_ + ' = (λa₁; λa₂; λa₃)', text: 'Mindent koordinátánként végzünk. Pozitív skalárral szorozva az irány megmarad, negatívval megfordul, a hossz pedig |λ|-szoros lesz.', ref: '3.1.1–3.2., 25–28. oldal' },
+  kifej: { title: 'Vektor kifejezése más vektorokkal', big: AR('AB') + ' = ' + b_ + ' − ' + a_, text: 'Fűzd láncba a vektorokat: a kezdőponttól ismert vektorokon át jutsz el a végpontig. Ha egy vektoron visszafelé haladsz, az előjele megfordul.', ref: '3.1.1. Vektorok összeadása, 25. oldal, és 3.6., 1–5. feladat (35. oldal)' },
+  hossz: { title: 'Vektor hossza', big: '|' + a_ + '| = ' + rt(a_ + '·' + a_) + ' = ' + rt('a₁² + a₂² + a₃²'), text: 'A hossz négyzete a vektor önmagával vett skalárszorzata. Két pont távolsága az őket összekötő vektor hossza.', ref: '3.3. Skalárszorzat, 30. oldal' },
+  egyseg: { title: 'Egységvektor', big: a_ + sup(0) + ' = ' + fr(a_, '|' + a_ + '|'), text: 'Ha egy vektort elosztunk a hosszával, azonos irányú, 1 hosszúságú vektort kapunk.', ref: '3.1., 23. oldal, és 3.3., 29. oldal' },
+  skalar: { title: 'Skalárszorzat koordinátákkal', big: a_ + '·' + b_ + ' = a₁b₁ + a₂b₂ + a₃b₃', text: 'Az eredmény szám, nem vektor. A skaláris szorzás felcserélhető, és az összeadásra nézve disztributív.', ref: '3.3. Skalárszorzat, 29–30. oldal' },
+  skaldef: { title: 'A skalárszorzat definíciója', big: a_ + '·' + b_ + ' = |' + a_ + '|·|' + b_ + '|·cos φ', text: 'φ a két vektor közbezárt szöge. Hegyesszögnél a szorzat pozitív, derékszögnél 0, tompaszögnél negatív.', ref: '3.3. Skalárszorzat, 28. oldal' },
+  szog: { title: 'Közbezárt szög', big: 'cos φ = ' + fr(a_ + '·' + b_, '|' + a_ + '|·|' + b_ + '|'), text: 'A skalárszorzat kétféle alakjából következik. A szög 0 és π (0° és 180°) közé esik.', ref: '3.3. Skalárszorzat, 28–30. oldal' },
+  meroleges: { title: 'Merőlegesség', big: a_ + ' ⊥ ' + b_ + ' &nbsp;⇔&nbsp; ' + a_ + '·' + b_ + ' = 0', text: 'Két vektor pontosan akkor merőleges, ha a skalárszorzatuk 0.', ref: '3.3., 18. definíció, 28. oldal' },
+  vetulet: { title: 'Felbontás összetevőkre', big: a_ + sup('∥') + ' = ' + fr(a_ + '·' + b_, '|' + b_ + '|²') + '·' + b_ + ', &nbsp; ' + a_ + sup('⊥') + ' = ' + a_ + ' − ' + a_ + sup('∥'), text: 'Minden vektor felbontható egy adott iránnyal párhuzamos és egy rá merőleges összetevőre. Egységvektornál a nevező 1, így a∥ = (e·a)e.', ref: '3.3., 21. definíció, 29. oldal, és 3.4., 31. következmény, 32. oldal' },
+  vektszor: { title: 'Vektoriális szorzat', big: a_ + ' × ' + b_ + ' = (a₂b₃ − a₃b₂; a₃b₁ − a₁b₃; a₁b₂ − a₂b₁)', text: 'Az eredmény mindkét vektorra merőleges, a hossza a kifeszített paralelogramma területe, és a, b, a×b jobbrendszert alkot. Felcserélve az előjel megfordul: b × a = −a × b. Ciklikusan: i×j = k, j×k = i, k×i = j.', ref: '3.4. Vektori szorzat, 30–32. oldal' },
+  kettos: { title: 'Kifejtési tétel', big: '(' + a_ + '×' + b_ + ')×' + c_ + ' = (' + a_ + '·' + c_ + ')' + b_ + ' − (' + b_ + '·' + c_ + ')' + a_ + '; &nbsp; ' + a_ + '×(' + b_ + '×' + c_ + ') = (' + a_ + '·' + c_ + ')' + b_ + ' − (' + a_ + '·' + b_ + ')' + c_, text: 'A vektoriális szorzás nem csoportosítható át: a két zárójelezés általában mást ad.', ref: '3.4., 36. tétel, 34. oldal' },
+  terulet: { title: 'Terület', big: 'T = |' + a_ + ' × ' + b_ + '| = |' + a_ + '|·|' + b_ + '|·sin φ', text: 'Ez a két vektor által kifeszített paralelogramma területe. A háromszög területe ennek a fele.', ref: '3.4., 26. definíció, 31. oldal' },
+  vegyes: { title: 'Vegyes szorzat', big: a_ + b_ + c_ + ' = (' + a_ + ' × ' + b_ + ')·' + c_, text: 'Pozitív, ha a három vektor jobbrendszert, negatív, ha balrendszert alkot, és pontosan akkor 0, ha egy síkban vannak. Ciklikus cserénél nem változik.', ref: '3.4., 32–33. pont, 33. oldal' },
+  terfogat: { title: 'Térfogat', big: 'V = |' + a_ + b_ + c_ + '|, &nbsp; V' + sub('tetraéder') + ' = ' + fr('|' + a_ + b_ + c_ + '|', 6), text: 'A vegyes szorzat abszolút értéke a kifeszített paralelepipedon térfogata. A magasság a térfogat és az alaplap területének hányadosa.', ref: '3.4., 33. állítás, 33. oldal, és 3.6., 36. feladat (37. oldal)' }
+};
+LA.page({
+  key: 'linalg.vektor3d.v1', title: 'Vektorok 3D-ben', sub: 'Koordináták, műveletek, skaláris, vektoriális és vegyes szorzat, terület és térfogat.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'A háromféle szorzat összehasonlítása', html: '<table class="tbl"><tr><th>Szorzat</th><th>Eredmény</th><th>Mikor 0?</th><th>Mire jó?</th></tr><tr><th>Skaláris: ' + a_ + '·' + b_ + '</th><td>szám</td><td>merőlegesek</td><td>szög, hossz, vetület</td></tr><tr><th>Vektoriális: ' + a_ + '×' + b_ + '</th><td>vektor</td><td>párhuzamosak</td><td>merőleges irány, terület</td></tr><tr><th>Vegyes: (' + a_ + '×' + b_ + ')·' + c_ + '</th><td>szám</td><td>egy síkban vannak</td><td>térfogat, irányítás</td></tr></table>' +
+    '<table class="tbl"><tr><th>φ</th>' + [0, 2, 3, 4, 6, 8, 9, 10, 12].map(k => '<td class="f">' + 15 * k + '°</td>').join('') + '</tr><tr><th>cos φ</th>' + [0, 2, 3, 4, 6, 8, 9, 10, 12].map(k => '<td class="f">' + rh(cosT(k)) + '</td>').join('') + '</tr><tr><th>sin φ</th>' + [0, 2, 3, 4, 6, 8, 9, 10, 12].map(k => '<td class="f">' + rh(sinT(k)) + '</td>').join('') + '</tr></table><p class="ref">Az elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 3. fejezet.</p>' }
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'la_vektor3d' });</script>
+</body></html>

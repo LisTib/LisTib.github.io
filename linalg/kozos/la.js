@@ -181,6 +181,73 @@ const LA = (() => {
     return '<svg viewBox="0 0 304 304" width="' + (o.pick ? 360 : 304) + '" height="' + (o.pick ? 360 : 304) + '"' + (o.pick ? ' id="pkS" tabindex="0" style="cursor:crosshair;touch-action:manipulation"' : '') + ' role="img" aria-label="' + esc(o.title || 'komplex számsík') + '">' + b + '</svg>';
   }
 
+  /* ===== Pontos valós szám: n·√q/d, szép szögek (a 3. altémától közösen használjuk) ===== */
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const nz = (a, b) => { let v; do { v = r(a, b); } while (!v); return v; };
+  function R(n, q = 1, d = 1) {
+    if (!n) { q = 1; d = 1; }
+    for (let k = 2; k * k <= q; k++) while (q % (k * k) === 0) { q /= k * k; n *= k; }
+    if (d < 0) { d = -d; n = -n; }
+    const g = gcd(n, d) || 1; n = n / g + 0; d /= g;
+    return { n, q, d, v: n * Math.sqrt(q) / d };
+  }
+  const toR = a => typeof a === 'number' ? R(a) : a;
+  const mulR = (a, b) => { a = toR(a); b = toR(b); return R(a.n * b.n, a.q * b.q, a.d * b.d); };
+  const divR = (a, b) => { b = toR(b); return mulR(a, R(b.d, b.q, b.n * b.q)); };
+  const rt = s => '<span class="rt">√<span>' + s + '</span></span>';
+  const rh = a => { a = toR(a); const A = Math.abs(a.n), t = a.q === 1 ? num(A) : (A === 1 ? '' : num(A)) + rt(a.q); return (a.n < 0 ? '−' : '') + (a.d === 1 ? t : fr(t, num(a.d))); };
+  const rtx = a => { a = toR(a); return (a.q === 1 ? String(a.n) : (Math.abs(a.n) === 1 ? (a.n < 0 ? '-' : '') : a.n) + '√' + a.q) + (a.d === 1 ? '' : '/' + a.d); };
+  const rs = (a, lab, opt) => real(toR(a).v, rtx(a), lab, opt);
+  const ang = (p, q) => { const g = gcd(p, q) || 1; p /= g; q /= g; const t = (p === 1 ? '' : p) + 'π'; return { v: p * Math.PI / q, h: !p ? '0' : q === 1 ? t : fr(t, q), t: !p ? '0' : t + (q === 1 ? '' : '/' + q), deg: 180 * p / q }; };
+  const as = (a, lab) => angle(a.v, a.t, lab);
+  const cosT = k => { k = ((k % 24) + 24) % 24; if (k > 12) k = 24 - k; return k > 6 ? mulR(-1, cosT(12 - k)) : { 0: R(1), 2: R(1, 3, 2), 3: R(1, 2, 2), 4: R(1, 1, 2), 6: R(0) }[k]; };   // cos(k·π/12)
+  const sinT = k => cosT(k - 6);
+  const lin = (...a) => { let s = ''; a.forEach(([c, v]) => { if (!c) return; const k = Math.abs(c), t = v === '' ? num(k) : (k === 1 ? '' : num(k)) + v; s += (s ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + t; }); return s || '0'; };
+
+  /* ===== Térbeli ábra, húzással és a nyilakkal elforgatható =====
+     o: { vecs: [{v, lab, cls: 'alt'|'soft', from}], polys: [[pont, ...]], box: pont (koordinátadoboz), pts: [{p, lab}], lines: [[p, q]], noGrid } */
+  function spaceBody(o, th, ph) {
+    const all = [...(o.vecs || []).flatMap(q => [q.from || [0, 0, 0], q.v.map((x, i) => x + (q.from ? q.from[i] : 0))]), ...(o.pts || []).map(q => q.p), ...(o.polys || []).flat(), ...(o.lines || []).flat(), ...(o.box ? [o.box] : [])];
+    const L = o.R || Math.max(2, Math.ceil(Math.max(...all.flat().map(Math.abs)) + .3)), mid = o.noGrid ? [0, 1, 2].map(i => (Math.max(...all.map(p => p[i])) + Math.min(...all.map(p => p[i]))) / 2) : [0, 0, 0],
+      nmax = Math.max(o.noGrid ? 0 : L * 1.16, ...all.map(p => Math.hypot(...p.map((x, i) => x - mid[i])))), u = 134 / (nmax * 1.02), c = 160;
+    const P = p => { const [x, y, z] = p.map((q, i) => q - mid[i]); return [c + (-x * Math.sin(th) + y * Math.cos(th)) * u, c - (z * Math.cos(ph) - (x * Math.cos(th) + y * Math.sin(th)) * Math.sin(ph)) * u]; }, f = p => P(p).map(q => q.toFixed(1)).join(' ');
+    const ln = (a, b, at) => '<path d="M' + f(a) + 'L' + f(b) + '" fill="none" ' + at + '/>', st = [1, 2, 5, 10, 20, 50, 100].find(q => L / q <= 6) || Math.ceil(L / 5); let b = '';
+    if (!o.noGrid) for (let q = -Math.floor(L / st) * st; q <= L; q += st) b += ln([q, -L, 0], [q, L, 0], 'class="soft"') + ln([-L, q, 0], [L, q, 0], 'class="soft"');
+    (o.polys || []).forEach(q => { b += '<path class="penf" fill-opacity=".22" d="M' + q.map(f).join('L') + 'Z"/>'; });
+    const head = (a, z, col, w) => { const A = P(a), Z = P(z), d = Math.hypot(Z[0] - A[0], Z[1] - A[1]); if (d < 3) return '<circle style="fill:' + col + '" cx="' + Z[0].toFixed(1) + '" cy="' + Z[1].toFixed(1) + '" r="3.5"/>'; const dx = (Z[0] - A[0]) / d, dy = (Z[1] - A[1]) / d, h = Math.min(11, d * .6);
+      return '<line x1="' + A[0].toFixed(1) + '" y1="' + A[1].toFixed(1) + '" x2="' + (Z[0] - dx * h * .6).toFixed(1) + '" y2="' + (Z[1] - dy * h * .6).toFixed(1) + '" style="stroke:' + col + '" stroke-width="' + w + '"/><path style="fill:' + col + '" d="M' + [[Z[0], Z[1]], [Z[0] - dx * h - dy * h * .42, Z[1] - dy * h + dx * h * .42], [Z[0] - dx * h + dy * h * .42, Z[1] - dy * h - dx * h * .42]].map(q => q.map(k => k.toFixed(1)).join(' ')).join('L') + 'z"/>'; };
+    const tx = (p, t, o2 = '') => '<text class="lab" x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="middle" ' + o2 + '>' + t + '</text>';
+    if (!o.noGrid) [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((e, i) => { const E = e.map(q => q * L); b += ln(e.map(q => -q * L), [0, 0, 0], 'stroke="currentColor" opacity=".4"') + head([0, 0, 0], E, 'currentColor', 1.2); const z = P(e.map(q => q * L * 1.09)); b += tx([z[0], z[1] + 4], 'xyz'[i], 'font-size="15" font-style="italic"');
+      for (let q = -Math.floor((L - .5) / st) * st; q < L - .4; q += st) { if (!q || (q < 0 && !(o.box && o.box[i] < 0))) continue; const t = P(e.map(k => k * q)); b += '<circle cx="' + t[0].toFixed(1) + '" cy="' + t[1].toFixed(1) + '" r="1.8" fill="currentColor"/>' + tx([t[0] + (i === 2 ? -9 : 0), t[1] + (i === 2 ? 3 : 12)], num(q), 'font-size="10"'); } });
+    if (o.box) { const [x, y, z] = o.box, D = 'stroke="currentColor" stroke-dasharray="3 3" opacity=".8"'; b += [[[x, 0, 0], [x, y, 0]], [[0, y, 0], [x, y, 0]], [[x, y, 0], [x, y, z]], [[0, 0, z], [x, y, z]], [[0, 0, 0], [x, y, 0]]].map(q => ln(q[0], q[1], D)).join(''); }
+    (o.lines || []).forEach(q => { b += ln(q[0], q[1], 'stroke="currentColor" stroke-dasharray="4 3" opacity=".75"'); });
+    (o.pts || []).forEach(q => { const z = P(q.p); b += '<circle fill="currentColor" cx="' + z[0].toFixed(1) + '" cy="' + z[1].toFixed(1) + '" r="3.5"/>' + tx([z[0] + 9, z[1] - 7], q.lab, 'font-size="15" font-style="italic"'); });
+    (o.vecs || []).forEach(q => { const A = q.from || [0, 0, 0], Z = q.v.map((x, i) => x + A[i]), col = q.cls === 'alt' ? 'currentColor' : q.cls === 'soft' ? 'var(--ink-soft)' : 'var(--pen)'; b += head(A, Z, col, 2.4); if (q.lab) { const s = P(A), z = P(Z), d = Math.hypot(z[0] - s[0], z[1] - s[1]) || 1; b += tx([z[0] + (z[0] - s[0]) / d * 13 + (Math.abs(z[0] - s[0]) < 9 ? 12 : 0), z[1] + (z[1] - s[1]) / d * 13 + 5], q.lab, 'font-size="16" font-weight="600" style="fill:' + col + '"'); } });
+    return b;
+  }
+  /* kezdő nézet: olyan irány, ahonnan a vektorok és a tengelyek végpontjai minél jobban elkülönülnek */
+  function bestView(o) {
+    const V = (o.vecs || []).map(q => { const n = Math.hypot(...q.v) || 1; return q.v.map(x => x / n); }), K = o.noGrid ? [] : [[1, 0, 0], [0, 1, 0], [0, 0, 1]], pt = (o.pts || []).map(q => q.p), m = Math.max(1, ...pt.flat().map(Math.abs)); let b = null;
+    if (!V.length && !pt.length) return [.55, .38];
+    for (let t = .25; t <= 1.3; t += .15) for (let p = .28; p <= .8; p += .13) {
+      const pr = ([x, y, z]) => [-x * Math.sin(t) + y * Math.cos(t), z * Math.cos(p) - (x * Math.cos(t) + y * Math.sin(t)) * Math.sin(p)], q = V.map(pr), k = K.map(pr), w = pt.map(x => pr(x.map(y => y / m))); let s = 9;
+      const d = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]);
+      q.forEach((a, i) => { s = Math.min(s, Math.hypot(...a) * .9); q.slice(i + 1).forEach(c => { s = Math.min(s, d(a, c)); }); k.forEach(c => { s = Math.min(s, d(a, c) * 1.6 + .05); }); });
+      w.forEach((a, i) => w.slice(i + 1).forEach(c => { s = Math.min(s, d(a, c) * 1.3); }));
+      s -= .06 * (Math.abs(t - .55) + Math.abs(p - .38)); if (!b || s > b[0]) b = [s, +t.toFixed(2), +p.toFixed(2)];
+    }
+    return b.slice(1);
+  }
+  const space = (o, cap, w = bestView(o)) => '<figure class="fig" style="margin-inline:0"><svg viewBox="0 0 320 320" width="380" height="380" class="sp" tabindex="0" role="img" aria-label="' + esc(o.title || 'térbeli ábra') + '" data-sp="' + esc(JSON.stringify(o)) + '" data-t="' + w[0] + '" data-p="' + w[1] + '">' + spaceBody(o, ...w) + '</svg><figcaption>' + (cap ? cap + ' ' : '') + '<span class="turn">↻ Húzással vagy a nyilakkal elforgatható.</span></figcaption></figure>';
+  if (typeof document !== 'undefined') {
+    const turn = (el, a, b) => { const t = el.dataset.t = Number(el.dataset.t) - a, p = el.dataset.p = Math.max(-1.5, Math.min(1.5, Number(el.dataset.p) + b)); el.innerHTML = spaceBody(JSON.parse(el.dataset.sp), Number(t), Number(p)); };
+    let g = null;
+    document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('svg.sp'); if (el) { g = { el, x: e.clientX, y: e.clientY }; if (e.pointerType === 'mouse') e.preventDefault(); } });
+    document.addEventListener('pointermove', e => { if (!g) return; turn(g.el, (e.clientX - g.x) * .011, e.pointerType === 'mouse' ? (e.clientY - g.y) * .011 : 0); g.x = e.clientX; g.y = e.clientY; });
+    ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { g = null; }));
+    document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('svg.sp'), d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (el && d) { e.preventDefault(); turn(el, ...d); } });
+  }
+
   /* a lépések levezetés-sorai */
   const rowsOf = task => task.steps.filter(s => !s.quickOnly).flatMap(s => (s.rows || (s.eq ? [{ eq: s.eq, note: s.note }] : [])).map(x => ({ ...x })));
 
@@ -396,6 +463,6 @@ const LA = (() => {
     renderTopics(); renderOpts(); renderTally(); newTask();
     window.__la = { get task() { return cur; }, get ui() { return ui; }, get step() { return step(); } };   // teszteléshez
   }
-  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, page };
+  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin, page };
 })();
 if (typeof module !== 'undefined') module.exports = LA;

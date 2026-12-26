@@ -184,3 +184,11 @@ body {
 .sheet svg .soft { fill: none; }
 .sheet svg text.lab { paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
 #pkS:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+/* térbeli ábra, vektorjelölések */
+.sheet svg.sp { cursor: grab; touch-action: pan-y; user-select: none; }
+.sheet svg.sp:active { cursor: grabbing; }
+.sheet svg.sp:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.turn { white-space: nowrap; opacity: .85; }
+.ar { position: relative; display: inline-block; font-style: italic; line-height: 1.05; border-top: 1.4px solid currentColor; padding-top: .06em; }
+.ar::after { content: ''; position: absolute; right: -1px; top: -4.2px; border: 3.5px solid transparent; border-left: 6px solid currentColor; border-right: 0; }
+@media (max-width: 560px) { .mline .slot:not(.wide):not(.xwide) { width: 2.9em; } }

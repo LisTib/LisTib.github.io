@@ -9,6 +9,7 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 |---|---|---|
 | `osszeszamlalas/` | Összeszámlálás és permutációk (1. fejezet) | `la_szamlalas` |
 | `komplex/` | Komplex számok (2. fejezet) | `la_komplex` |
+| `vektor3d/` | Vektorok 3D-ben (3. fejezet) | `la_vektor3d` |
 
 ## Új altéma
 
@@ -19,5 +20,6 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 
 ## Ellenőrzés
 
+    node vektor3d/tests/verify.js
     node komplex/tests/verify.js
     node osszeszamlalas/tests/verify.js          # a „pelda” szóval kiírja a mintafeladatokat is
