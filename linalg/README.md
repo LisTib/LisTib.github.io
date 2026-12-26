@@ -12,16 +12,18 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 | `vektor3d/` | Vektorok 3D-ben (3. fejezet) | `la_vektor3d` |
 | `determinans/` | Determinánsok (4. fejezet) | `la_determinans` |
 | `matrix/` | Mátrixok (5. fejezet) | `la_matrix` |
+| `vektorter/` | Vektorterek (6. fejezet) | `la_vektorter` |
 
 ## Új altéma
 
-1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/vektorter/`), benne `index.html`.
+1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/egyenletrendszer/`), benne `index.html`.
 2. Az oldal csak a feladatait és a szabályait adja meg, a felületet a `kozos/la.js` építi fel (`LA.page({...})`, leírás a fájl elején).
 3. A feladattípusok nevei a webfelgen `gamify.py` fájljának `TASK_LABELS` részébe kerülnek.
 4. A szerveren `bash deploy_gyakorlok.sh`: az altéma „Hamarosan” jelzése magától „Gyakorlás” gombra vált.
 
 ## Ellenőrzés
 
+    node vektorter/tests/verify.js
     node matrix/tests/verify.js
     node determinans/tests/verify.js
     node vektor3d/tests/verify.js
