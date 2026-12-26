@@ -180,3 +180,7 @@ body {
   .lehm { gap: 4px; }
   .lehm small { max-width: 4.2em; font-size: 11px; }
 }
+.rt { white-space: nowrap; } .rt > span { border-top: 1.5px solid currentColor; padding: 0 .1em 0 .05em; }
+.sheet svg .soft { fill: none; }
+.sheet svg text.lab { paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+#pkS:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }

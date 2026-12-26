@@ -10,7 +10,10 @@
  *   { code, kind, ask, fig?, steps: [...], solFig?, key }
  * Egy lépés (step):
  *   { lbl, line, slots: [...], hint, eq, note, quick?, say?(értékek) }     – kitöltendő mezők, a line-ban {0}, {1}, ...
- *     pair: true – két mező, amelyek sorrendje felcserélhető
+ *     pair: true – a mezők sorrendje felcserélhető
+ *     keys: [...] – a mezők alatti jelgombok; mezőtípusok: LA.real, LA.angle, LA.cplx
+ *     quickOnly: true – csak a „Csak eredmény” módban jelenik meg
+ *   { lbl, pt: { x, y, plane }, hint, eq, note, say?([x, y]) }              – pont kijelölése a számsíkon
  *   { lbl, choice: { opts: [{id, t}], a, why(id) }, hint, eq, note }       – választás
  * Mező (slot): { a: egész szám, lab, plain?, w? }  vagy  { chk(szöveg) -> {ok, msg, info}, show, lab, w }
  *   plain: csak kiszámolt szám jó; egyébként kifejezés is beírható (pl. 10!/(4!·3!)).
@@ -98,8 +101,88 @@ const LA = (() => {
   const fig = (svg, cap) => '<figure class="fig" style="margin-inline:0">' + svg + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
   const svg = (w, h, body, title) => '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + esc(title || 'ábra') + '">' + body + '</svg>';
 
+  /* ===== Valós és komplex értékek pontos alakban: 3/4, 2√3, 3π/4, 135°, −1/2 + √3/2·i ===== */
+  const C = (re, im) => ({ re, im: im || 0 });
+  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  function parseC(str) {
+    const s = String(str).toLowerCase().replace(/[−–—]/g, '-').replace(/[·×∙]/g, '*').replace(/[:÷]/g, '/').replace(/gyök|sqrt/g, '√').replace(/pi/g, 'π').replace(/,(?=\d)/g, '.').replace(/\s+/g, '');
+    let i = 0;
+    const mul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+    const div = (a, b) => { const n = b.re * b.re + b.im * b.im; if (!n) throw Error('0-val nem lehet osztani.'); return C((a.re * b.re + a.im * b.im) / n, (a.im * b.re - a.re * b.im) / n); };
+    const sum = () => { let a = term(); while (s[i] === '+' || s[i] === '-') { const g = s[i++] === '+' ? 1 : -1, b = term(); a = C(a.re + g * b.re, a.im + g * b.im); } return a; };
+    const term = () => { let a = fac(); for (;;) { if (s[i] === '*') { i++; a = mul(a, fac()); } else if (s[i] === '/') { i++; a = div(a, fac()); } else if (s[i] && /[(√πi\d]/.test(s[i])) a = mul(a, fac()); else return a; } };
+    const fac = () => {
+      if (s[i] === '-') { i++; const a = fac(); return C(-a.re, -a.im); }
+      if (s[i] === '+') { i++; return fac(); }
+      let a = atom();
+      if (s[i] === '°') { i++; a = mul(a, C(Math.PI / 180)); }
+      if (s[i] !== '^') return a;
+      i++; const e = fac(); if (e.im || !Number.isInteger(e.re) || e.re < 0 || e.re > 200) throw Error('A kitevő 0 és 200 közötti egész legyen.');
+      let z = C(1); for (let k = 0; k < e.re; k++) z = mul(z, a); return z;
+    };
+    const atom = () => {
+      if (s[i] === '(') { i++; const a = sum(); if (s[i] !== ')') throw Error('Hiányzik egy zárójel.'); i++; return a; }
+      if (s[i] === '√') { i++; const a = atom(); if (a.im || a.re < 0) throw Error('A gyökjel alatt itt nemnegatív valós szám álljon.'); return C(Math.sqrt(a.re)); }
+      if (s[i] === 'π') { i++; return C(Math.PI); }
+      if (s[i] === 'i') { i++; return C(0, 1); }
+      const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw Error('Ezt nem tudom értelmezni.'); i += m[0].length; return C(Number(m[0]));
+    };
+    try { if (!s) return { empty: true }; const z = sum(); if (i < s.length) throw Error('Ezt nem tudom értelmezni: „' + s.slice(i, i + 8) + '”.'); if (!isFinite(z.re) || !isFinite(z.im)) throw Error('Túl nagy szám.'); return { z, s }; }
+    catch (e) { return { err: e instanceof RangeError ? 'Túl hosszú kifejezés.' : e.message }; }
+  }
+  const approx = (p, x, y) => /\d\.\d/.test(p.s) && Math.abs(p.z.re - x) < .02 && Math.abs(p.z.im - (y || 0)) < .02;
+  const EXACT = 'Közelítő értéket írtál. Pontos alak kell, például √3/2 vagy 5/6.';
+  /* valós mező; opt.abs: az előjel mindegy */
+  const real = (v, show, lab, opt = {}) => ({ lab, w: opt.w || '', show: String(show), val: v, kind: 'real', chk: raw => {
+    const p = parseC(raw); if (p.err) return { ok: false, info: p.err };
+    if (p.z.im) return { ok: false, msg: 'Ide valós szám kell, i nélkül.' };
+    const x = p.z.re; if (near(x, v) || (opt.abs && near(-x, v))) return { ok: true, x };
+    return approx(p, v) ? { ok: false, info: EXACT } : { ok: false, x };
+  } });
+  /* szög: radiánban (3π/4) vagy fokban (135°), 2π többszörösétől eltekintve */
+  const angle = (v, show, lab) => ({ lab, show, val: v, kind: 'angle', chk: raw => {
+    const p = parseC(raw); if (p.err) return { ok: false, info: p.err };
+    if (p.z.im) return { ok: false, msg: 'Ide egy szög kell.' };
+    const t = 2 * Math.PI, d = (((p.z.re - v) % t) + t) % t, same = q => Math.min(q, t - q) < 1e-7;
+    if (same(d)) return { ok: true, x: p.z.re };
+    if (!/[π°]/.test(p.s)) { const g = (((p.z.re * Math.PI / 180 - v) % t) + t) % t; if (same(g) || Math.abs(p.z.re) > 7) return { ok: false, info: 'Ha fokban számolsz, írd ki a ° jelet is. Radiánban így írd: 3π/4.' }; if (Math.min(d, t - d) < .02) return { ok: false, info: 'Közelítő értéket írtál. Pontos alak kell, például 3π/4 vagy 135°.' }; }
+    return { ok: false, x: p.z.re };
+  } });
+  /* komplex szám kanonikus alakban, egy mezőben; opt.alt: másik elfogadott érték [re, im] */
+  const cplx = (re, im, show, lab, opt = {}) => ({ lab: lab || 'komplex szám', w: opt.w || 'wide', show, val: [re, im], kind: 'cplx', chk: raw => {
+    const p = parseC(raw); if (p.err) return { ok: false, info: p.err };
+    if ((p.s.match(/i/g) || []).length > 1 || /i\)(?!\/\d+$)/.test(p.s) || /\([^()]*i[^()]*\)\^/.test(p.s) || /i\^/.test(p.s) || /\/i/.test(p.s) || (/i/.test(p.s) && /π|°/.test(p.s))) return { ok: false, info: 'Az eredményt kiszámolva, a + bi alakban add meg, például 3−2i vagy −1/2+√3/2·i.' };
+    const z = p.z, eq = (a, b) => near(z.re, a) && near(z.im, b);
+    if (eq(re, im) || (opt.alt && eq(...opt.alt))) return { ok: true, z };
+    if (approx(p, re, im)) return { ok: false, info: EXACT };
+    const m = re && im && eq(re, -im) ? 'A képzetes rész előjele hibás.' : re && im && eq(-re, im) ? 'A valós rész előjele hibás.' : (re || im) && eq(-re, -im) ? 'Mindkét előjel fordítva van.' : re !== im && eq(im, re) ? 'Felcserélted a valós és a képzetes részt.' : near(z.re, re) ? 'A valós rész jó, a képzetes még nem.' : near(z.im, im) ? 'A képzetes rész jó, a valós még nem.' : '';
+    return { ok: false, z, msg: m };
+  } });
+
+  /* ===== Gauss-féle számsík =====
+     o: { R: tengelyek félhossza, pts: [{x, y, lab, vec, cls, proj}], circle, poly, arc: szög (rad), pick } */
+  function plane(o) {
+    const H = 130, c = 152, u = H / o.R, stp = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(q => o.R / q <= 7) || o.R / 5;
+    const X = x => (c + x * u).toFixed(1), Y = y => (c - y * u).toFixed(1); let b = '';
+    for (let q = -Math.floor(o.R / stp) * stp; q <= o.R + 1e-9; q += stp) { if (!q) continue;
+      b += '<path class="soft" d="M' + X(q) + ' ' + (c - H) + 'V' + (c + H) + 'M' + (c - H) + ' ' + Y(q) + 'H' + (c + H) + '" fill="none"/>';
+      if (q === stp || q % (stp * 2) === 0 && Math.abs(q) + stp <= o.R || o.R / stp <= 5) b += '<text x="' + X(q) + '" y="' + (c + 13) + '" text-anchor="middle" font-size="10" class="lab">' + num(q) + '</text><text x="' + (c - 5) + '" y="' + (Number(Y(q)) + 3.5) + '" text-anchor="end" font-size="10" class="lab">' + num(q) + '</text>'; }
+    b += '<path d="M' + (c - H - 4) + ' ' + c + 'H' + (c + H + 6) + 'M' + c + ' ' + (c + H + 4) + 'V' + (c - H - 6) + '" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M' + (c + H + 12) + ' ' + c + 'l-8 -4v8zM' + c + ' ' + (c - H - 12) + 'l-4 8h8z" fill="currentColor"/>' +
+      '<text class="lab" x="' + (c + H + 8) + '" y="' + (c - 9) + '" font-size="13" text-anchor="middle">Re</text><text x="' + (c + 9) + '" y="' + (c - H - 2) + '" font-size="13">Im</text>';
+    if (o.circle) b += '<circle cx="' + c + '" cy="' + c + '" r="' + (o.circle * u).toFixed(1) + '" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".7"/>';
+    if (o.poly) b += '<polygon class="pen" points="' + o.poly.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="none" stroke-width="1.5"/>';
+    if (o.arc) { const a = o.arc, q = 26, f = Math.abs(a - Math.PI) < .1 ? a * .35 : a / 2; b += '<path class="pen" d="M' + (c + q) + ' ' + c + 'A' + q + ' ' + q + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 0 ' + (c + q * Math.cos(a)).toFixed(1) + ' ' + (c - q * Math.sin(a)).toFixed(1) + '" fill="none" stroke-width="2"/><text class="p lab" x="' + (c + 39 * Math.cos(f)).toFixed(1) + '" y="' + (c - 39 * Math.sin(f) + 5).toFixed(1) + '" text-anchor="middle" font-size="15" font-style="italic">φ</text>'; }
+    (o.pts || []).forEach(p => { const x = c + p.x * u, y = c - p.y * u, L = Math.hypot(x - c, y - c) || 1, dx = (x - c) / L, dy = (y - c) / L, k = p.cls === 'alt' ? 'currentColor' : 'var(--pen)';
+      if (p.proj) b += '<path d="M' + x.toFixed(1) + ' ' + c + 'V' + y.toFixed(1) + 'H' + c + '" fill="none" stroke="currentColor" stroke-dasharray="3 3" opacity=".7"/>';
+      if (p.vec && L > 8) b += '<line x1="' + c + '" y1="' + c + '" x2="' + (x - dx * 6).toFixed(1) + '" y2="' + (y - dy * 6).toFixed(1) + '" style="stroke:' + k + '" stroke-width="2.2"/><path style="fill:' + k + '" d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + (x - dx * 11 - dy * 5).toFixed(1) + ' ' + (y - dy * 11 + dx * 5).toFixed(1) + 'L' + (x - dx * 11 + dy * 5).toFixed(1) + ' ' + (y - dy * 11 - dx * 5).toFixed(1) + 'z"/>';
+      else b += '<circle style="fill:' + k + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5"/>';
+      if (p.lab) b += '<text class="lab" x="' + (x + (dx || .7) * 13 + (Math.abs(dx) < .3 ? 9 : 0)).toFixed(1) + '" y="' + (y + dy * 13 + 5 - (Math.abs(dy) < .3 ? 9 : 0)).toFixed(1) + '" text-anchor="middle" font-size="16" font-style="italic">' + p.lab + '</text>'; });
+    if (o.pick) b += '<g id="pkM" hidden><circle class="penf" r="6"/></g><rect x="0" y="0" width="304" height="304" fill="transparent"/>';
+    return '<svg viewBox="0 0 304 304" width="' + (o.pick ? 360 : 304) + '" height="' + (o.pick ? 360 : 304) + '"' + (o.pick ? ' id="pkS" tabindex="0" style="cursor:crosshair;touch-action:manipulation"' : '') + ' role="img" aria-label="' + esc(o.title || 'komplex számsík') + '">' + b + '</svg>';
+  }
+
   /* a lépések levezetés-sorai */
-  const rowsOf = task => task.steps.flatMap(s => (s.rows || (s.eq ? [{ eq: s.eq, note: s.note }] : [])).map(x => ({ ...x })));
+  const rowsOf = task => task.steps.filter(s => !s.quickOnly).flatMap(s => (s.rows || (s.eq ? [{ eq: s.eq, note: s.note }] : [])).map(x => ({ ...x })));
 
   /* ===== Felület ===== */
   function page(cfg) {
@@ -187,7 +270,7 @@ const LA = (() => {
     function drawRows(box, rows, finished) {
       box.innerHTML = rows.map((x, i) => '<div class="eq' + (x.auto ? ' auto' : '') + (finished && i === rows.length - 1 ? ' fin' : '') + '">' + x.eq + '</div><div class="nt">' + (x.note || '') + '</div>').join('');
     }
-    const steps = () => state.mode === 'step' ? cur.steps : cur.steps.filter(s => s.quick);
+    const steps = () => state.mode === 'step' ? cur.steps.filter(s => !s.quickOnly) : cur.steps.filter(s => s.quick);
     const step = () => steps()[ui.i];
 
     function newTask() {
@@ -202,18 +285,19 @@ const LA = (() => {
     function renderStep() {
       drawRows($('rows'), ui.rows, ui.finished);
       const P = $('panel'), S = step(); P.hidden = ui.finished;
-      const K = $('helpKeys'); K.hidden = ui.finished || !S || !!S.choice;
+      const K = $('helpKeys'); K.hidden = ui.finished || !S || !!S.choice || !!S.pt;
       if (ui.finished) return;
       if (S.choice) {
         P.innerHTML = '<span class="lbl">' + S.lbl + '</span><div class="opts2">' + S.choice.opts.map(o => '<button type="button" class="opt" data-o="' + o.id + '">' + o.t + '</button>').join('') + '</div>';
         const f = P.querySelector('.opt'); if (ui.i > 0 && f) f.focus({ preventScroll: true });
         return;
       }
+      if (S.pt) { renderPick(P, S); return; }
       P.innerHTML = '<span class="lbl">' + S.lbl + '</span><div class="mline' + (S.wrap ? ' wrapln' : '') + '">' +
         S.line.replace(/\{(\d+)\}/g, (_, i) => slotHtml(S.slots[i], i)) + '</div>' + (S.tip ? '<p class="tip">' + S.tip + '</p>' : '') +
         '<div class="keys"><button class="btn primary sm" id="bStep" type="button">Ellenőrzés</button></div>';
       const expr = S.slots.some(s => !s.plain && !s.chk), cyc = S.slots.some(s => s.chk);
-      K.innerHTML = (expr ? ['−', '·', ':', '^', '!', '(', ')', ' alatt '] : cyc ? ['(', ')', ' '] : ['−'])
+      K.innerHTML = (S.keys ? S.keys : expr ? ['−', '·', ':', '^', '!', '(', ')', ' alatt '] : cyc ? ['(', ')', ' '] : ['−'])
         .map(k => '<button type="button" class="key" data-k="' + k + '">' + (k === ' ' ? 'szóköz' : k.trim()) + '</button>').join('');
       S.slots.forEach((s, i) => { const el = $('s' + i);
         el.addEventListener('focus', () => { lastInput = el; });
@@ -222,6 +306,15 @@ const LA = (() => {
           const empty = S.slots.map((_, j) => $('s' + j)).find(x => x !== el && !x.readOnly && !x.value.trim());
           if (el.value.trim() && empty) empty.focus(); else checkStep(); }); });
       const first = $('s0'); if (first) { lastInput = first; first.focus({ preventScroll: true }); }
+    }
+    /* pont kijelölése: kattintással vagy a nyílbillentyűkkel, egész koordinátákra ugrik */
+    function renderPick(P, S) {
+      ui.pick = null; const o = S.pt.plane, u = 130 / o.R;
+      P.innerHTML = '<span class="lbl">' + S.lbl + '</span><div>' + plane({ ...o, pick: true }) + '</div><p class="tip">Kattints a megfelelő rácspontra! Billentyűzettel a nyilakkal mozgathatod, és Enterrel ellenőrizheted.</p><div class="keys"><button class="btn primary sm" id="bStep" type="button">Ellenőrzés</button></div>';
+      const sv = $('pkS'), put = (x, y) => { const lim = v => Math.max(-o.R, Math.min(o.R, v)); ui.pick = [lim(x), lim(y)]; $('pkM').removeAttribute('hidden'); $('pkM').setAttribute('transform', 'translate(' + (152 + ui.pick[0] * u) + ' ' + (152 - ui.pick[1] * u) + ')'); };
+      sv.addEventListener('click', e => { const b = sv.getBoundingClientRect(), k = 304 / b.width; put(Math.round(((e.clientX - b.left) * k - 152) / u), Math.round((152 - (e.clientY - b.top) * k) / u)); });
+      sv.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (d) { e.preventDefault(); const q = ui.pick || [0, 0]; put(q[0] + d[0], q[1] + d[1]); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); checkStep(); } });
+      ui.put = put;
     }
     function wrong(msg) { ui.errors++; ui.hint = ui.hint || state.mode === 'quick'; renderRule(); setFb('bad', msg); if (ui.errors >= 2) $('bReveal').hidden = false; }
     function advance() {
@@ -233,11 +326,16 @@ const LA = (() => {
     }
     function checkStep() {
       if (ui.finished) return;
+      if (step().pt) { const S = step(), q = ui.pick; if (!q) { setFb('info', 'Előbb jelölj ki egy pontot a számsíkon!'); return; }
+        if (q[0] === S.pt.x && q[1] === S.pt.y) { setFb('', ''); advance(); return; }
+        wrong((S.say && S.say(q)) || (q[0] === S.pt.y && q[1] === S.pt.x ? 'Felcserélted a tengelyeket: a valós részt vízszintesen, a képzetes részt függőlegesen mérjük.' : q[0] === S.pt.x ? 'Vízszintesen jó helyen vagy, függőlegesen még nem.' : q[1] === S.pt.y ? 'Függőlegesen jó helyen vagy, vízszintesen még nem.' : 'Ez még nem a keresett pont. A valós részt a Re tengelyen, a képzetes részt az Im tengelyen mérd!')); return; }
       const S = step(), els = S.slots.map((_, i) => $('s' + i));
       let res = S.slots.map((s, i) => check(s, els[i].value));
-      if (S.pair && !res.every(x => x.ok)) {                    // felcserélhető tényezők
-        const sw = [check(S.slots[1], els[0].value), check(S.slots[0], els[1].value)];
-        if (sw.filter(x => x.ok).length > res.filter(x => x.ok).length) res = sw;
+      if (S.pair) {                                             // a mezők sorrendje tetszőleges
+        const free = new Set(S.slots.map((_, i) => i));
+        res = els.map((el, i) => { const own = res[i]; if (own.empty || own.info) return own;
+          for (const j of free) { const c = check(S.slots[j], el.value); if (c.ok) { free.delete(j); return c; } }
+          return own.ok ? { ok: false, msg: 'Ugyanaz az érték kétszer szerepel.' } : own; });
       }
       const j = res.findIndex(x => x.empty); if (j >= 0) { setFb('info', S.slots.length > 1 ? 'Töltsd ki az összes mezőt!' : 'Írd be a választ!'); els[j].focus(); return; }
       const k = res.findIndex(x => x.info); if (k >= 0) { setFb('info', res[k].info); els[k].focus(); els[k].select(); return; }
@@ -266,7 +364,7 @@ const LA = (() => {
     }
     function reveal() {
       if (ui.finished) return;
-      if (state.mode === 'step') cur.steps.slice(ui.i).forEach(S => ui.rows.push(...rowsOf({ steps: [S] }).map(x => ({ ...x, auto: true }))));
+      if (state.mode === 'step') steps().slice(ui.i).forEach(S => ui.rows.push(...rowsOf({ steps: [S] }).map(x => ({ ...x, auto: true }))));
       finish(true);
     }
 
@@ -298,6 +396,6 @@ const LA = (() => {
     renderTopics(); renderOpts(); renderTally(); newTask();
     window.__la = { get task() { return cur; }, get ui() { return ui; }, get step() { return step(); } };   // teszteléshez
   }
-  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, page };
+  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, page };
 })();
 if (typeof module !== 'undefined') module.exports = LA;

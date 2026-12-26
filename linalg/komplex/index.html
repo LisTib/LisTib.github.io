@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Komplex számok – Lineáris algebra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../kozos/la.css?v=3">
+</head>
+<body>
+<script src="../kozos/la.js?v=2"></script>
+<script>
+/* ===== 2. altéma: komplex számok =====
+   Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 2. fejezet.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, range, num, I, fr, bin, az, fig, plane, real, angle, cplx } = LA;
+const M = s => '<span class="m">' + s + '</span>', D = s => ' <span class="disp">' + s + '</span>';
+const sup = s => '<sup>' + s + '</sup>', sub = s => '<sub>' + s + '</sub>';
+const i_ = I('i'), z_ = I('z'), w_ = I('w'), x_ = I('x'), y_ = I('y');
+const rt = s => '<span class="rt">√<span>' + s + '</span></span>';
+const nrt = (n, s) => (n === 2 ? '' : '<sup style="font-size:.6em;margin-right:-.35em">' + n + '</sup>') + rt(s);
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const nz = (a, b) => { let v; do { v = r(a, b); } while (!v); return v; };
+
+/* ---------- Pontos valós szám: n·√q/d ---------- */
+function R(n, q = 1, d = 1) {
+  if (!n) { q = 1; d = 1; }
+  for (let k = 2; k * k <= q; k++) while (q % (k * k) === 0) { q /= k * k; n *= k; }
+  if (d < 0) { d = -d; n = -n; }
+  const g = gcd(n, d) || 1; n /= g; d /= g;
+  return { n, q, d, v: n * Math.sqrt(q) / d };
+}
+const toR = a => typeof a === 'number' ? R(a) : a;
+const mulR = (a, b) => R(a.n * b.n, a.q * b.q, a.d * b.d);
+const powR = (a, k) => { let p = R(1); for (let j = 0; j < k; j++) p = mulR(p, a); return p; };
+const absR = a => R(Math.abs(a.n), a.q, a.d), negR = a => R(-a.n, a.q, a.d);
+const rh0 = (a, unit) => { const A = Math.abs(a.n), t = (a.q === 1 ? (unit && A === 1 && a.d === 1 ? '' : num(A)) : (A === 1 ? '' : num(A)) + rt(a.q)); return a.d === 1 ? t : fr(t || '1', num(a.d)); };   // előjel nélkül
+const rh = a => (toR(a).n < 0 ? '−' : '') + rh0(toR(a));
+const rtx = a => { a = toR(a); return (a.q === 1 ? String(a.n) : (Math.abs(a.n) === 1 ? (a.n < 0 ? '-' : '') : a.n) + '√' + a.q) + (a.d === 1 ? '' : '/' + a.d); };
+/* komplex szám kiírva és beírható szövegként */
+function cx(a, b, paren) {
+  a = toR(a); b = toR(b);
+  const ih = B => rh0(B, 1) + (B.q > 1 || B.d > 1 ? '·' : '') + i_;
+  const s = !b.n ? rh(a) : !a.n ? (b.n < 0 ? '−' : '') + ih(b) : rh(a) + (b.n < 0 ? ' − ' : ' + ') + ih(b);
+  return paren && (a.n && b.n || a.n < 0 || (!a.n && b.n < 0)) ? '(' + s + ')' : s;
+}
+const ctx = (a, b) => { a = toR(a); b = toR(b); return !b.n ? rtx(a) : (a.n ? rtx(a) + (b.n < 0 ? '' : '+') : '') + (rtx(b) + '*i'); };
+const cs = (a, b, lab, alt) => cplx(toR(a).v, toR(b).v, ctx(a, b), lab || 'eredmény', alt ? { alt: [toR(alt[0]).v, toR(alt[1]).v] } : {});
+const rs = (a, lab, opt) => real(toR(a).v, rtx(a), lab, opt);
+/* szög: p/q·π, a [0, 2π) tartományban kiírva */
+function ang(p, q) { p = ((p % (2 * q)) + 2 * q) % (2 * q); const g = gcd(p, q) || 1; p /= g; q /= g; const t = p === 0 ? '0' : (p === 1 ? '' : p) + 'π'; return { p, q, v: p * Math.PI / q, h: !p ? '0' : q === 1 ? t : fr(t, q), t: !p ? '0' : (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q) }; }
+const as = (a, lab) => angle(a.v, a.t, lab);
+/* cos és sin k·π/12-re (k páros vagy 3-mal osztható) */
+const cosT = k => { k = ((k % 24) + 24) % 24; if (k > 12) k = 24 - k; return k > 6 ? negR(cosT(12 - k)) : { 0: R(1), 2: R(1, 3, 2), 3: R(1, 2, 2), 4: R(1, 1, 2), 6: R(0) }[k]; };
+const sinT = k => cosT(k - 6);
+const trigH = (a) => 'cos ' + a.h + ' + ' + i_ + '·sin ' + a.h;
+const tf = (ro, a) => (toR(ro).v === 1 ? '' : rh(ro) + '·(') + trigH(a) + (toR(ro).v === 1 ? '' : ')');
+const TIPC = 'Egy mezőbe írd, a + bi alakban, például 3−2i. Tört és gyök is lehet: −1/2+√3/2·i.';
+const TIPA = 'A szöget radiánban (3π/4) vagy fokban (135°) is megadhatod. Az egymástól 2π-vel eltérő szögek egyenértékűek.';
+const KC = ['−', '/', '√', '(', ')', 'i'], KA = ['−', '/', '√', 'π', '°', '(', ')'], KR = ['−', '/', '√', '(', ')'], KI = ['−', '/'];
+const T = (code, kind, ask, ans, steps, o = {}) => ({ code, kind, ask, ans, steps, v: ans, hint: o.hint, fig: o.fig, solFig: o.solFig });
+const S = (lbl, line, slots, hint, eq, note, o = {}) => ({ lbl, line, slots, hint, eq, note, keys: KI, ...o });
+const RES = (slot, hint, eq, note, o = {}) => S(o.lbl || 'Mi az eredmény?', (o.pre || '') + '{0}', [slot], hint, eq, note || '', { keys: KC, tip: TIPC, quick: true, ...o });
+const planeR = (...v) => Math.max(4, Math.ceil(Math.max(...v.map(Math.abs)) * 1.15));
+const niceR = v => { for (const q of [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500, 700, 1000, 1500, 2000, 3000, 5000, 7000, 10000]) if (q >= v * 1.12) return q; return Math.ceil(v * 1.2); };
+const pt = (a, b, lab, o = {}) => ({ x: toR(a).v, y: toR(b).v, lab, vec: true, ...o });
+const argOf = (a, b) => { const t = Math.atan2(toR(b).v, toR(a).v); return t < 0 ? t + 2 * Math.PI : t; };
+
+/* ---------- Valós és képzetes rész, egyenlőség ---------- */
+function genAlap(L) {
+  const kind = 'Valós és képzetes rész';
+  if (L === 1) {
+    if (Math.random() < .3) { const n = r(2, 15); return T('alap', 'Negatív szám négyzetgyöke', 'Végezd el a gyökvonást a komplex számok halmazán!' + D(rt('−' + n * n)), '±' + n + i_, [
+      S('Hogyan írható szorzatként a gyökjel alatti szám?', '−' + n * n + ' = {0}·(−1)', [rs(n * n, 'pozitív tényező')], 'Emeld ki a −1-et tényezőként.', rt('−' + n * n) + ' = ' + rt(n * n + '·(−1)'), 'kiemeljük a −1-et'),
+      S('Mi az eredmény?', rt('−' + n * n) + ' = ±{0}·' + i_, [rs(n, 'i együtthatója', { abs: true })], 'A −1 négyzetgyöke ±i, mert i² = −1. Mennyi ' + n * n + ' négyzetgyöke?', '= ±' + n + i_, 'mert ' + i_ + sup(2) + ' = −1', { quick: true })], { hint: 'Bontsd fel: a −1 négyzetgyöke ±i.' }); }
+    let a = r(-9, 9), b = r(-9, 9); if (!a && !b) b = 1; if (Math.random() < .3) { if (Math.random() < .5) a = 0; else b = 0; } if (!a && !b) a = 5;
+    const h = a && b && Math.random() < .4 ? cx(0, b) + (a < 0 ? ' − ' + -a : ' + ' + a) : cx(a, b);
+    return T('alap', kind, 'Add meg a szám valós részét, képzetes részét és konjugáltját!' + D(z_ + ' = ' + h), z_ + '* = ' + cx(a, -b), [
+      S('Mennyi a valós és a képzetes rész?', 'Re(' + z_ + ') = {0} &nbsp; Im(' + z_ + ') = {1}', [rs(a, 'valós rész'), rs(b, 'képzetes rész')], 'A képzetes rész az ' + i_ + ' szorzója, maga az ' + i_ + ' nem tartozik bele. Ha valamelyik tag hiányzik, az a rész 0.', 'Re(' + z_ + ') = ' + num(a) + ', Im(' + z_ + ') = ' + num(b), 'a képzetes rész valós szám', { say: (v, q) => q[0].x === b && q[1].x === a && a !== b ? 'Felcserélted a két részt: a képzetes rész az i szorzója.' : '' }),
+      RES(cs(a, -b, 'konjugált'), 'A konjugált valós része ugyanaz, a képzetes részének előjele megfordul.', z_ + '* = ' + cx(a, -b), 'a képzetes rész előjele megfordul', { lbl: 'Mi a szám konjugáltja?', pre: z_ + '* = ' })], { hint: 'Konjugáláskor csak a képzetes rész előjele változik.' }); }
+  if (L === 2) { const a = nz(-6, 6), b = nz(-6, 6), p = nz(-7, 7), q = nz(-7, 7), A = I('a'), B = I('b');
+    return T('alap', 'Komplex számok egyenlősége', 'Határozd meg az ' + A + ' és ' + B + ' valós számokat!' + D(lin([p, A], [q, B + i_]) + ' = ' + cx(p * a, q * b)), A + ' = ' + num(a) + ', ' + B + ' = ' + num(b), [
+      S('Mennyivel egyenlő a két oldal valós, illetve képzetes része?', lin([p, A]) + ' = {0} &nbsp; ' + lin([q, B]) + ' = {1}', [rs(p * a, 'valós rész'), rs(q * b, 'képzetes rész')], 'Két komplex szám akkor egyenlő, ha a valós részük is, a képzetes részük is megegyezik.', lin([p, A]) + ' = ' + num(p * a) + ', &nbsp; ' + lin([q, B]) + ' = ' + num(q * b), 'a valós és a képzetes részek egyenlők'),
+      S('Mennyi ' + A + ' és ' + B + '?', A + ' = {0} &nbsp; ' + B + ' = {1}', [rs(a, 'a'), rs(b, 'b')], 'Oldd meg külön a két egyenletet: ' + M(lin([p, A]) + ' = ' + num(p * a)) + ' és ' + M(lin([q, B]) + ' = ' + num(q * b)) + '.', A + ' = ' + num(a) + ', &nbsp; ' + B + ' = ' + num(b), '', { quick: true })], { hint: 'A valós részek egyenlők, és a képzetes részek is egyenlők.' }); }
+  let p, q, s, t; do { [p, q, s, t] = [nz(-4, 4), nz(-4, 4), nz(-4, 4), nz(-4, 4)]; } while (p * t === q * s);
+  const x = nz(-4, 4), y = nz(-4, 4), e = nz(-6, 6), f = nz(-6, 6), m = p * x + q * y, n = s * x + t * y;
+  return T('alap', 'Komplex számok egyenlősége', 'Határozd meg az ' + x_ + ' és ' + y_ + ' valós számokat!' + D(lin([p, x_], [q, y_], [e, '']) + (f < 0 ? ' − ' + (f === -1 ? '' : -f) : ' + ' + (f === 1 ? '' : f)) + i_ + ' = ' + (m + e ? num(m + e) + ' + ' : '') + '(' + lin([-s, x_], [-t, y_], [n + f, '']) + ')' + i_), x_ + ' = ' + num(x) + ', ' + y_ + ' = ' + num(y), [
+    S('Rendezd külön a valós és a képzetes részeket!', lin([p, x_], [q, y_]) + ' = {0} &nbsp;&nbsp; ' + lin([s, x_], [t, y_]) + ' = {1}', [rs(m, 'valós egyenlet jobb oldala'), rs(n, 'képzetes egyenlet jobb oldala')], 'Valós részek: ' + M(lin([p, x_], [q, y_], [e, '']) + ' = ' + num(m + e)) + '. Képzetes részek: ' + M(num(f) + ' = ' + lin([-s, x_], [-t, y_], [n + f, ''])) + '. Rendezd úgy, hogy az ismeretlenek egy oldalra kerüljenek!', lin([p, x_], [q, y_]) + ' = ' + num(m) + '; &nbsp; ' + lin([s, x_], [t, y_]) + ' = ' + num(n), 'valós részek; képzetes részek', { wrap: true }),
+    S('Oldd meg az egyenletrendszert!', x_ + ' = {0} &nbsp; ' + y_ + ' = {1}', [rs(x, 'x'), rs(y, 'y')], 'Két egyenlet, két ismeretlen: használd az egyenlő együtthatók módszerét vagy a behelyettesítést.', x_ + ' = ' + num(x) + ', &nbsp; ' + y_ + ' = ' + num(y), '', { quick: true })], { hint: 'Írj fel egy egyenletet a valós és egyet a képzetes részekre.' });
+}
+/* lineáris kifejezés: [együttható, változó] párok; üres változó = állandó */
+function lin(...a) { let s = ''; a.forEach(([c, v]) => { if (!c) return; const k = Math.abs(c), t = v === '' ? num(k) : (k === 1 ? '' : num(k)) + v; s += (s ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + t; }); return s || '0'; }
+
+/* ---------- Számsík ---------- */
+function genSik(L) {
+  const kind = 'Gauss-féle számsík'; let a, b; do { a = r(-5, 5); b = r(-5, 5); } while ((L > 1 && (!a || !b)) || (!a && !b) || Math.abs(a) === Math.abs(b));
+  const P = { R: 6 };
+  if (L === 1) { if (Math.random() < .5) return T('sik', kind, 'Melyik komplex számot ábrázolja a ' + M(z_) + ' pont?', z_ + ' = ' + cx(a, b), [
+      S('Olvasd le a pont két koordinátáját!', 'Re(' + z_ + ') = {0} &nbsp; Im(' + z_ + ') = {1}', [rs(a, 'valós rész'), rs(b, 'képzetes rész')], 'A valós részt a vízszintes, a képzetes részt a függőleges tengelyen olvasd le.', 'Re(' + z_ + ') = ' + num(a) + ', Im(' + z_ + ') = ' + num(b), 'vízszintesen, majd függőlegesen', { say: (v, q) => q[0].x === b && q[1].x === a ? 'Felcserélted a tengelyeket: a valós részt vízszintesen mérjük.' : '' }),
+      RES(cs(a, b), 'Írd össze: valós rész + képzetes rész·i.', z_ + ' = ' + cx(a, b), '', { lbl: 'Írd fel a számot!', pre: z_ + ' = ' })], { fig: fig(plane({ ...P, pts: [pt(a, b, 'z', { vec: false })], title: 'egy pont a komplex számsíkon' })), hint: 'Vízszintesen a valós, függőlegesen a képzetes részt olvasd le.' });
+    return T('sik', kind, 'Jelöld be a számsíkon a számot!' + D(z_ + ' = ' + cx(a, b)), z_ + ' ≡ (' + num(a) + '; ' + num(b) + ')', [{ lbl: 'Hol van a ' + z_ + ' pont?', pt: { x: a, y: b, plane: P }, quick: true, hint: 'Indulj az origóból: vízszintesen ' + num(a) + ', függőlegesen ' + num(b) + ' egységet lépj.', eq: z_ + ' ≡ (' + num(a) + '; ' + num(b) + ')', note: 'a valós rész a vízszintes, a képzetes a függőleges koordináta' }],
+      { solFig: fig(plane({ ...P, pts: [pt(a, b, 'z', { proj: true })] })) }); }
+  if (L === 2) { const [nm, X, Y, t, h] = pick([['A ' + M(z_) + ' konjugáltja', a, -b, z_ + '*', 'A konjugálás a valós tengelyre tükröz: csak a képzetes rész előjele változik.'], ['A ' + M(z_) + ' ellentettje', -a, -b, '−' + z_, 'Az ellentett az origóra tükrözött pont: mindkét rész előjele megváltozik.'], ['A ' + M(z_) + ' konjugáltjának ellentettje', -a, b, '−' + z_ + '*', 'Két tükrözés egymás után: a végeredmény a képzetes tengelyre való tükrözés.']]);
+    return T('sik', kind, 'Hol van a számsíkon ' + nm[0].toLowerCase() + nm.slice(1) + '?', t + ' = ' + cx(X, Y), [
+      S('Számítsd ki!', t + ' = {0}', [cs(X, Y)], h + ' Itt ' + M(z_ + ' = ' + cx(a, b)) + '.', t + ' = ' + cx(X, Y), '', { keys: KC, tip: TIPC }),
+      { lbl: 'Jelöld be a számsíkon!', pt: { x: X, y: Y, plane: { ...P, pts: [pt(a, b, 'z', { cls: 'alt' })] } }, quick: true, hint: h, eq: t + ' ≡ (' + num(X) + '; ' + num(Y) + ')', note: 'a pont koordinátái' }],
+      { fig: fig(plane({ ...P, pts: [pt(a, b, 'z', { cls: 'alt' })] })), solFig: fig(plane({ ...P, pts: [pt(a, b, 'z', { cls: 'alt' }), pt(X, Y, t.replace(/<\/?i>/g, ''))] }), h) }); }
+  if (Math.random() < .5) { let c, d; do { c = r(-4, 4); d = r(-4, 4); } while (!(c || d) || Math.abs(a + c) > 5 || Math.abs(b + d) > 5 || a * d === b * c); const g = Math.random() < .5 && Math.abs(a - c) <= 5 && Math.abs(b - d) <= 5 ? -1 : 1, X = a + g * c, Y = b + g * d, o = g > 0 ? '+' : '−';
+    return T('sik', kind, 'Az ábrán a ' + M(z_) + ' és a ' + M(w_) + ' szám látható. Jelöld be a ' + M(z_ + ' ' + o + ' ' + w_) + ' számot!', z_ + ' ' + o + ' ' + w_ + ' = ' + cx(X, Y), [
+      S('Olvasd le a két számot!', z_ + ' = {0} &nbsp; ' + w_ + ' = {1}', [cs(a, b, 'z'), cs(c, d, 'w')], 'Vízszintesen a valós, függőlegesen a képzetes rész olvasható le.', z_ + ' = ' + cx(a, b) + ', &nbsp; ' + w_ + ' = ' + cx(c, d), 'leolvasás az ábráról', { keys: KC }),
+      { lbl: 'Hol van ' + z_ + ' ' + o + ' ' + w_ + '?', pt: { x: X, y: Y, plane: { ...P, pts: [pt(a, b, 'z', { cls: 'alt' }), pt(c, d, 'w', { cls: 'alt' })] } }, quick: true, hint: 'Külön számold a valós és a képzetes részeket: ez éppen a vektorok ' + (g > 0 ? 'összeadása.' : 'kivonása.'), eq: z_ + ' ' + o + ' ' + w_ + ' = ' + cx(X, Y), note: 'mint a vektoroknál' }],
+      { fig: fig(plane({ ...P, pts: [pt(a, b, 'z', { cls: 'alt' }), pt(c, d, 'w', { cls: 'alt' })] })), solFig: fig(plane({ ...P, poly: g > 0 ? [[0, 0], [a, b], [X, Y], [c, d]] : null, pts: [pt(a, b, 'z', { cls: 'alt' }), pt(c, d, 'w', { cls: 'alt' }), pt(X, Y, 'z' + o + 'w')] }), g > 0 ? 'Az összeg a két vektor által kifeszített paralelogramma átlója.' : 'A különbség a w végpontjából a z végpontjába mutató vektor, az origóból felmérve.') }); }
+  const V = shuffle([[a, -b], [-a, b], [-a, -b]]);
+  return T('sik', kind, 'Egy téglalap középpontja az origó, oldalai párhuzamosak a tengelyekkel, egyik csúcsa ' + M(cx(a, b)) + '. Melyik számok a többi csúcsok? (A sorrend mindegy.)', V.map(v => cx(...v)).join('; '), [
+    S('Mekkorák a téglalap oldalai?', 'vízszintes: {0} &nbsp; függőleges: {1}', [rs(2 * Math.abs(a), 'vízszintes oldal'), rs(2 * Math.abs(b), 'függőleges oldal')], 'A csúcs távolsága a képzetes tengelytől ' + Math.abs(a) + ', a valós tengelytől ' + Math.abs(b) + '. Az oldal ennek a kétszerese.', 'az oldalak: ' + 2 * Math.abs(a) + ' és ' + 2 * Math.abs(b), 'a tengelyektől mért távolságok kétszerese', { wrap: true }),
+    S('Írd fel a másik három csúcsot!', '{0} &nbsp; {1} &nbsp; {2}', V.map((v, j) => cs(v[0], v[1], (j + 1) + '. csúcs')), 'A többi csúcsot az adott csúcs tengelyekre és origóra való tükrözésével kapod.', V.map(v => cx(...v)).join('; '), 'tükrözések a tengelyekre és az origóra', { quick: true, pair: true, wrap: true, keys: KC, tip: TIPC })],
+    { hint: 'Tükrözd a csúcsot a két tengelyre és az origóra.', solFig: fig(plane({ ...P, poly: [[a, b], [-a, b], [-a, -b], [a, -b]], pts: [pt(a, b, 'z', { vec: false, cls: 'alt' }), ...V.map(v => pt(v[0], v[1], '', { vec: false }))] })) });
+}
+
+/* ---------- Összeadás, kivonás ---------- */
+const addQ = (a, b, g = 1) => R(a.n * b.d + g * b.n * a.d, 1, a.d * b.d);
+function genOssz(L) {
+  const kind = 'Összeadás, kivonás';
+  if (L === 2 && Math.random() < .4) { const a = nz(-9, 9), b = nz(-9, 9), re = Math.random() < .5, k = pick([1, 1, 2, 3, -2]), t = nz(-5, 5), A = re ? a : -k * t, B = re ? -k * t : b, v = re ? y_ : x_;
+    return T('ossz', 'Valós vagy tisztán képzetes összeg', 'Milyen ' + v + ' valós számra lesz az összeg ' + (re ? 'valós szám' : 'tisztán képzetes szám') + '?' + D(cx(A, B, 1) + ' + (' + (re ? lin([1, x_], [k, y_ + i_]) : lin([k, x_], [1, y_ + i_])) + ')'), v + ' = ' + num(t), [
+      S('Melyik résznek kell 0-nak lennie? Írd fel az összeg ' + (re ? 'képzetes' : 'valós') + ' részét!', (re ? 'Im' : 'Re') + ' = {0} ' + lin([1, 'Q'], [k, v]).slice(1), [rs(re ? B : A, 'állandó')], re ? 'Egy szám akkor valós, ha a képzetes része 0.' : 'Egy szám akkor tisztán képzetes, ha a valós része 0.', num(re ? B : A) + lin([1, 'Q'], [k, v]).slice(1) + ' = 0', (re ? 'a képzetes' : 'a valós') + ' rész legyen 0'),
+      S('Mennyi ' + v + '?', v + ' = {0}', [rs(t, 'megoldás')], 'Oldd meg: ' + M(num(re ? B : A) + lin([1, 'Q'], [k, v]).slice(1) + ' = 0') + '.', v + ' = ' + num(t), '', { quick: true })], { hint: re ? 'A képzetes résznek 0-nak kell lennie.' : 'A valós résznek 0-nak kell lennie.' }); }
+  const rq = () => L < 3 ? R(nz(-12, 12)) : R(nz(-7, 7), 1, pick([1, 2, 3, 4, 5, 6])), n = L === 1 ? 2 : L === 2 ? 3 : 2;
+  const t = range(1, n).map((_, j) => ({ a: rq(), b: rq(), g: j && Math.random() < .5 ? -1 : 1 })), A = t.reduce((s, q) => addQ(s, q.a, q.g), R(0)), B = t.reduce((s, q) => addQ(s, q.b, q.g), R(0));
+  const part = k => t.map((q, j) => (j ? (q.g < 0 ? ' − ' : ' + ') : '') + (j && q[k].n < 0 ? '(' + rh(q[k]) + ')' : rh(q[k]))).join('');
+  return T('ossz', kind, 'Végezd el a műveletet!' + D(t.map((q, j) => (j ? (q.g < 0 ? ' − ' : ' + ') : '') + '(' + cx(q.a, q.b) + ')').join('')), cx(A, B), [
+    S('Számítsd ki a valós részt!', part('a') + ' = {0}', [rs(A, 'valós rész')], 'Csak az ' + i_ + ' nélküli tagokkal számolj, és figyelj a zárójelek előtti mínuszra.', 'valós rész: ' + part('a') + ' = ' + rh(A), ''),
+    S('Számítsd ki a képzetes részt!', part('b') + ' = {0}', [rs(B, 'képzetes rész')], 'Most az ' + i_ + ' szorzóival számolj.', 'képzetes rész: ' + part('b') + ' = ' + rh(B), ''),
+    RES(cs(A, B), 'Írd össze a két részt a + bi alakban.', '= ' + cx(A, B), '')], { hint: 'A valós részeket és a képzetes részeket külön add össze, illetve vond ki.' });
+}
+
+/* ---------- Szorzás, i hatványai ---------- */
+const cm = (a, b, c, d) => [a * c - b * d, a * d + b * c];
+const IP = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function mulSteps(a, b, c, d, src, lead = '') {
+  const [p, q] = cm(a, b, c, d);
+  return [S('Szorozz minden tagot minden taggal!', '{0} + {1}·' + i_ + ' + {2}·' + i_ + ' + {3}·' + i_ + sup(2), [rs(a * c, 'állandó tag'), rs(a * d, 'első i-s tag'), rs(b * c, 'második i-s tag'), rs(b * d, 'i² együtthatója')], [a, b].map((u, j) => [c, d].map((v, k) => num(u) + (j ? i_ : '') + '·' + (v < 0 ? '(' + num(v) + (k ? i_ : '') + ')' : num(v) + (k ? i_ : ''))).join(', ')).join(', ') + ': ebben a sorrendben kell a négy szorzat. Negatív együtthatót mínuszjellel írj be.', lead + src + ' = ' + lin([a * c, ''], [a * d, i_], [b * c, i_], [b * d, i_ + sup(2)]), 'minden tagot minden taggal', { wrap: true }),
+    RES(cs(p, q), 'Használd, hogy ' + M(i_ + sup(2) + ' = −1') + ', vagyis az utolsó tag ' + num(-b * d) + ' lesz. Aztán vond össze az egynemű tagokat.', '= ' + lin([a * c, ''], [-b * d, '']) + ' + (' + lin([a * d, ''], [b * c, '']) + ')' + i_ + ' = ' + cx(p, q), i_ + sup(2) + ' = −1')];
+}
+function genIhat(L) {
+  const kind = 'Az i hatványai';
+  if (L === 3) { const n = r(20, 120), m = n % 4, s = [[1, 0], [1, 1], [0, 1], [0, 0]][m]; return T('ihat', kind, 'Számítsd ki az összeget!' + D('1 + ' + i_ + ' + ' + i_ + sup(2) + ' + … + ' + i_ + sup(n)), cx(...s), [
+      S('Hány tagja van az összegnek?', '{0}', [rs(n + 1, 'tagok száma')], 'Az első tag 1 = ' + i_ + sup(0) + ', az utolsó ' + i_ + sup(n) + '.', 'tagok száma: ' + (n + 1), 'a kitevő 0-tól ' + n + '-ig fut'),
+      S('Négyesével csoportosítva hány tag marad ki?', '{0}', [rs((n + 1) % 4, 'maradék')], 'Négy egymást követő hatvány összege 0: 1 + ' + i_ + ' − 1 − ' + i_ + ' = 0. Mennyi ' + (n + 1) + ' négyes osztási maradéka?', num(n + 1) + ' = 4·' + Math.floor((n + 1) / 4) + ' + ' + (n + 1) % 4, 'négy egymást követő tag összege 0'),
+      RES(cs(...s), 'A kimaradó tagok értéke rendre 1, ' + i_ + ', −1. Ha nem marad ki tag, az összeg 0.', 'összeg = ' + cx(...s), 'a kimaradó tagok összege')], { hint: 'Négy egymást követő tag összege 0.' }); }
+  const n = L === 1 ? r(5, 40) : r(50, 999), v = IP[n % 4];
+  return T('ihat', kind, 'Számítsd ki!' + D(i_ + sup(n)), cx(...v), [
+    S('Mennyi a kitevő 4-gyel osztva kapott maradéka?', n + ' = 4·' + Math.floor(n / 4) + ' + {0}', [rs(n % 4, 'maradék')], 'Az ' + i_ + ' hatványai négyesével ismétlődnek, mert ' + i_ + sup(4) + ' = 1.', n + ' = 4·' + Math.floor(n / 4) + ' + ' + n % 4, i_ + sup(4) + ' = 1, ezért csak a maradék számít'),
+    RES(cs(...v), i_ + sup(0) + ' = 1, ' + i_ + sup(1) + ' = ' + i_ + ', ' + i_ + sup(2) + ' = −1, ' + i_ + sup(3) + ' = −' + i_ + '.', i_ + sup(n) + ' = ' + i_ + sup(n % 4) + ' = ' + cx(...v), '')], { hint: 'Oszd el a kitevőt 4-gyel, és nézd a maradékot.' });
+}
+function genSzorz(L) {
+  if (Math.random() < .3) return genIhat(L);
+  const kind = 'Szorzás', ask = 'Számítsd ki!';
+  if (L === 1) { if (Math.random() < .4) { const b = nz(-9, 9), d = nz(-9, 9); return T('szorz', kind, ask + D(cx(0, b, 1) + '·' + cx(0, d, 1)), cx(-b * d, 0), [
+        S('Szorozd össze az együtthatókat!', '{0}·' + i_ + sup(2), [rs(b * d, 'i² együtthatója')], num(b) + ' · ' + num(d) + ' = ?', cx(0, b, 1) + '·' + cx(0, d, 1) + ' = ' + lin([b * d, i_ + sup(2)]), ''), RES(cs(-b * d, 0), 'Használd, hogy ' + i_ + sup(2) + ' = −1.', '= ' + num(-b * d), i_ + sup(2) + ' = −1')], { hint: i_ + sup(2) + ' = −1' }); }
+    const a = r(1, 5), b = nz(-4, 4), c = r(1, 5), d = nz(-4, 4), s = cx(a, b, 1) + '·' + cx(c, d, 1); return T('szorz', kind, ask + D(s), cx(...cm(a, b, c, d)), mulSteps(a, b, c, d, s), { hint: 'Szorozz tagonként, és használd, hogy ' + i_ + sup(2) + ' = −1.' }); }
+  if (L === 2) { if (Math.random() < .45) { const a = nz(-7, 7), b = nz(-7, 7), s = cx(a, b, 1) + sup(2); return T('szorz', 'Hatványozás', ask + D(s), cx(a * a - b * b, 2 * a * b), [
+        S('Írd fel a nevezetes azonosság tagjait!', '{0} + {1}·' + i_ + ' + {2}·' + i_ + sup(2), [rs(a * a, 'a²'), rs(2 * a * b, '2ab'), rs(b * b, 'b²')], '(a + b' + i_ + ')² = a² + 2ab' + i_ + ' + b²' + i_ + '², ahol most a = ' + num(a) + ' és b = ' + num(b) + '.', s + ' = ' + lin([a * a, ''], [2 * a * b, i_], [b * b, i_ + sup(2)]), 'összeg négyzete', { wrap: true }),
+        RES(cs(a * a - b * b, 2 * a * b), 'Az utolsó tag −' + b * b + ' lesz, mert ' + i_ + sup(2) + ' = −1.', '= ' + cx(a * a - b * b, 2 * a * b), i_ + sup(2) + ' = −1')], { hint: 'Összeg, illetve különbség négyzete, és ' + i_ + sup(2) + ' = −1.' }); }
+    const [a, b, c, d] = [nz(-8, 8), nz(-8, 8), nz(-8, 8), nz(-8, 8)], s = cx(a, b, 1) + '·' + cx(c, d, 1); return T('szorz', kind, ask + D(s), cx(...cm(a, b, c, d)), mulSteps(a, b, c, d, s), { hint: 'Szorozz tagonként, és használd, hogy ' + i_ + sup(2) + ' = −1.' }); }
+  if (Math.random() < .4) { let a, b, t; do { a = nz(-5, 5); b = nz(-5, 5); } while (gcd(a, b) > 1); t = nz(-3, 3); const re = Math.random() < .5, y = re ? b * t : a * t, x = re ? -a * t : b * t;   // Im = a·y + b·x = 0, illetve Re = a·x − b·y = 0
+    return T('szorz', re ? 'Valós szorzat' : 'Tisztán képzetes szorzat', 'Milyen ' + x_ + ' valós számra lesz a szorzat ' + (re ? 'valós szám' : 'tisztán képzetes szám') + '?' + D(cx(a, b, 1) + '·(' + x_ + (y < 0 ? ' − ' : ' + ') + (Math.abs(y) === 1 ? '' : Math.abs(y)) + i_ + ')'), x_ + ' = ' + num(x), [
+      S('Írd fel a szorzat ' + (re ? 'képzetes' : 'valós') + ' részét!', (re ? 'Im' : 'Re') + ' = {0}·' + x_ + ' + {1}', [rs(re ? b : a, 'x együtthatója'), rs(re ? a * y : -b * y, 'állandó')], 'Szorozz tagonként. ' + (re ? 'A képzetes részt az i-s tagok adják.' : 'A valós részbe az i²-es tag is beleszámít: i² = −1.'), (re ? 'Im' : 'Re') + ' = ' + lin([re ? b : a, x_], [re ? a * y : -b * y, '']), 'tagonkénti szorzásból'),
+      S('Mennyi ' + x_ + '?', x_ + ' = {0}', [rs(x, 'x')], 'Ennek a résznek 0-nak kell lennie: ' + M(lin([re ? b : a, x_], [re ? a * y : -b * y, '']) + ' = 0') + '.', lin([re ? b : a, x_], [re ? a * y : -b * y, '']) + ' = 0, &nbsp; ' + x_ + ' = ' + num(x), '', { quick: true })], { hint: 'Szorozd össze a két számot, és a ' + (re ? 'képzetes' : 'valós') + ' részt tedd egyenlővé 0-val.' }); }
+  const a = nz(-3, 3), b = nz(-3, 3), [p, q] = cm(a, b, a, b), [u, v] = cm(p, q, a, b), s = cx(a, b, 1) + sup(3);
+  return T('szorz', 'Hatványozás', ask + D(s), cx(u, v), [S('Előbb emeld négyzetre!', cx(a, b, 1) + sup(2) + ' = {0}', [cs(p, q, 'négyzet')], 'a² − b² a valós rész, 2ab a képzetes rész.', cx(a, b, 1) + sup(2) + ' = ' + cx(p, q), 'négyzetre emelés', { keys: KC, tip: TIPC }),
+    RES(cs(u, v), 'Szorozd meg az előző eredményt még egyszer: ' + M(cx(p, q, 1) + '·' + cx(a, b, 1)) + '.', s + ' = ' + cx(p, q, 1) + '·' + cx(a, b, 1) + ' = ' + cx(u, v), 'még egy szorzás')], { hint: 'Számold ki a négyzetét, majd szorozd meg még egyszer.' });
+}
+
+/* ---------- Osztás ---------- */
+function genOszt(L) {
+  let a, b, c, d, g = 0;
+  for (;;) { c = r(L === 1 ? 1 : -5, 5); d = nz(-5, 5); if (L === 1) [a, b] = cm(nz(-4, 4), nz(-4, 4), c, d); else { a = L === 3 && Math.random() < .35 ? 1 : nz(-7, 7); b = a === 1 && L === 3 && Math.random() < .7 ? 0 : nz(-7, 7); }
+    if (L > 1 && !c && g++ < 5) continue; const n = c * c + d * d; if (n < 2 || (L === 2 && n > 34) || (L > 1 && (a * c + b * d) % n === 0 && (b * c - a * d) % n === 0) || (L === 1 && !c)) continue; break; }
+  const n = c * c + d * d, [p, q] = cm(a, b, c, -d), A = R(p, 1, n), B = R(q, 1, n), z = fr(cx(a, b), cx(c, d));
+  return T('oszt', b || a !== 1 ? 'Osztás' : 'Reciprok', 'Számítsd ki, és írd a + b' + i_ + ' alakba!' + D(z), cx(A, B), [
+    S('Mi a nevező konjugáltja?', '{0}', [cs(c, -d, 'konjugált')], 'A képzetes rész előjele megfordul.', z + ' = ' + fr(cx(a, b, 1) + '·' + cx(c, -d, 1), cx(c, d, 1) + '·' + cx(c, -d, 1)), 'bővítés a nevező konjugáltjával', { keys: KC }),
+    S('Bővíts vele! Mennyi lesz a számláló és a nevező?', 'számláló: {0} &nbsp; nevező: {1}', [cs(p, q, 'számláló'), rs(n, 'nevező')], 'Nevező: ' + M(cx(c, d, 1) + '·' + cx(c, -d, 1) + ' = ' + num(c).replace(/^−/, '') + sup(2) + ' + ' + Math.abs(d) + sup(2)) + '. A számlálóban szorozz tagonként: ' + M(cx(a, b, 1) + '·' + cx(c, -d, 1)) + '.', '= ' + fr(cx(p, q), n), 'a nevező valós lett', { keys: KC, wrap: true }),
+    RES(cs(A, B), 'Oszd el külön a valós és külön a képzetes részt ' + n + ' értékével.', '= ' + cx(A, B), 'tagonként osztunk')], { hint: 'Bővítsd a törtet a nevező konjugáltjával.' });
+}
+
+/* ---------- Abszolút érték ---------- */
+function genAbsz(L) {
+  const kind = 'Abszolút érték';
+  if (L === 3 && Math.random() < .5) { const [p, q] = shuffle([[3, 4], [5, 12], [8, 15], [6, 8], [7, 24]]).slice(0, 2), f = v => { const w = Math.random() < .5 ? v : [v[1], v[0]]; return w.map(k => pick([-1, 1]) * k); }, u = f(p), v = f(q), U = Math.hypot(...u), V = Math.hypot(...v), dv = Math.random() < .5, res = dv ? R(U, 1, V) : R(U * V);
+    const e = dv ? fr(cx(...u), cx(...v)) : cx(...u, 1) + '·' + cx(...v, 1);
+    return T('absz', kind, 'Számítsd ki az abszolút értéket a művelet elvégzése nélkül!' + D('|&#8202;' + e + '&#8202;|'), rh(res), [
+      S('Mekkora a két szám abszolút értéke?', '|' + cx(...u) + '| = {0} &nbsp; |' + cx(...v) + '| = {1}', [rs(U, 'első abszolút érték'), rs(V, 'második abszolút érték')], '|a + b' + i_ + '| = ' + rt('a² + b²'), '|' + cx(...u) + '| = ' + U + ', &nbsp; |' + cx(...v) + '| = ' + V, '', { wrap: true, keys: KR }),
+      S('Mennyi a kérdezett abszolút érték?', '{0}', [rs(res, 'eredmény')], dv ? 'Hányados abszolút értéke az abszolút értékek hányadosa.' : 'Szorzat abszolút értéke az abszolút értékek szorzata.', (dv ? fr(U, V) + (U % V && gcd(U, V) === 1 ? '' : ' = ' + rh(res)) : U + '·' + V + ' = ' + num(U * V)), dv ? '|z/w| = |z|/|w|' : '|z·w| = |z|·|w|', { quick: true, keys: KR })], { hint: dv ? '|z/w| = |z|/|w|' : '|z·w| = |z|·|w|' }); }
+  let A, B; if (L === 1) { const t = pick([[3, 4], [6, 8], [5, 12], [8, 15], [9, 12], [7, 24], [12, 16]]), w = shuffle(t); A = R(w[0] * pick([-1, 1])); B = R(w[1] * pick([-1, 1])); }
+  else if (L === 2) { A = R(nz(-9, 9)); B = R(nz(-9, 9)); } else { const [p, q, d] = pick([[3, 4, 2], [3, 4, 12], [5, 12, 6], [8, 15, 10], [1, 2, 3], [2, 3, 4], [1, 1, 2], [3, 1, 4]]); A = R(p * pick([-1, 1]), 1, d); B = R(q * pick([-1, 1]), 1, d); }
+  const den = A.d * B.d / gcd(A.d, B.d), an = A.n * den / A.d, bn = B.n * den / B.d, s2 = an * an + bn * bn, sq = R(s2, 1, den * den), res = R(1, s2, den), m = planeR(A.v, B.v), RR = Math.max(Math.abs(A.v), Math.abs(B.v)) < 3 ? 3 : m;
+  const pw = q => q.d > 1 ? '(' + rh(absR(q)) + ')' + sup(2) : rh(absR(q)) + sup(2);
+  return T('absz', kind, 'Számítsd ki a szám abszolút értékét!' + D(z_ + ' = ' + cx(A, B)), '|' + z_ + '| = ' + rh(res), [
+    S('Mennyi a két rész négyzetének összege?', pw(A) + ' + ' + pw(B) + ' = {0}', [rs(sq, 'négyzetösszeg')], 'Az előjel a négyzetre emeléskor eltűnik.', '|' + z_ + '|' + sup(2) + ' = ' + pw(A) + ' + ' + pw(B) + ' = ' + rh(sq), 'Pitagorasz-tétel a számsíkon'),
+    S('Mennyi az abszolút érték?', '|' + z_ + '| = {0}', [rs(res, 'abszolút érték')], 'Vonj négyzetgyököt az előző eredményből.', '|' + z_ + '| = ' + rt(sq.d > 1 ? num(sq.n) + '/' + sq.d : num(sq.n)) + (res.q === sq.n && sq.d === 1 ? '' : ' = ' + rh(res)), '', { quick: true, keys: KR, tip: 'Gyökös alakot is beírhatsz, például √13 vagy 3√2.' })],
+    { hint: 'Az abszolút érték az origótól mért távolság: ' + rt('a² + b²'), solFig: fig(plane({ R: RR, pts: [pt(A, B, 'z', { proj: true })] }), 'Az abszolút érték a z-hez tartozó vektor hossza.') });
+}
+
+/* ---------- Másodfokú egyenletek ---------- */
+function genMasodf(L) {
+  const kind = 'Másodfokú egyenlet', ask = 'Oldd meg az egyenletet a komplex számok halmazán!';
+  if (L === 1) { const n = r(1, 15); if (Math.random() < .4) return T('masodf', kind, ask + D(x_ + sup(2) + ' + ' + n * n + ' = 0'), x_ + sub('1,2') + ' = ±' + (n === 1 ? '' : n) + i_, [
+      S('Rendezd az egyenletet!', x_ + sup(2) + ' = {0}', [rs(-n * n, 'jobb oldal')], 'Vidd át az állandót a másik oldalra.', x_ + sup(2) + ' = −' + n * n, ''), S('Mik a gyökök?', x_ + sub('1,2') + ' = ±{0}·' + i_, [rs(n, 'i együtthatója', { abs: true })], 'A −1 négyzetgyöke ±' + i_ + '.', x_ + sub('1,2') + ' = ±' + (n === 1 ? '' : n) + i_, '', { quick: true })], { hint: 'Rendezés után vonj négyzetgyököt: a −1 négyzetgyöke ±' + i_ + '.' }); }
+  if (L === 3 && Math.random() < .5) { let a, b, c, d; do { [a, b, c, d] = [nz(-4, 4), nz(-4, 4), nz(-4, 4), nz(-4, 4)]; } while (a === c && b === d); const [p, q] = cm(a, b, c, d), s = [a + c, b + d];
+    return T('masodf', 'Gyökökből egyenlet', 'Az ' + M(x_ + sup(2) + ' − ' + I('S') + x_ + ' + ' + I('P') + ' = 0') + ' egyenlet két gyöke ' + M(cx(a, b)) + ' és ' + M(cx(c, d)) + '. Mennyi ' + M(I('S')) + ' és ' + M(I('P')) + '?', I('S') + ' = ' + cx(...s) + ', ' + I('P') + ' = ' + cx(p, q), [
+      S('A gyöktényezős alakból: mi ' + I('S') + '?', '(' + x_ + ' − ' + x_ + sub(1) + ')(' + x_ + ' − ' + x_ + sub(2) + '), &nbsp; ' + I('S') + ' = ' + x_ + sub(1) + ' + ' + x_ + sub(2) + ' = {0}', [cs(...s, 'S')], 'Add össze a két gyököt!', I('S') + ' = ' + x_ + sub(1) + ' + ' + x_ + sub(2) + ' = ' + cx(...s), 'a gyökök összege', { keys: KC, wrap: true }),
+      { ...S('Mi ' + I('P') + '?', I('P') + ' = ' + x_ + sub(1) + '·' + x_ + sub(2) + ' = {0}', [cs(p, q, 'P')], 'Szorozd össze a két gyököt, ' + i_ + sup(2) + ' = −1.', I('P') + ' = ' + cx(a, b, 1) + '·' + cx(c, d, 1) + ' = ' + cx(p, q), 'a gyökök szorzata', { keys: KC, tip: TIPC }) },
+      S('Írd be a két együtthatót!', I('S') + ' = {0} &nbsp; ' + I('P') + ' = {1}', [cs(...s, 'S'), cs(p, q, 'P')], 'A gyöktényezős alakból: ' + I('S') + ' a gyökök összege, ' + I('P') + ' a szorzata.', '', '', { quick: true, quickOnly: true, keys: KC, wrap: true, tip: TIPC })], { hint: I('S') + ' a gyökök összege, ' + I('P') + ' a szorzata.' }); }
+  const u = nz(-7, 7), k = L === 3 ? pick([1, 1, 2, 3]) : 1; let V = L === 3 && k === 1 ? R(1, pick([2, 3, 5, 6, 7])) : R(r(1, 8)); const v2 = Math.round(V.v * V.v), b = -2 * u * k, c = k * (u * u + v2), Dd = b * b - 4 * k * c, sD = R(2 * k * V.n, V.q);
+  const e = lin([k, x_ + sup(2)], [b, x_], [c, '']) + ' = 0', rr = rh(u) + ' ± ' + cx(0, V);
+  return T('masodf', kind, ask + D(e), x_ + sub('1,2') + ' = ' + rr, [
+    S('Mennyi a diszkrimináns?', I('D') + ' = ' + I('b') + sup(2) + ' − 4' + I('ac') + ' = {0}', [rs(Dd, 'diszkrimináns')], 'a = ' + k + ', b = ' + num(b) + ', c = ' + c, I('D') + ' = ' + (b < 0 ? '(' + num(b) + ')' : b) + sup(2) + ' − 4·' + k + '·' + c + ' = ' + num(Dd), 'negatív, ezért nincs valós gyök'),
+    S('Mennyi a négyzetgyöke?', rt(num(Dd)) + ' = ±{0}·' + i_, [rs(sD, 'i együtthatója', { abs: true })], 'Emeld ki a −1-et: ' + rt(num(Dd)) + ' = ±' + rt(num(-Dd)) + '·' + i_ + '.', rt(num(Dd)) + ' = ±' + cx(0, sD), '', { keys: KR }),
+    S('Mik a gyökök?', x_ + sub('1,2') + ' = {0} ± {1}·' + i_, [rs(u, 'valós rész'), rs(V, 'képzetes rész', { abs: true })], 'A megoldóképlet: ' + fr('−' + I('b') + ' ± ' + rt(I('D')), '2' + I('a')) + ' = ' + fr(num(-b) + ' ± ' + cx(0, sD), 2 * k) + '. Tagonként ossz ' + 2 * k + '-' + (k === 1 ? 'vel' : k === 2 ? 'gyel' : 'tal') + '!', x_ + sub('1,2') + ' = ' + fr(num(-b) + ' ± ' + cx(0, sD), 2 * k) + ' = ' + rr, 'a két gyök egymás konjugáltja', { quick: true, keys: KR })],
+    { hint: 'Használd a megoldóképletet. A diszkrimináns negatív, a gyöke ezért képzetes.', solFig: fig(plane({ R: planeR(u, V.v), pts: [pt(u, V, 'x₁', { vec: false }), pt(u, negR(V), 'x₂', { vec: false })] }), 'A két gyök egymás tükörképe a valós tengelyre.') });
+}
+
+/* ---------- Trigonometrikus alak ---------- */
+/* szép számok: r és k (szög = k·π/12) */
+function nice(L) {
+  const ax = L === 1 && Math.random() < .5, k = ax ? pick([0, 6, 12, 18]) : L === 1 ? pick([3, 9, 15, 21]) : pick([2, 4, 8, 10, 14, 16, 20, 22, 3, 9, 15, 21]);
+  const m = r(1, L === 1 ? 5 : 4), ro = ax ? R(m) : k % 3 === 0 ? (L === 3 && Math.random() < .5 ? R(2 * m) : R(m, 2)) : L === 3 && Math.random() < .5 ? R(2 * m, 3) : R(2 * m);
+  return { ro, k, a: ang(k, 12), re: mulR(ro, cosT(k)), im: mulR(ro, sinT(k)), ax };
+}
+const QUAD = ['I.', 'II.', 'III.', 'IV.'];
+const trigFig = (q, o = {}) => fig(plane({ R: niceR(q.ro.v), arc: q.k ? q.a.v : 0, pts: [pt(q.re, q.im, 'z', { proj: true })], ...o }));
+function genTrig(L) {
+  const q = nice(L), Z = cx(q.re, q.im);
+  if (Math.random() < .4) return T('kanon', 'Átírás kanonikus alakba', 'Írd fel a számot a + b' + i_ + ' alakban!' + D(z_ + ' = ' + tf(q.ro, q.a)), z_ + ' = ' + Z, [
+    S('Mennyi a szög koszinusza és szinusza?', 'cos ' + q.a.h + ' = {0} &nbsp; sin ' + q.a.h + ' = {1}', [rs(cosT(q.k), 'koszinusz'), rs(sinT(q.k), 'szinusz')], 'Rajzold be a szöget az egységkörbe. Fokban: ' + q.k * 15 + '°.' + (q.ax ? '' : ' Az előjelet a síknegyed adja meg.'), 'cos ' + q.a.h + ' = ' + rh(cosT(q.k)) + ', &nbsp; sin ' + q.a.h + ' = ' + rh(sinT(q.k)), q.k * 15 + '°', { keys: KR, wrap: true }),
+    RES(cs(q.re, q.im), 'Szorozd meg mindkettőt ' + M(rh(q.ro)) + ' értékével: a = r·cos φ, b = r·sin φ.', z_ + ' = ' + Z, 'a = r·cos φ, b = r·sin φ', { pre: z_ + ' = ' })], { hint: 'a = r·cos φ, b = r·sin φ', solFig: trigFig(q) });
+  const qd = Math.floor(q.k / 6), hA = q.ax ? 'A pont a tengelyen van: olvasd le a szöget a pozitív valós tengelytől mérve.' : 'cos φ = a/r = ' + rh(cosT(q.k)) + ', sin φ = b/r = ' + rh(sinT(q.k)) + '. A szög a ' + QUAD[qd] + ' síknegyedben van.';
+  return T('trig', 'Trigonometrikus alak', 'Írd fel a szám trigonometrikus alakját!' + D(z_ + ' = ' + Z), z_ + ' = ' + tf(q.ro, q.a), [
+    S('Mennyi az abszolút érték?', I('r') + ' = |' + z_ + '| = {0}', [rs(q.ro, 'r')], I('r') + ' = ' + rt('a² + b²'), I('r') + ' = ' + rh(q.ro), 'abszolút érték', { keys: KR }),
+    ...(q.ax ? [] : [{ lbl: 'Melyik síknegyedben van a szám?', choice: { opts: QUAD.map((t, j) => ({ id: j, t: t + ' síknegyed' })), a: qd, why: () => 'Nézd az előjeleket: a valós rész ' + (q.re.n > 0 ? 'pozitív' : 'negatív') + ', a képzetes rész ' + (q.im.n > 0 ? 'pozitív' : 'negatív') + '.' }, hint: 'Az előjelek döntenek: a valós rész előjele jobbra vagy balra, a képzetesé fel vagy le visz.', eq: QUAD[qd] + ' síknegyed', note: 'az előjelek alapján' }]),
+    S('Mennyi az argumentum?', 'φ = {0}', [as(q.a, 'argumentum')], hA, 'φ = ' + q.a.h + ' &nbsp;(' + q.k * 15 + '°)', q.ax ? 'a tengelyről leolvasva' : 'cos φ = ' + rh(cosT(q.k)) + ', sin φ = ' + rh(sinT(q.k)), { keys: KA, tip: TIPA }),
+    S('Add meg az abszolút értéket és az argumentumot!', I('r') + ' = {0} &nbsp; φ = {1}', [rs(q.ro, 'r'), as(q.a, 'argumentum')], hA, '', '', { quick: true, quickOnly: true, keys: KA, tip: TIPA })],
+    { hint: 'r = ' + rt('a² + b²') + ', cos φ = a/r, sin φ = b/r. Ügyelj a síknegyedre!', solFig: trigFig(q) });
+}
+
+/* ---------- Szorzás, osztás, hatványozás trigonometrikus alakban ---------- */
+function genHatv(L) {
+  if (Math.random() < (L === 3 ? .3 : .55)) {
+    const op = L === 1 ? pick(['mul', 'pow']) : pick(['mul', 'div', 'pow']), k1 = pick([2, 3, 4, 6, 8, 9, 10, 14, 15, 16, 18, 20]), k2 = pick([2, 3, 4, 6, 8, 9, 10]), A = ang(k1, 12), B = ang(k2, 12); let r1 = R(r(2, 6)), r2 = R(r(2, 5)), n = r(2, 5);
+    if (L > 1 && Math.random() < .4) { const t = pick([2, 3]); r1 = R(r(1, 3), t); r2 = R(1, t); } if (op === 'pow') r1 = R(r(2, 3));
+    const ro = op === 'mul' ? mulR(r1, r2) : op === 'div' ? mulR(r1, R(1, r2.q, r2.n * r2.q)) : powR(r1, n), K = op === 'mul' ? k1 + k2 : op === 'div' ? k1 - k2 : k1 * n, F = ang(K, 12), F0 = K >= 0 && K < 24;
+    const nm = { mul: 'Szorzás', div: 'Osztás', pow: 'Hatványozás' }[op], e = op === 'mul' ? '·' : ':', res = tf(ro, F);
+    const what = op === 'mul' ? z_ + '·' + w_ : op === 'div' ? fr(z_, w_) : z_ + sup(n), eR = op === 'mul' ? rh(r1) + '·' + rh(r2) : op === 'div' ? rh(r1) + ' : ' + rh(r2) : rh(r1) + sup(n), eA = op === 'mul' ? A.h + ' + ' + B.h : op === 'div' ? A.h + ' − ' + B.h : n + '·' + A.h;
+    const h = { mul: 'Az abszolút értékek összeszorzódnak, az argumentumok összeadódnak.', div: 'Az abszolút értékeket osztjuk, az argumentumokat kivonjuk.', pow: 'Az abszolút értéket hatványozzuk, az argumentumot a kitevővel szorozzuk.' }[op];
+    return T('trigm', nm + ' trigonometrikus alakban', 'Számítsd ki ' + 'a ' + M(what) + ' trigonometrikus alakját!' + D('<span style="white-space:nowrap">' + z_ + ' = ' + tf(r1, A) + '</span>' + (op === 'pow' ? '' : ', &nbsp; <span style="white-space:nowrap">' + w_ + ' = ' + tf(r2, B) + '</span>')), res, [
+      S('Mennyi az eredmény abszolút értéke?', eR + ' = {0}', [rs(ro, 'abszolút érték')], h, eR + (rh(ro) === eR ? '' : ' = ' + rh(ro)), 'az abszolút érték', { keys: KR }),
+      S('Mennyi az eredmény argumentuma?', eA + ' = {0}', [as(F, 'argumentum')], h + ' Fokban: ' + (op === 'mul' ? k1 * 15 + '° + ' + k2 * 15 + '°' : op === 'div' ? k1 * 15 + '° − ' + k2 * 15 + '°' : n + '·' + k1 * 15 + '°') + '.', eA + ' ' + (F0 ? '=' : '≡') + ' ' + F.h, F0 ? 'az argumentum' : '2π többszörösét elhagyjuk', { keys: KA, tip: TIPA }),
+      S('Add meg az eredmény abszolút értékét és argumentumát!', I('r') + ' = {0} &nbsp; φ = {1}', [rs(ro, 'r'), as(F, 'argumentum')], h, '', '', { quick: true, quickOnly: true, keys: KA, tip: TIPA })],
+      { hint: h, solFig: op === 'pow' ? '' : fig(plane({ R: niceR(Math.max(ro.v, r1.v, r2.v)), pts: [pt(mulR(r1, cosT(k1)), mulR(r1, sinT(k1)), 'z', { cls: 'alt' }), pt(mulR(r2, cosT(k2)), mulR(r2, sinT(k2)), 'w', { cls: 'alt' }), { x: ro.v * Math.cos(F.v), y: ro.v * Math.sin(F.v), lab: op === 'mul' ? 'z·w' : 'z/w', vec: true }] }), h) }); }
+  const k = L === 1 ? pick([3, 9, 15, 21]) : pick([2, 4, 8, 10, 14, 16, 20, 22, 3, 9, 15, 21]), ro = k % 3 === 0 ? R(1, 2) : R(2), n = L === 1 ? r(3, 6) : L === 2 ? r(5, 9) : k % 3 === 0 ? r(10, 20) : r(8, 12), re = mulR(ro, cosT(k)), im = mulR(ro, sinT(k)), A = ang(k, 12), rn = powR(ro, n), F = ang(k * n, 12), X = mulR(rn, cosT(k * n)), Y = mulR(rn, sinT(k * n));
+  return T('moivre', 'Hatványozás', 'Számítsd ki trigonometrikus alak segítségével!' + D(cx(re, im, 1) + sup(n)), cx(X, Y), [
+    S('Írd fel az alap abszolút értékét és argumentumát!', I('r') + ' = {0} &nbsp; φ = {1}', [rs(ro, 'r'), as(A, 'argumentum')], 'r = ' + rt('a² + b²') + ', cos φ = ' + rh(cosT(k)) + ', sin φ = ' + rh(sinT(k)) + '.', cx(re, im) + ' = ' + tf(ro, A), 'trigonometrikus alak', { keys: KA, tip: TIPA }),
+    S('Hatványozz!', I('r') + sup(n) + ' = {0} &nbsp; ' + n + 'φ = {1}', [rs(rn, 'r hatványa'), as(F, 'az új argumentum')], I('r') + sup(n) + ' = ' + (ro.q === 2 ? '(' + rt(2) + ')' : '2') + sup(n) + ', és ' + n + '·' + A.h + ' értékéből hagyd el a 2π többszöröseit.', (ro.q === 2 ? '(' + rt(2) + ')' : '2') + sup(n) + ' = ' + rh(rn) + ', &nbsp; ' + n + '·' + A.h + ' ≡ ' + F.h, '2π többszörösét elhagyjuk', { keys: KA, wrap: true }),
+    RES(cs(X, Y), 'cos ' + F.h + ' = ' + rh(cosT(k * n)) + ', sin ' + F.h + ' = ' + rh(sinT(k * n)) + '. Szorozd meg ezeket ' + M(rh(rn)) + ' értékével.', tf(rn, F) + ' = ' + cx(X, Y), 'vissza kanonikus alakba')], { hint: 'Írd át trigonometrikus alakba, hatványozz, majd írd vissza.' });
+}
+
+/* ---------- n-edik gyökök ---------- */
+function genGyokv(L) {
+  const kind = 'Gyökvonás';
+  if (L === 3 && Math.random() < .5) { let u, v; do { u = r(1, 5); v = nz(-5, 5); } while (u === Math.abs(v)); const a = u * u - v * v, b = 2 * u * v, m = u * u + v * v;
+    return T('negyz', 'Négyzetgyök kanonikus alakban', 'Oldd meg az egyenletet! Elég az egyik gyököt megadnod.' + D(x_ + sup(2) + ' = ' + cx(a, b)), x_ + sub('1,2') + ' = ±(' + cx(u, v) + ')', [
+      S('Legyen ' + x_ + ' = ' + I('u') + ' + ' + I('v') + i_ + '. Mennyi a jobb oldal abszolút értéke?', I('u') + sup(2) + ' + ' + I('v') + sup(2) + ' = |' + cx(a, b) + '| = {0}', [rs(m, 'abszolút érték')], '|' + x_ + '|' + sup(2) + ' = |' + x_ + sup(2) + '|, ezért ' + I('u') + sup(2) + ' + ' + I('v') + sup(2) + ' = ' + rt('(' + num(a) + ')² + (' + num(b) + ')²') + '.', I('u') + sup(2) + ' + ' + I('v') + sup(2) + ' = ' + m, 'az abszolút értékekből', { keys: KR, wrap: true }),
+      S('A valós részekből ' + I('u') + sup(2) + ' − ' + I('v') + sup(2) + ' = ' + num(a) + '. Mennyi ' + I('u') + sup(2) + ' és ' + I('v') + sup(2) + '?', I('u') + sup(2) + ' = {0} &nbsp; ' + I('v') + sup(2) + ' = {1}', [rs(u * u, 'u²'), rs(v * v, 'v²')], 'Add össze, majd vond ki a két egyenletet: 2u² = ' + m + ' + (' + num(a) + ').', I('u') + sup(2) + ' = ' + u * u + ', &nbsp; ' + I('v') + sup(2) + ' = ' + v * v, 'a két egyenlet összegéből és különbségéből'),
+      RES(cs(u, v, 'az egyik gyök', [-u, -v]), 'A képzetes részekből 2' + I('uv') + ' = ' + num(b) + ', ezért ' + I('u') + ' és ' + I('v') + ' előjele ' + (v > 0 ? 'megegyezik' : 'különböző') + '.', x_ + sub('1,2') + ' = ±(' + cx(u, v) + ')', '2uv = ' + num(b) + ' adja az előjelet', { lbl: 'Írd fel az egyik gyököt!', pre: x_ + ' = ' })], { hint: 'Legyen x = u + vi: u² − v² = ' + num(a) + ' és 2uv = ' + num(b) + '.', solFig: fig(plane({ R: 6, pts: [pt(u, v, 'x₁'), pt(-u, -v, 'x₂')] }), 'A két négyzetgyök egymás ellentettje.') }); }
+  const n = L === 1 ? r(3, 6) : r(3, 5), K = L === 1 ? 0 : pick([0, 6, 12, 18]), mode = L === 3, g = L === 1 ? 1 : n === 5 ? pick([1, 2]) : pick([1, 2, 3]);
+  if (mode) return genSokszog();
+  const rn = g ** n, k0 = K, W = [mulR(R(rn), cosT(k0)), mulR(R(rn), sinT(k0))], A = ang(k0, 12), roots = range(0, n - 1).map(j => ang(k0 + 24 * j, 12 * n)), step = ang(2, n), Wh = cx(...W);
+  return T('gyokv', L === 1 ? 'Egységgyökök' : kind, 'Add meg az egyenlet összes megoldásának argumentumát! (A sorrend mindegy.)' + D(x_ + sup(n) + ' = ' + Wh), I('r') + ' = ' + g + '; &nbsp; φ = ' + roots.map(q => q.h).join(', '), [
+    S('Írd fel a jobb oldal abszolút értékét és argumentumát!', I('r') + ' = {0} &nbsp; φ = {1}', [rs(rn, 'abszolút érték'), as(A, 'argumentum')], 'A szám a tengelyen van, így a szög közvetlenül leolvasható: 0, π/2, π vagy 3π/2.', Wh + ' = ' + tf(R(rn), A), 'trigonometrikus alak', { keys: KA, tip: TIPA }),
+    S('Mennyi a gyökök abszolút értéke, és mekkora szög van két szomszédos gyök között?', nrt(n, rn) + ' = {0} &nbsp; szög: {1}', [rs(g, 'gyökök abszolút értéke'), as(step, 'szomszédos gyökök szöge')], 'A teljes szöget (2π) ' + n + ' egyenlő részre osztjuk.', nrt(n, rn) + ' = ' + g + ', &nbsp; ' + fr('2π', n) + (step.h === fr('2π', n) ? '' : ' = ' + step.h), 'a gyökök egyenletesen helyezkednek el', { keys: KA, wrap: true }),
+    S('Sorold fel ' + (n === 5 ? 'az öt' : ['', '', '', 'a három', 'a négy', '', 'a hat'][n]) + ' gyök argumentumát!', range(0, n - 1).map(j => '<span style="white-space:nowrap">{' + j + '}</span>').join(' &nbsp; '), roots.map((q, j) => as(q, (j + 1) + '. gyök argumentuma')), 'Az első: ' + M(fr('φ', n) + ' = ' + roots[0].h) + '. A többit úgy kapod, hogy mindig hozzáadsz ' + M(step.h) + ' szöget.', 'φ' + sub(I('k')) + ' = ' + fr(A.h === '0' ? '2' + I('k') + 'π' : A.t.replace('/2', '') === A.t ? A.t + ' + 2' + I('k') + 'π' : fr(A.t.replace('/2', ''), 2) + ' + 2' + I('k') + 'π', n) + ': &nbsp; ' + roots.map(q => q.h).join(', '), I('k') + ' = 0, …, ' + (n - 1), { quick: true, pair: true, wrap: true, keys: KA, tip: TIPA })],
+    { hint: 'Az első gyök argumentuma φ/' + n + ', a szomszédosak között 2π/' + n + ' a különbség.', solFig: fig(plane({ R: g === 1 ? 1.5 : g + 1, circle: g, poly: roots.map(q => [g * Math.cos(q.v), g * Math.sin(q.v)]), pts: roots.map((q, j) => ({ x: g * Math.cos(q.v), y: g * Math.sin(q.v), lab: 'x' + '₀₁₂₃₄₅'[j] })) }), 'A gyökök egy origó középpontú, ' + g + ' sugarú körön szabályos ' + ['', '', '', 'háromszöget', 'négyzetet', 'ötszöget', 'hatszöget'][n] + ' alkotnak.') });
+}
+function genSokszog() {                               // szabályos sokszög csúcsai kanonikus alakban
+  const n = pick([3, 4, 6]), base = pick(n === 3 ? [0, 6, 2, 4, 12, 18] : n === 4 ? [2, 4, 3, 8] : [0, 6]), ro = base % 3 === 0 && base % 6 ? R(r(1, 3), 2) : R(2 * r(1, 3)), at = j => [mulR(ro, cosT(base + 24 / n * j)), mulR(ro, sinT(base + 24 / n * j))], st = ang(2, n), m = n === 6 ? 2 : n - 1, V = range(1, m).map(at), z0 = at(0);
+  const nev = { 3: 'háromszög', 4: 'négyzet', 6: 'hatszög' }[n];
+  return T('sokszog', 'Szabályos sokszög a számsíkon', 'Egy ' + (n === 4 ? '' : 'szabályos ') + nev + ' középpontja az origó, egyik csúcsa ' + M(cx(...z0)) + '. ' + (n === 6 ? 'Add meg az óramutató járásával ellentétes irányban következő két csúcsot!' : 'Add meg a többi csúcsot! (A sorrend mindegy.)'), V.map(v => cx(...v)).join('; '), [
+    S('Mekkora szöggel kell elforgatni egy csúcsot, hogy a szomszédosat kapjuk?', '{0}', [as(st, 'elforgatás szöge')], 'A teljes szöget ' + n + ' egyenlő részre osztjuk.', 'elforgatás: ' + fr('2π', n) + (st.h === fr('2π', n) ? '' : ' = ' + st.h), 'a szomszédos csúcsok szöge', { keys: KA, tip: TIPA }),
+    S('Mennyi az adott csúcs abszolút értéke és argumentuma?', I('r') + ' = {0} &nbsp; φ = {1}', [rs(ro, 'r'), as(ang(base, 12), 'argumentum')], 'r = ' + rt('a² + b²') + ', a szöget pedig a pont helyzetéből olvasd le.', cx(...z0) + ' = ' + tf(ro, ang(base, 12)), 'trigonometrikus alak', { keys: KA, tip: TIPA }),
+    S('Írd fel a csúcsokat kanonikus alakban!', V.map((_, j) => '<span style="white-space:nowrap">{' + j + '}</span>').join(' &nbsp; '), V.map((v, j) => cs(v[0], v[1], (j + 1) + '. csúcs')), 'Az argumentumok: ' + V.map((_, j) => ang(base + 24 / n * (j + 1), 12).h).join(', ') + '. Ezekből a = r·cos φ, b = r·sin φ.', V.map(v => cx(...v)).join('; '), 'argumentumok: ' + V.map((_, j) => ang(base + 24 / n * (j + 1), 12).h).join(', '), { quick: true, pair: true, wrap: true, keys: KC, tip: TIPC })],
+    { hint: 'Forgasd el az adott csúcsot az origó körül ' + st.h + ' szöggel, többször egymás után.', solFig: fig(plane({ R: niceR(ro.v), circle: ro.v, poly: range(0, n - 1).map(j => at(j).map(q => q.v)), pts: [pt(...z0, 'z', { cls: 'alt' }), ...V.map(v => pt(...v, '', { vec: false }))] })) });
+}
+
+const TOPICS = [
+  { id: 'alap', name: 'Valós és képzetes rész', ex: z_ + ' = ' + I('a') + ' + ' + I('b') + i_, gen: genAlap },
+  { id: 'sik', name: 'Komplex számsík', ex: 'pontok, tükrözések', gen: genSik },
+  { id: 'ossz', name: 'Összeadás, kivonás', ex: z_ + ' ± ' + w_, gen: genOssz },
+  { id: 'szorz', name: 'Szorzás, i hatványai', ex: i_ + sup(2) + ' = −1', gen: genSzorz },
+  { id: 'oszt', name: 'Osztás', ex: z_ + ' : ' + w_, gen: genOszt },
+  { id: 'absz', name: 'Abszolút érték', ex: '|' + z_ + '|', gen: genAbsz },
+  { id: 'masodf', name: 'Másodfokú egyenletek', ex: x_ + sup(2) + ' + 1 = 0', gen: genMasodf },
+  { id: 'trig', name: 'Trigonometrikus alak', ex: I('r') + '(cos φ + ' + i_ + ' sin φ)', gen: genTrig },
+  { id: 'hatv', name: 'Szorzás és hatvány szögekkel', ex: z_ + sup(I('n')), gen: genHatv },
+  { id: 'gyokv', name: 'n-edik gyökök', ex: x_ + sup(I('n')) + ' = ' + w_, gen: genGyokv }
+];
+function makeTask(topic, level, prevKey) {
+  const t = TOPICS.find(q => q.id === topic); let q, g = 0;
+  do { q = t.gen(level); q.key = q.ask + q.v; } while (q.key === prevKey && ++g < 30);
+  return q;
+}
+// ENGINE END
+
+const a_ = I('a'), b_ = I('b'), c_ = I('c'), d_ = I('d'), r_ = I('r'), n_ = I('n');
+const RULES = {
+  alap: { title: 'Kanonikus alak, konjugált', big: z_ + ' = ' + a_ + ' + ' + b_ + i_, text: 'Itt a = Re(z) a valós rész, b = Im(z) a képzetes rész, és i² = −1. A konjugált: z* = a − bi. Két komplex szám pontosan akkor egyenlő, ha a valós részük is, a képzetes részük is megegyezik.', ref: '2.1. Komplex számok, 12–13. oldal' },
+  sik: { title: 'Gauss-féle komplex számsík', big: z_ + ' = ' + a_ + ' + ' + b_ + i_ + ' ≡ (' + a_ + '; ' + b_ + ')', text: 'Vízszintesen a valós, függőlegesen a képzetes részt mérjük. A konjugált a valós tengelyre, az ellentett az origóra vett tükörkép. Az összeadás a vektorok összeadásának felel meg.', ref: '2.3.1. Komplex számsík, 15–16. oldal' },
+  ossz: { title: 'Összeadás, kivonás', big: z_ + ' ± ' + w_ + ' = (' + a_ + ' ± ' + c_ + ') + (' + b_ + ' ± ' + d_ + ')' + i_, text: 'A valós részeket és a képzetes részeket külön adjuk össze, illetve vonjuk ki. Egy szám valós, ha a képzetes része 0, és tisztán képzetes, ha a valós része 0.', ref: '2.2.1. Összeadás, kivonás, 13. oldal' },
+  szorz: { title: 'Szorzás', big: '(' + a_ + ' + ' + b_ + i_ + ')(' + c_ + ' + ' + d_ + i_ + ') = (' + a_ + c_ + ' − ' + b_ + d_ + ') + (' + a_ + d_ + ' + ' + b_ + c_ + ')' + i_, text: 'Tagonként szorzunk, ahogy a valós számoknál, közben pedig i² helyére −1-et írunk. A képletet nem kell megjegyezni.', ref: '2.2.2. Szorzás, osztás, 14. oldal' },
+  ihat: { title: 'Az i hatványai', big: i_ + sup(0) + ' = 1, &nbsp;' + i_ + sup(1) + ' = ' + i_ + ', &nbsp;' + i_ + sup(2) + ' = −1, &nbsp;' + i_ + sup(3) + ' = −' + i_ + ', &nbsp;' + i_ + sup(4) + ' = 1', text: 'A hatványok négyesével ismétlődnek, ezért csak a kitevő 4-gyel vett osztási maradéka számít.', ref: '2.7., 11. és 25. feladat (20–21. oldal)' },
+  oszt: { title: 'Osztás', big: fr(z_, w_) + ' = ' + fr(z_ + '·' + w_ + '*', w_ + '·' + w_ + '*') + ', &nbsp; ' + w_ + '·' + w_ + '* = ' + c_ + sup(2) + ' + ' + d_ + sup(2), text: 'A törtet a nevező konjugáltjával bővítjük. Így a nevező valós szám lesz, és tagonként oszthatunk vele.', ref: '2.2.2. Szorzás, osztás, 14–15. oldal' },
+  absz: { title: 'Abszolút érték', big: '|' + z_ + '| = ' + rt(a_ + sup(2) + ' + ' + b_ + sup(2)) + ' = ' + rt(z_ + '·' + z_ + '*'), text: 'Az abszolút érték a szám távolsága az origótól. Szorzat abszolút értéke az abszolút értékek szorzata, hányadosé a hányadosa.', ref: '2.3.1., 20. tétel, 15–16. oldal' },
+  masodf: { title: 'Másodfokú egyenlet', big: x_ + sub('1,2') + ' = ' + fr('−' + b_ + ' ± ' + rt(b_ + sup(2) + ' − 4' + a_ + c_), '2' + a_), text: 'Negatív diszkriminánsnál a gyökök nem valósak. Valós együtthatók esetén egymás konjugáltjai. A komplex számok körében minden legalább elsőfokú polinom elsőfokú tényezők szorzatára bontható.', ref: '2.6. Az algebra alaptétele, 19. oldal, és 2.7., 5. és 13. feladat (20. oldal)' },
+  trig: { title: 'Trigonometrikus alak', big: z_ + ' = ' + r_ + '·(cos φ + ' + i_ + '·sin φ)', text: 'r = |z| az abszolút érték, φ a pozitív valós tengellyel bezárt szög (argumentum). Mindig nézd meg, melyik síknegyedben van a szám, mert a b/a hányados önmagában nem különbözteti meg az átellenes negyedeket.', ref: '2.3.2. Trigonometrikus alak, 16. oldal' },
+  kanon: { title: 'Vissza kanonikus alakba', big: a_ + ' = ' + r_ + '·cos φ, &nbsp; ' + b_ + ' = ' + r_ + '·sin φ', text: 'A nevezetes szögek szögfüggvényeit az egységkörről olvashatod le, az előjelet a síknegyed adja.', ref: '2.3.2. Trigonometrikus alak, 16–17. oldal' },
+  trigm: { title: 'Műveletek trigonometrikus alakban', big: z_ + '·' + w_ + ' = ' + r_ + I('s') + '·(cos(φ+ψ) + ' + i_ + '·sin(φ+ψ))', text: 'Szorzásnál az abszolút értékek szorzódnak, a szögek összeadódnak. Osztásnál az abszolút értékeket osztjuk, a szögeket kivonjuk. n-edik hatványnál az abszolút értéket hatványozzuk, a szöget n-nel szorozzuk.', ref: '2.3.2., 17. oldal' },
+  moivre: { title: 'Hatványozás', big: z_ + sup(n_) + ' = ' + r_ + sup(n_) + '·(cos ' + n_ + 'φ + ' + i_ + '·sin ' + n_ + 'φ)', text: 'Nagy kitevőnél a trigonometrikus alak sokkal gyorsabb, mint az ismételt szorzás. A szögből a 2π többszöröseit elhagyhatod.', ref: '2.3.2., 17. oldal' },
+  gyokv: { title: 'n-edik gyökök', big: 'φ' + sub(I('k')) + ' = ' + fr('φ + 2' + I('k') + 'π', n_) + ', &nbsp; ' + I('k') + ' = 0, 1, …, ' + n_ + '−1', text: 'Minden nem nulla komplex számnak n különböző n-edik gyöke van. Az abszolút értékük közös: az eredeti abszolút érték n-edik gyöke. A számsíkon szabályos n-szöget alkotnak.', ref: '2.4. Komplex számok n-edik gyöke, 18. oldal' }
+};
+RULES.sokszog = RULES.gyokv;
+RULES.negyz = { title: 'Négyzetgyök kanonikus alakban', big: '(' + I('u') + ' + ' + I('v') + i_ + ')' + sup(2) + ' = (' + I('u') + sup(2) + ' − ' + I('v') + sup(2) + ') + 2' + I('uv') + i_, text: 'A valós és a képzetes részek egyenlőségéből, valamint az u² + v² = |z| összefüggésből u és v meghatározható. A két gyök egymás ellentettje.', ref: '2.4., 18. oldal, és 2.7., 29. feladat (22. oldal)' };
+LA.page({
+  key: 'linalg.komplex.v1', title: 'Komplex számok', sub: 'Műveletek, számsík, abszolút érték, trigonometrikus alak, hatványozás és gyökvonás.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Nevezetes szögek szögfüggvényei', html: '<table class="tbl"><tr><th>φ</th>' + [0, 2, 3, 4, 6].map(k => '<td class="f">' + ang(k, 12).h + ' (' + k * 15 + '°)</td>').join('') + '</tr><tr><th>cos φ</th>' + [0, 2, 3, 4, 6].map(k => '<td class="f">' + rh(cosT(k)) + '</td>').join('') + '</tr><tr><th>sin φ</th>' + [0, 2, 3, 4, 6].map(k => '<td class="f">' + rh(sinT(k)) + '</td>').join('') +
+    '</tr></table><p class="ref">Az elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 2. fejezet.</p>' }
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'la_komplex' });</script>
+</body></html>
