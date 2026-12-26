@@ -160,7 +160,8 @@ const LA = (() => {
   } });
 
   /* ===== Gauss-féle számsík =====
-     o: { R: tengelyek félhossza, pts: [{x, y, lab, vec, cls, proj}], circle, poly, arc: szög (rad), pick } */
+     o: { R: tengelyek félhossza, pts: [{x, y, lab, vec, cls, proj}], circle, poly, arc: szög (rad), pick,
+     ax: ['x', 'y'] tengelyfeliratok, fill: kitöltött sokszög, line: [[x, y], [x, y]] egyenes, circ: {x, y, r} } */
   function plane(o) {
     const H = 130, c = 152, u = H / o.R, stp = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(q => o.R / q <= 7) || o.R / 5;
     const X = x => (c + x * u).toFixed(1), Y = y => (c - y * u).toFixed(1); let b = '';
@@ -168,8 +169,11 @@ const LA = (() => {
       b += '<path class="soft" d="M' + X(q) + ' ' + (c - H) + 'V' + (c + H) + 'M' + (c - H) + ' ' + Y(q) + 'H' + (c + H) + '" fill="none"/>';
       if (q === stp || q % (stp * 2) === 0 && Math.abs(q) + stp <= o.R || o.R / stp <= 5) b += '<text x="' + X(q) + '" y="' + (c + 13) + '" text-anchor="middle" font-size="10" class="lab">' + num(q) + '</text><text x="' + (c - 5) + '" y="' + (Number(Y(q)) + 3.5) + '" text-anchor="end" font-size="10" class="lab">' + num(q) + '</text>'; }
     b += '<path d="M' + (c - H - 4) + ' ' + c + 'H' + (c + H + 6) + 'M' + c + ' ' + (c + H + 4) + 'V' + (c - H - 6) + '" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M' + (c + H + 12) + ' ' + c + 'l-8 -4v8zM' + c + ' ' + (c - H - 12) + 'l-4 8h8z" fill="currentColor"/>' +
-      '<text class="lab" x="' + (c + H + 8) + '" y="' + (c - 9) + '" font-size="13" text-anchor="middle">Re</text><text x="' + (c + 9) + '" y="' + (c - H - 2) + '" font-size="13">Im</text>';
+      '<text class="lab" x="' + (c + H + 8) + '" y="' + (c - 9) + '" font-size="13" text-anchor="middle">' + (o.ax || ['Re'])[0] + '</text><text x="' + (c + 9) + '" y="' + (c - H - 2) + '" font-size="13">' + (o.ax || [0, 'Im'])[1] + '</text>';
     if (o.circle) b += '<circle cx="' + c + '" cy="' + c + '" r="' + (o.circle * u).toFixed(1) + '" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".7"/>';
+    if (o.fill) b += '<polygon class="penf pen" fill-opacity=".22" stroke-width="1.8" points="' + o.fill.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '"/>';
+    if (o.circ) b += '<circle class="pen" cx="' + X(o.circ.x) + '" cy="' + Y(o.circ.y) + '" r="' + (o.circ.r * u).toFixed(1) + '" fill="none" stroke-width="2"/>';
+    if (o.line) { const [p, q] = o.line, dx = q[0] - p[0], dy = q[1] - p[1], T = []; [[0, dx], [1, dy]].forEach(([i, d]) => { if (d) [-o.R, o.R].forEach(e => { const t = (e - p[i]) / d, w = [p[0] + t * dx, p[1] + t * dy]; if (Math.max(Math.abs(w[0]), Math.abs(w[1])) <= o.R + 1e-9) T.push([t, w]); }); }); T.sort((a, c) => a[0] - c[0]); if (T.length > 1) b += '<path class="pen" stroke-width="2" d="M' + [T[0], T[T.length - 1]].map(e => X(e[1][0]) + ' ' + Y(e[1][1])).join('L') + '"/>'; }
     if (o.poly) b += '<polygon class="pen" points="' + o.poly.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="none" stroke-width="1.5"/>';
     if (o.arc) { const a = o.arc, q = 26, f = Math.abs(a - Math.PI) < .1 ? a * .35 : a / 2; b += '<path class="pen" d="M' + (c + q) + ' ' + c + 'A' + q + ' ' + q + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 0 ' + (c + q * Math.cos(a)).toFixed(1) + ' ' + (c - q * Math.sin(a)).toFixed(1) + '" fill="none" stroke-width="2"/><text class="p lab" x="' + (c + 39 * Math.cos(f)).toFixed(1) + '" y="' + (c - 39 * Math.sin(f) + 5).toFixed(1) + '" text-anchor="middle" font-size="15" font-style="italic">φ</text>'; }
     (o.pts || []).forEach(p => { const x = c + p.x * u, y = c - p.y * u, L = Math.hypot(x - c, y - c) || 1, dx = (x - c) / L, dy = (y - c) / L, k = p.cls === 'alt' ? 'currentColor' : 'var(--pen)';
@@ -178,7 +182,7 @@ const LA = (() => {
       else b += '<circle style="fill:' + k + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5"/>';
       if (p.lab) b += '<text class="lab" x="' + (x + (dx || .7) * 13 + (Math.abs(dx) < .3 ? 9 : 0)).toFixed(1) + '" y="' + (y + dy * 13 + 5 - (Math.abs(dy) < .3 ? 9 : 0)).toFixed(1) + '" text-anchor="middle" font-size="16" font-style="italic">' + p.lab + '</text>'; });
     if (o.pick) b += '<g id="pkM" hidden><circle class="penf" r="6"/></g><rect x="0" y="0" width="304" height="304" fill="transparent"/>';
-    return '<svg viewBox="0 0 304 304" width="' + (o.pick ? 360 : 304) + '" height="' + (o.pick ? 360 : 304) + '"' + (o.pick ? ' id="pkS" tabindex="0" style="cursor:crosshair;touch-action:manipulation"' : '') + ' role="img" aria-label="' + esc(o.title || 'komplex számsík') + '">' + b + '</svg>';
+    return '<svg viewBox="0 0 304 304" width="' + (o.pick ? 360 : 304) + '" height="' + (o.pick ? 360 : 304) + '"' + (o.pick ? ' id="pkS" tabindex="0" style="cursor:crosshair;touch-action:manipulation"' : '') + ' role="img" aria-label="' + esc(o.title || (o.ax ? 'koordináta-rendszer' : 'komplex számsík')) + '">' + b + '</svg>';
   }
 
   /* ===== Pontos valós szám: n·√q/d, szép szögek (a 3. altémától közösen használjuk) ===== */
@@ -203,6 +207,11 @@ const LA = (() => {
   const cosT = k => { k = ((k % 24) + 24) % 24; if (k > 12) k = 24 - k; return k > 6 ? mulR(-1, cosT(12 - k)) : { 0: R(1), 2: R(1, 3, 2), 3: R(1, 2, 2), 4: R(1, 1, 2), 6: R(0) }[k]; };   // cos(k·π/12)
   const sinT = k => cosT(k - 6);
   const lin = (...a) => { let s = ''; a.forEach(([c, v]) => { if (!c) return; const k = Math.abs(c), t = v === '' ? num(k) : (k === 1 ? '' : num(k)) + v; s += (s ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + t; }); return s || '0'; };
+
+  /* ===== Determináns (egész vagy tetszőleges, + − · műveletű elemekkel) és mátrixok kiírása ===== */
+  const det = m => m.length === 1 ? m[0][0] : m[0].reduce((q, x, j) => x ? q + (j % 2 ? -1 : 1) * x * det(m.slice(1).map(w => w.filter((_, k) => k !== j))) : q, 0);
+  const grid = (m, cls) => '<span class="mat' + cls + '" style="grid-template-columns:repeat(' + m[0].length + ',auto)">' + m.map(w => w.map(x => '<span class="c">' + (typeof x === 'number' ? num(x) : x) + '</span>').join('')).join('') + '</span><!--/m-->';
+  const matH = m => grid(m, ''), detH = m => grid(m, ' det');
 
   /* ===== Térbeli ábra, húzással és a nyilakkal elforgatható =====
      o: { vecs: [{v, lab, cls: 'alt'|'soft', from}], polys: [[pont, ...]], box: pont (koordinátadoboz), pts: [{p, lab}], lines: [[p, q]], noGrid } */
@@ -463,6 +472,6 @@ const LA = (() => {
     renderTopics(); renderOpts(); renderTally(); newTask();
     window.__la = { get task() { return cur; }, get ui() { return ui; }, get step() { return step(); } };   // teszteléshez
   }
-  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin, page };
+  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin, det, detH, matH, page };
 })();
 if (typeof module !== 'undefined') module.exports = LA;

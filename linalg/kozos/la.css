@@ -192,3 +192,9 @@ body {
 .ar { position: relative; display: inline-block; font-style: italic; line-height: 1.05; border-top: 1.4px solid currentColor; padding-top: .06em; }
 .ar::after { content: ''; position: absolute; right: -1px; top: -4.2px; border: 3.5px solid transparent; border-left: 6px solid currentColor; border-right: 0; }
 @media (max-width: 560px) { .mline .slot:not(.wide):not(.xwide) { width: 2.9em; } }
+/* determinánsok */
+.mat.det { border-radius: 0; padding: .1em .5em; }
+.mat .hl { background: var(--pen-soft); color: var(--pen); font-weight: 600; padding: 0 .3em; margin: 0 -.3em; display: inline-block; }
+.mat .off { opacity: .38; }
+.mat .slot { vertical-align: middle; }
+.mline.wrapln .mat { margin: 4px 0; }
