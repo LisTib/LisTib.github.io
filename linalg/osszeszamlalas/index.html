@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Összeszámlálás és permutációk – Lineáris algebra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../kozos/la.css?v=1">
+</head>
+<body>
+<script src="../kozos/la.js?v=1"></script>
+<script>
+/* ===== 1. altéma: összeszámlálási alapfeladatok, binomiális tétel, permutációk =====
+   Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 1. fejezet.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, range, fact, binom, num, I, fr, bin, mat, az, fig, svg } = LA;
+const N = x => Number(x), sum = a => a.reduce((x, y) => x + y, 0);
+const prod = a => a.reduce((x, y) => x * BigInt(y), 1n);
+const M = s => '<span class="m">' + s + '</span>';
+const sup = s => '<sup>' + s + '</sup>', sub = s => '<sub>' + s + '</sub>';
+const aN = (n, big) => (big ? az(n)[0].toUpperCase() + az(n).slice(1) : az(n)) + ' ' + n;   // „a 7”, „az 5”
+const aZ = w => /^[AEIOUÁÉÍÓÖŐÚÜŰ]/.test(w) ? 'az ' : 'a ';
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- A hat alapeset ---------- */
+const TYPES = {
+  perm:  { nm: 'ismétlés nélküli permutáció', all: 1, ord: 1, rep: 0 },
+  permi: { nm: 'ismétléses permutáció',       all: 1, ord: 1, rep: 1 },
+  var:   { nm: 'ismétlés nélküli variáció',   all: 0, ord: 1, rep: 0 },
+  vari:  { nm: 'ismétléses variáció',         all: 0, ord: 1, rep: 1 },
+  komb:  { nm: 'ismétlés nélküli kombináció', all: 0, ord: 0, rep: 0 },
+  kombi: { nm: 'ismétléses kombináció',       all: 0, ord: 0, rep: 1 }
+};
+const TYPE_OPTS = Object.keys(TYPES).map(id => ({ id, t: cap(TYPES[id].nm) }));
+function whyType(want, got) {
+  const w = TYPES[want], g = TYPES[got], out = [];
+  if (w.all !== g.all) out.push(w.all ? 'Itt minden elemet felhasználunk, csak a sorrendjük a kérdés.' : 'Itt nem sorba rakjuk az összes elemet, hanem választunk közülük.');
+  else if (w.ord !== g.ord) out.push(w.ord ? 'Itt számít a sorrend: ha felcseréljük a kiválasztottakat, az már másik eset.' : 'Itt nem számít a sorrend: csak az a kérdés, mit választottunk ki.');
+  if (!out.length && w.rep !== g.rep) out.push(want === 'permi' ? 'Vannak közöttük egyformák, ezeket nem tudjuk megkülönböztetni.' : want === 'perm' ? 'Itt minden elem különböző.' : w.rep ? 'Itt ugyanaz az elem többször is szerepelhet.' : 'Itt ugyanazt az elemet csak egyszer választhatjuk.');
+  return out.join(' ');
+}
+const val = { perm: n => fact(n), var: (n, k) => fact(n) / fact(n - k), vari: (n, k) => BigInt(n) ** BigInt(k), komb: (n, k) => binom(n, k), kombi: (n, k) => binom(n + k - 1, k) };
+const falling = (n, k) => range(0, k - 1).map(i => n - i);
+const lineProd = a => a.length > 6 ? a.slice(0, 3).join('·') + '·…·' + a[a.length - 1] : a.join('·');
+const formula = {
+  perm: n => 'P' + sub(n) + ' = ' + n + '! = ' + num(val.perm(n)),
+  var: (n, k) => 'V' + sub(n) + sup(k) + ' = ' + fr(n + '!', (n - k) + '!') + ' = ' + (k > 1 ? lineProd(falling(n, k)) + ' = ' : '') + num(val.var(n, k)),
+  vari: (n, k) => 'V' + sub(n) + sup(k + ', i') + ' = ' + n + sup(k) + ' = ' + num(val.vari(n, k)),
+  komb: (n, k) => 'C' + sub(n) + sup(k) + ' = ' + bin(n, k) + ' = ' + fr(n + '!', k + '!·' + (n - k) + '!') + ' = ' + num(val.komb(n, k)),
+  kombi: (n, k) => 'C' + sub(n) + sup(k + ', i') + ' = ' + bin(n + '+' + k + '−1', k) + ' = ' + bin(n + k - 1, k) + ' = ' + num(val.kombi(n, k))
+};
+const RES_TIP = 'Kifejezést is beírhatsz, nem kell számológép: például 10!/(4!·3!), 26^3·10^4 vagy (12 alatt 5).';
+const wide = (a, lab) => ({ a, lab: lab || 'eredmény', w: 'wide' });
+const small = (a, lab) => ({ a, lab, plain: true });
+const typeStep = type => ({ lbl: 'Melyik alapesetről van szó?', choice: { opts: TYPE_OPTS, a: type, why: g => whyType(type, g), good: 'Igen, ez ' + TYPES[type].nm + '.' },
+  hint: 'Három kérdés segít: minden elemet felhasználunk? Számít a sorrend? Szerepelhet egy elem többször?', eq: '<span style="font-family:var(--f-body);font-size:.85em">' + cap(TYPES[type].nm) + '</span>', note: 'az eset típusa' });
+
+/* perm, var, vari, komb, kombi egységes feladata */
+function std(type, n, k, ask, opt = {}) {
+  const v = type === 'perm' ? val.perm(n) : val[type](n, k), one = type === 'perm';
+  const near = {};
+  if (!one) for (const t of ['var', 'vari', 'komb', 'kombi']) if (t !== type && !(t === 'var' && k > n)) { const w = val[t](n, k); if (w !== v) near[w] = near[w] || 'Ez az ' + TYPES[t].nm + ' értéke lenne.'; }
+  if (type === 'vari' && n !== k) near[val.vari(k, n)] = 'Fordítva: az alap az, hogy egy helyre hányféle elem kerülhet, a kitevő pedig a helyek száma.';
+  const say = vals => near[vals[0]] || '';
+  return { code: type, secret: true, kind: 'Összeszámlálás', ask, fig: opt.fig, solFig: opt.solFig || solFigOf(type, n, k), hint: 'Előbb döntsd el, melyik alapeset ez: minden elem kell-e, számít-e a sorrend, lehet-e ismétlődés.',
+    ans: num(v), v, steps: [typeStep(type),
+      one ? { lbl: 'Hány elemet rakunk sorba?', line: I('n') + ' = {0}', slots: [small(n, 'n')], hint: opt.nh || 'Számold össze a sorba rakott elemeket.', say: () => opt.nh || '', eq: I('n') + ' = ' + n, note: 'elemek száma' }
+        : { lbl: 'Mennyi ' + I('n') + ' és ' + I('k') + '?', line: I('n') + ' = {0} &nbsp; ' + I('k') + ' = {1}', slots: [small(n, 'n'), small(k, 'k')], tip: I('n') + ': hányféle elemből választunk, ' + I('k') + ': hányat választunk ki.',
+          hint: opt.nh || I('n') + ' azt mondja meg, hányféle elem közül választunk, ' + I('k') + ' pedig azt, hányszor választunk.',
+          say: (vals, res) => String(vals[0]) === String(k) && String(vals[1]) === String(n) ? 'Fordítva: n az, ahányféle elem közül választunk, k az, ahányat kiválasztunk.' : opt.nh || '',
+          eq: I('n') + ' = ' + n + ', ' + I('k') + ' = ' + k, note: 'n féle elemből k darab' },
+      { lbl: 'Hány lehetőség van?', line: '{0}', slots: [wide(v)], tip: RES_TIP, quick: true, say, hint: 'A képlet a feladat alatti szabályban is ott van. Helyettesíts be: ' + M(one ? I('n') + ' = ' + n : I('n') + ' = ' + n + ', ' + I('k') + ' = ' + k) + '.',
+        eq: one ? formula.perm(n) : formula[type](n, k), note: opt.note || '' }] };
+}
+/* több lépésből összerakott feladat; parts: [{lbl, a, lab, eq, note, hint, plain}], az utolsó a végeredmény */
+function multi(code, ask, parts, opt = {}) {
+  const last = parts[parts.length - 1];
+  return { code, kind: opt.kind || 'Összeszámlálás', ask, fig: opt.fig, solFig: opt.solFig, hint: opt.hint, ans: opt.ans || num(last.a), v: BigInt(last.a),
+    steps: parts.map((p, i) => ({ lbl: p.lbl, line: (p.pre || '') + '{0}' + (p.post || ''), slots: [p.plain ? small(p.a, p.lab || p.lbl) : wide(p.a, p.lab || p.lbl)], hint: p.hint, eq: p.eq, note: p.note, say: p.say,
+      tip: p.plain ? '' : RES_TIP, quick: i === parts.length - 1 })) };
+}
+
+/* ---------- Ábrák ---------- */
+const COL = { zöld: '#2e9e5b', kék: '#2f6fd6', piros: '#d23b3b', fekete: '#22242e', sárga: '#e0a800', fehér: '#f4f4f4' };
+function ballsFig(groups, what) {                     // színes golyók, a szín kezdőbetűjével
+  const L = groups.flatMap(g => Array(g.k).fill(g.lab)), w = L.length * 44 + 8;
+  return fig(svg(w, 48, L.map((c, i) => '<circle cx="' + (26 + i * 44) + '" cy="24" r="17" fill="' + COL[c] + '" stroke="currentColor"/><text x="' + (26 + i * 44) + '" y="29" text-anchor="middle" font-size="15" style="fill:' + (c === 'fehér' || c === 'sárga' ? '#111' : '#fff') + '">' + c[0] + '</text>').join(''), what), '');
+}
+function boxesFig(counts, capt) {                    // helyek, bennük: hányféle elem kerülhet oda
+  const w = counts.length * 62 + 8;
+  return fig(svg(w, 62, counts.map((c, i) => '<rect class="cell" x="' + (4 + i * 62) + '" y="4" width="46" height="38"/><text class="p" x="' + (27 + i * 62) + '" y="30" text-anchor="middle" font-size="20">' + c + '</text>' +
+    '<text x="' + (27 + i * 62) + '" y="57" text-anchor="middle" font-size="12">' + (i + 1) + '. hely</text>' + (i ? '<text x="' + (i * 62 - 4) + '" y="29" text-anchor="middle" font-size="20">·</text>' : '')).join(''), capt), capt);
+}
+function polygonFig(n, mode) {                        // szabályos n-szög; mode: 'all' minden összekötő, 'pts' csak a csúcsok, 'side' oldalak
+  const R = 92, c = 110, P = range(0, n - 1).map(i => [c + R * Math.sin(2 * Math.PI * i / n), c - R * Math.cos(2 * Math.PI * i / n)]);
+  let b = '';
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const side = j === i + 1 || (i === 0 && j === n - 1);
+    if (mode === 'pts' || (mode === 'side' && !side)) continue;
+    b += '<line x1="' + P[i][0].toFixed(1) + '" y1="' + P[i][1].toFixed(1) + '" x2="' + P[j][0].toFixed(1) + '" y2="' + P[j][1].toFixed(1) + '" stroke="currentColor" ' + (side ? 'stroke-width="2"' : 'class="pen" stroke-width="1"') + '/>';
+  }
+  return svg(220, 220, b + P.map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.5" fill="currentColor"/>').join(''), n + '-szög');
+}
+function barsFig(n, k) {                              // ismétléses kombináció: „golyók és választóvonalak”
+  if (n + k - 1 > 16) return '';
+  const cells = shuffle([...Array(k).fill(1), ...Array(n - 1).fill(0)]), cnt = [0];
+  cells.forEach(x => { if (x) cnt[cnt.length - 1]++; else cnt.push(0); });
+  return fig(svg(cells.length * 30 + 10, 40, cells.map((x, i) => x ? '<circle class="penf" cx="' + (20 + i * 30) + '" cy="20" r="9"/>' : '<line x1="' + (20 + i * 30) + '" y1="4" x2="' + (20 + i * 30) + '" y2="36" stroke="currentColor" stroke-width="2"/>').join(''), 'golyók és választóvonalak'),
+    'Egy lehetséges választás: a fajtákból rendre ' + cnt.join(', ') + ' darab. ' + aN(k, 1) + ' golyó és ' + az(n - 1) + ' ' + (n - 1) + ' választóvonal összesen ' + (n + k - 1) + ' helyet foglal el, ezek közül kell kijelölni a golyók helyét.');
+}
+function solFigOf(type, n, k) {
+  if (type === 'perm' && n <= 8) return boxesFig(falling(n, n), 'Az első helyre ' + n + '-féle elem kerülhet, minden további helyre eggyel kevesebb.');
+  if (type === 'var' && k <= 8) return boxesFig(falling(n, k), 'Minden helyre eggyel kevesebb elem közül választhatunk, mint az előzőre.');
+  if (type === 'vari' && k <= 8) return boxesFig(Array(k).fill(n), 'Minden helyre mind ' + aN(n) + ' elem közül választhatunk.');
+  if (type === 'kombi') return barsFig(n, k);
+  return '';
+}
+
+/* ---------- Permutációk ---------- */
+const NEVEK = ['Anna', 'Bence', 'Csilla', 'Dávid', 'Emma', 'Feri'];
+function genPerm(L) {
+  if (L === 1) { const n = r(3, 6); return std('perm', n, 0, pick([
+    'Egy futóversenyen ' + n + ' versenyző indul. Hányféle beérkezési sorrend lehetséges, ha nincs holtverseny?',
+    'Hányféle sorrendben tehetünk fel egy polcra ' + n + ' különböző könyvet?',
+    'Hányféle sorrendben írhatjuk le az ' + 'ABCDEF'.slice(0, n).split('').join(', ') + ' betűket, ha mindegyiket pontosan egyszer használjuk?',
+    'Egy fesztiválon ' + n + ' zenekar lép fel egymás után. Hányféle műsorrend lehetséges?'])); }
+  if (L === 2) {
+    if (Math.random() < .3) { const n = r(5, 9); return std('perm', n - 1, 0, 'Egy ' + n + ' cm hosszú papírszalagot 1 cm-es darabokra vágunk. Mindig egy vágást végzünk, és egyszerre csak egy réteget vághatunk át. Hányféle sorrendben végezhetjük el a vágásokat?',
+      { nh: 'A vágási helyeket rakjuk sorba. Egy ' + n + ' cm-es szalagon ' + (n - 1) + ' ilyen hely van, eggyel kevesebb, mint ahány darab keletkezik.' }); }
+    if (Math.random() < .5) { const n = r(5, 9); return multi('perm', 'Egy kerek asztal körül ' + n + ' ember foglal helyet. Hányféle ülésrend lehetséges, ha a forgatással egymásba vihető ülésrendeket azonosnak tekintjük?', [
+      { lbl: 'Rögzítsük egy ember helyét! Hány ember helye marad szabad?', a: n - 1, plain: true, eq: n + ' − 1 = ' + (n - 1), note: 'egy ember helyét rögzítjük, így a forgatások nem számítanak', hint: 'Ha egyvalakit leültetünk, hozzá képest helyezkedik el a többi ' + (n - 1) + ' ember.' },
+      { lbl: 'Hányféle ülésrend van?', a: fact(n - 1), eq: (n - 1) + '! = ' + num(fact(n - 1)), note: 'a többiek tetszőleges sorrendben ülhetnek', hint: 'A megmaradt embereket kell sorba rakni.', say: v => String(v[0]) === String(fact(n)) ? 'Így a forgatással egymásba vihető ülésrendeket külön számoltad.' : '' }], { hint: 'Rögzítsd egy ember helyét, és a többieket rakd sorba!' }); }
+    const n = r(7, 9); return std('perm', n, 0, pick(['Egy úszódöntőben ' + n + ' versenyző indul. Hányféle beérkezési sorrend lehetséges, ha nincs holtverseny?', 'Egy futár ' + n + ' címre visz csomagot. Hányféle sorrendben járhatja be a címeket?']));
+  }
+  if (Math.random() < .5) { const n = r(5, 7), d = [0, ...shuffle(range(1, 9)).slice(0, n - 1)].sort();
+    return multi('perm', 'Hány ' + n + ' jegyű szám írható fel a ' + M(d.join(', ')) + ' számjegyekkel, ha mindegyiket pontosan egyszer használjuk?', [
+      { lbl: 'Hányféle számjegy állhat az első helyen?', a: n - 1, plain: true, eq: n + ' − 1 = ' + (n - 1), note: 'az első jegy nem lehet 0', hint: 'Egy szám nem kezdődhet 0-val.' },
+      { lbl: 'Hányféle sorrendben követheti ezt a többi számjegy?', a: fact(n - 1), eq: (n - 1) + '! = ' + num(fact(n - 1)), note: 'a megmaradt ' + (n - 1) + ' jegy sorrendje', hint: 'Az első jegy után ' + (n - 1) + ' számjegy marad.' },
+      { lbl: 'Hány ilyen szám van összesen?', a: BigInt(n - 1) * fact(n - 1), eq: (n - 1) + '·' + (n - 1) + '! = ' + num(BigInt(n - 1) * fact(n - 1)), note: '', hint: 'Szorozd össze az előző két eredményt.', say: v => String(v[0]) === String(fact(n)) ? 'Ebben azok is benne vannak, amelyek 0-val kezdődnek.' : '' }], { hint: 'Az első helyre nem kerülhet 0.' }); }
+  const n = r(5, 8), [A, B] = pick([['Anna', 'Bence'], ['Csilla', 'Dávid'], ['Emma', 'Feri']]);
+  return multi('perm', 'Hányféleképpen állhat sorba ' + n + ' ember, ha ' + A + ' és ' + B + ' (ők is a sorban vannak) mindenképpen egymás mellett szeretne állni?', [
+    { lbl: 'Vegyük a párt egyetlen elemnek! Hány elemet kell így sorba rakni?', a: n - 1, plain: true, eq: n + ' − 1 = ' + (n - 1), note: 'a pár egy elemnek számít', hint: n + ' emberből kettő összeolvad egy elemmé.' },
+    { lbl: 'Hányféle a sorrend, ha a páron belüli sorrendre is figyelünk?', a: 2n * fact(n - 1), eq: '2·' + (n - 1) + '! = ' + num(2n * fact(n - 1)), note: 'a páron belül kétféle sorrend van', hint: 'A párt kétféleképpen állíthatjuk egymás mellé.', say: v => String(v[0]) === String(fact(n - 1)) ? 'Majdnem: a pár tagjai még helyet is cserélhetnek egymással.' : '' }], { hint: 'Kezeld a párt egy elemként, de gondolj arra is, hogy ők ketten helyet cserélhetnek.' });
+}
+/* ismétléses permutáció: groups [{lab, k}] */
+function permiTask(n, groups, ask, opt = {}) {
+  const G = groups.filter(g => g.k > 1), v = fact(n) / prod(G.map(g => fact(g.k)));
+  const den = G.map(g => g.k + '!').join('·');
+  return { code: 'permi', secret: true, kind: 'Összeszámlálás', ask, fig: opt.fig, hint: 'Előbb döntsd el, melyik alapeset ez: minden elem kell-e, számít-e a sorrend, vannak-e egyformák.', ans: num(v), v, steps: [typeStep('permi'), ...(opt.pre || []),
+    { lbl: 'Hány elemet rakunk sorba, és melyik fajtából hány egyforma van?', wrap: true, line: I('n') + ' = {0} &nbsp; ' + G.map((g, i) => '<span style="white-space:nowrap">' + g.lab + ': {' + (i + 1) + '}</span>').join(' &nbsp; '), slots: [small(n, 'n'), ...G.map(g => small(g.k, g.lab))],
+      hint: opt.nh || 'Számold meg egyenként. Az egyedül álló elemekkel nem kell foglalkozni, mert 1! = 1.', eq: I('n') + ' = ' + n + '; &nbsp;' + G.map(g => g.lab + ': ' + g.k).join(', '), note: 'az egyforma elemek száma' },
+    { lbl: 'Hány különböző sorrend van?', line: '{0}', slots: [wide(v)], tip: RES_TIP, quick: true, hint: 'Ha minden elem különbözne, ' + n + '! sorrend lenne. Oszd el annyival, ahányféleképpen az egyformákat egymás közt cserélgethetjük.',
+      say: vals => String(vals[0]) === String(fact(n)) ? 'Ez akkor lenne jó, ha minden elem különbözne. Az egyformák cseréje nem ad új sorrendet.' : String(vals[0]) === String(fact(n) / BigInt(sum(G.map(g => g.k)))) ? 'Az egyformák számának faktoriálisával kell osztani, nem magával a számmal.' : '',
+      eq: fr(n + '!', den) + ' = ' + num(v), note: 'az egyformák cseréje nem ad új sorrendet' }] };
+}
+const SZAVAK = { 1: ['ALMA', 'KOCKA', 'TETT', 'KAPPA', 'MAMA', 'OTTO'], 2: ['ALMAFA', 'KETTES', 'PAPRIKA', 'BARBARA', 'KUKORICA', 'KALAMAJKA'], 3: ['MISSISSIPPI', 'TARANTELLA', 'KARAKTER', 'ANAKONDA'] };
+const betuk = w => { const c = {}; for (const x of w) c[x] = (c[x] || 0) + 1; return Object.entries(c).map(([lab, k]) => ({ lab, k })); };
+function szo(w, rogzit) {
+  if (!rogzit) return permiTask(w.length, betuk(w), 'Hány különböző betűsort („szót”) kapunk ' + aZ(w) + M(w) + ' szó összes betűjének átrendezésével? (Az eredeti szót is számoljuk.)');
+  const c = pick([...new Set(w)]), rest = w.replace(c, '');
+  if (!betuk(rest).some(g => g.k > 1)) return szo(w);
+  return permiTask(rest.length, betuk(rest), 'Hány olyan betűsor készíthető ' + aZ(w) + M(w) + ' szó összes betűjének átrendezésével, amely ' + M(c) + ' betűvel kezdődik?', { nh: 'Egy ' + c + ' betű az első helyre kerül, így csak a megmaradt ' + rest.length + ' betűt rakjuk sorba. Azokat számold össze!' });
+}
+function genPermi(L) {
+  if (Math.random() < .5) return szo(pick(SZAVAK[L]), L === 3 && Math.random() < .5);
+  const cols = shuffle(['zöld', 'kék', 'piros', 'sárga']), m = L === 1 ? 2 : L === 2 ? 3 : 4;
+  let g; do { g = range(0, m - 1).map(i => ({ lab: cols[i], k: r(1, L === 1 ? 4 : 4) })); } while (!g.some(x => x.k > 1) || sum(g.map(x => x.k)) < 3 + L || sum(g.map(x => x.k)) > [0, 6, 9, 11][L]);
+  const n = sum(g.map(x => x.k)), lista = g.map(x => x.k + ' ' + x.lab).join(', ').replace(/, ([^,]*)$/, ' és $1');
+  if (L < 3) return permiTask(n, g, 'Hányféle sorrendben rakhatunk egymás mellé ' + lista + ' golyót, ha az azonos színűeket nem különböztetjük meg?', { fig: ballsFig(g, lista + ' golyó') });
+  return permiTask(n, g, 'Egy síterepen ' + lista + ' jelzésű pálya van, és ezeken kívül egyetlen fekete. Hányféle sorrendben síelhetjük végig mindet, ha a fekete az utolsó, és az azonos színű pályákat egyformának tekintjük?',
+    { fig: ballsFig([...g, { lab: 'fekete', k: 1 }], 'a pályák színei'), nh: 'A fekete pálya helye rögzített (utolsó), ezért csak a többi ' + n + ' pályát rakjuk sorba.' });
+}
+/* ---------- Variációk ---------- */
+const SZOR = { 2: 'kétszer', 3: 'háromszor', 4: 'négyszer' };
+function genVar(L) {
+  if (L === 1) { if (Math.random() < .5) { const n = r(5, 12), k = r(2, 3); return std('var', n, k, k === 3 ? 'Egy versenyen ' + n + ' induló van. Hányféleképpen alakulhat a dobogó (1., 2. és 3. hely)?' : 'Egy ' + n + ' fős klub elnököt és titkárt választ. Hányféle eredmény lehet, ha egy ember csak egy tisztséget kaphat?'); }
+    const k = r(2, 3), n = r(4, 7), d = shuffle(range(1, 9)).slice(0, n).sort(); return std('var', n, k, 'Hány ' + (k === 2 ? 'kétjegyű' : 'háromjegyű') + ' szám készíthető ' + az(d[0]) + ' ' + M(d.join(', ')) + ' számjegyekből, ha egy számban minden számjegy különböző?'); }
+  if (L === 2) { if (Math.random() < .5) { const n = r(12, 40), k = 3; return std('var', n, k, 'Egy kerékpárversenyen ' + n + ' versenyző áll rajthoz. Hányféleképpen alakulhat az első három hely?'); }
+    const n = r(7, 10), k = r(4, 5); return std('var', n, k, 'Egy sorban ' + n + ' szék van. Hányféleképpen ülhet le rájuk ' + k + ' ember, ha mindenki külön székre ül?', { nh: 'Az emberek egymás után választanak széket: ' + n + ' székből ' + k + ' különbözőt, és számít, hogy ki melyikre ül.' }); }
+  const k = r(3, 5), nm = { 3: 'háromjegyű', 4: 'négyjegyű', 5: 'ötjegyű' }[k], mid = falling(8, k - 2), v = 5n * 8n * prod(mid);
+  return multi('var', 'Hány olyan ' + nm + ' páratlan szám van, amelynek minden számjegye különböző?', [
+    { lbl: 'Kezdjük a végén! Hányféle lehet az utolsó számjegy?', a: 5, plain: true, eq: '5', note: 'az utolsó jegy 1, 3, 5, 7 vagy 9', hint: 'A páratlan számok páratlan számjegyre végződnek.' },
+    { lbl: 'Hányféle lehet ezután az első számjegy?', a: 8, plain: true, eq: '9 − 1 = 8', note: 'nem lehet 0, és nem lehet az utolsó jegy', hint: '1-től 9-ig 9 számjegy van, de az utolsó helyre írt számjegy már nem használható.', say: v => String(v[0]) === '9' ? 'Az utolsó helyre írt számjegy már foglalt.' : '' },
+    { lbl: 'Hányféleképpen tölthető ki a megmaradt ' + (k - 2) + ' hely?', a: prod(mid), eq: mid.join('·') + (mid.length > 1 ? ' = ' + num(prod(mid)) : ''), note: 'itt a 0 már megengedett', hint: 'Tíz számjegyből kettő már elfogyott, így a következő helyre 8-féle kerülhet.' },
+    { lbl: 'Hány ilyen szám van?', a: v, eq: '5·8·' + mid.join('·') + ' = ' + num(v), note: '', hint: 'Szorozd össze az előző eredményeket!' }],
+    { hint: 'Először az utolsó, aztán az első számjegyet válaszd ki, a többit csak ezután.', solFig: boxesFig([8, ...mid, 5], 'Ennyiféle számjegy kerülhet az egyes helyekre (az utolsó hellyel kezdtük).') });
+}
+function genVari(L) {
+  if (L === 1) return Math.random() < .5 ? (k => std('vari', 6, k, 'Egy dobókockával ' + SZOR[k] + ' dobunk egymás után, és a dobott számokat sorban leírjuk. Hányféle számsort kaphatunk?'))(r(2, 4))
+    : (k => std('vari', 10, k, 'Egy számzár ' + k + ' tárcsából áll, mindegyiken 0-tól 9-ig állnak a számjegyek. Hányféle kód állítható be?'))(r(3, 5));
+  if (L === 2) {
+    if (Math.random() < .35) { const k = r(5, 9); return std('vari', 3, k, 'Egy totószelvényen ' + k + ' mérkőzés szerepel, mindegyikre 1, 2 vagy X tipp adható. Hányféleképpen tölthető ki a szelvény?'); }
+    const a = r(1, 3), b = r(2, 5), v = 26n ** BigInt(a) * 10n ** BigInt(b);
+    return multi('vari', 'Egy azonosító ' + a + ' betűből és az azt követő ' + b + ' számjegyből áll. Hányféle azonosító készíthető, ha 26 betű és 10 számjegy áll rendelkezésre, és az ismétlődés megengedett?', [
+      { lbl: 'Hányféle lehet a betűkből álló rész?', a: 26n ** BigInt(a), eq: '26' + sup(a) + ' = ' + num(26n ** BigInt(a)), note: a + ' hely, mindegyikre 26 betű', hint: 'Minden betűhelyre mind a 26 betű kerülhet.' },
+      { lbl: 'Hányféle lehet a számjegyekből álló rész?', a: 10n ** BigInt(b), eq: '10' + sup(b) + ' = ' + num(10n ** BigInt(b)), note: b + ' hely, mindegyikre 10 számjegy', hint: 'Minden számjegyhelyre 10-féle számjegy kerülhet.' },
+      { lbl: 'Hányféle azonosító van összesen?', a: v, eq: '26' + sup(a) + '·10' + sup(b) + ' = ' + num(v), note: 'minden betűrészhez minden számrész társulhat', hint: 'Bármelyik betűrész bármelyik számrésszel párosítható, ezért szorozni kell.', say: x => String(x[0]) === String(26n ** BigInt(a) + 10n ** BigInt(b)) ? 'Szorozni kell, nem összeadni: minden betűrészhez minden számrész társulhat.' : '' }],
+      { hint: 'Külön számold ki a betűk és a számjegyek lehetőségeit, aztán szorozd össze.', solFig: boxesFig([...Array(a).fill(26), ...Array(b).fill(10)], 'Ennyiféle jel kerülhet az egyes helyekre.') });
+  }
+  const k = r(3, 6), nm = { 3: 'háromjegyű', 4: 'négyjegyű', 5: 'ötjegyű', 6: 'hatjegyű' }[k], d = [0, ...shuffle(range(1, 9)).slice(0, r(3, 5))].sort(), n = d.length, v = BigInt(n - 1) * BigInt(n) ** BigInt(k - 1);
+  return multi('vari', 'Hány olyan ' + nm + ' szám van, amelynek minden számjegye a ' + M(d.join(', ')) + ' számjegyek közül való? (Egy számjegy többször is szerepelhet.)', [
+    { lbl: 'Hányféle lehet az első számjegy?', a: n - 1, plain: true, eq: n + ' − 1 = ' + (n - 1), note: 'az első jegy nem lehet 0', hint: 'Többjegyű szám nem kezdődhet 0-val.' },
+    { lbl: 'Hányféleképpen tölthető ki a többi ' + (k - 1) + ' hely?', a: BigInt(n) ** BigInt(k - 1), eq: n + sup(k - 1) + ' = ' + num(BigInt(n) ** BigInt(k - 1)), note: 'ide már a 0 is kerülhet', hint: 'Minden további helyre mind ' + aN(n) + ' számjegy kerülhet.' },
+    { lbl: 'Hány ilyen szám van?', a: v, eq: (n - 1) + '·' + n + sup(k - 1) + ' = ' + num(v), note: '', hint: 'Szorozd össze a két eredményt!', say: x => String(x[0]) === String(BigInt(n) ** BigInt(k)) ? 'Ebben a 0-val kezdődő számjegysorok is benne vannak.' : '' }],
+    { hint: 'Az első hely különleges: oda nem kerülhet 0.', solFig: boxesFig([n - 1, ...Array(k - 1).fill(n)], 'Ennyiféle számjegy kerülhet az egyes helyekre.') });
+}
+/* ---------- Kombinációk ---------- */
+function genKomb(L) {
+  if (L === 1) { if (Math.random() < .5) { const n = r(5, 12); return std('komb', n, 2, 'Egy ' + n + ' fős társaságban mindenki mindenkivel egyszer kezet fog. Hány kézfogás történik?', { nh: 'Minden kézfogáshoz két embert választunk ki ' + aN(n) + ' közül.', solFig: n <= 10 ? fig(polygonFig(n, 'all'), 'A pontok az emberek, a vonalak a kézfogások.') : '' }); }
+    const n = r(5, 8), k = r(2, 4); return std('komb', n, k, 'Hány ' + k + ' elemű részhalmaza van egy ' + n + ' elemű halmaznak?'); }
+  if (L === 2) { const q = r(1, 3);
+    if (q === 1) { const n = r(6, 12); return std('komb', n, 2, 'Hány egyenest határoznak meg egy szabályos ' + n + '-szög csúcspontjai?', { nh: 'Egy egyeneshez két csúcsot kell kiválasztani ' + aN(n) + ' közül. Három csúcs sohasem esik egy egyenesre.', fig: fig(polygonFig(n, 'pts'), 'Az összekötő egyenesek nincsenek berajzolva.'), solFig: fig(polygonFig(n, 'all'), 'Az összes összekötő szakasz.') }); }
+    if (q === 2) { const [n, k] = pick([[45, 6], [35, 7], [49, 6], [40, 5], [50, 5]]); return std('komb', n, k, 'Egy lottójátékban ' + n + ' számból húznak ki ' + k + ' különbözőt, a húzás sorrendje nem számít. Hányféle húzási eredmény lehetséges?'); }
+    const n = r(12, 30), k = r(3, 5); return std('komb', n, k, 'Egy ' + n + ' fős csoportban ' + k + ' egyforma ajándékot osztunk ki úgy, hogy egy ember legfeljebb egyet kaphat. Hányféleképpen tehetjük ezt meg?', { nh: 'Azt ' + aN(k) + ' embert kell kiválasztani ' + aN(n) + ' közül, aki kap ajándékot.' }); }
+  if (Math.random() < .5) { const n = r(7, 14), v = binom(n, 2) - BigInt(n);
+    return multi('komb', 'Hány átlója van egy konvex ' + n + '-szögnek?', [
+      { lbl: 'Hány szakaszt határoz meg összesen ' + aN(n) + ' csúcs?', a: binom(n, 2), eq: bin(n, 2) + ' = ' + num(binom(n, 2)), note: 'két csúcsot választunk, a sorrend nem számít', hint: 'Két csúcsot kell kiválasztani, a sorrendjük nem számít.', say: x => String(x[0]) === String(n * (n - 1)) ? 'Így minden szakaszt kétszer számoltál.' : '' },
+      { lbl: 'Ezek közül hány szakasz oldal?', a: n, plain: true, eq: String(n), note: 'ezek oldalak, nem átlók', hint: 'Egy sokszögnek ugyanannyi oldala van, mint csúcsa.' },
+      { lbl: 'Hány átló van?', a: v, eq: bin(n, 2) + ' − ' + n + ' = ' + num(v), note: '', hint: 'Az összes szakaszból vond ki az oldalakat.' }],
+      { hint: 'Számold össze a csúcsokat összekötő szakaszokat, és vond le az oldalakat.', fig: fig(polygonFig(n, 'side')), solFig: fig(polygonFig(n, 'all'), 'A vastag vonalak az oldalak, a vékonyak az átlók.') }); }
+  const f = r(6, 12), l = r(6, 12), a = r(2, 3), b = r(2, 3), v = binom(f, a) * binom(l, b);
+  return multi('komb', 'Egy csoportban ' + f + ' fizikus és ' + l + ' matematikus van. Hányféleképpen választható ki közülük egy ' + (a + b) + ' fős bizottság, amelyben ' + a + ' fizikus és ' + b + ' matematikus van?', [
+    { lbl: 'Hányféleképpen választható ki ' + aN(a) + ' fizikus?', a: binom(f, a), eq: bin(f, a) + ' = ' + num(binom(f, a)), note: 'a fizikusok kiválasztása', hint: f + ' emberből ' + a + ' főt választunk, a sorrend nem számít.' },
+    { lbl: 'Hányféleképpen választható ki ' + aN(b) + ' matematikus?', a: binom(l, b), eq: bin(l, b) + ' = ' + num(binom(l, b)), note: 'a matematikusok kiválasztása', hint: l + ' emberből ' + b + ' főt választunk, a sorrend nem számít.' },
+    { lbl: 'Hányféle bizottság van?', a: v, eq: bin(f, a) + '·' + bin(l, b) + ' = ' + num(v), note: 'a két választás független', hint: 'Bármelyik fizikuscsoport bármelyik matematikuscsoporttal párosítható.', say: x => String(x[0]) === String(binom(f, a) + binom(l, b)) ? 'Szorozni kell, nem összeadni.' : String(x[0]) === String(binom(f + l, a + b)) ? 'Ez bármilyen összetételű bizottságot számol.' : '' }],
+    { hint: 'Külön számold a fizikusok és a matematikusok kiválasztását, aztán szorozd össze.' });
+}
+function genKombi(L) {
+  if (L === 1) { const n = r(4, 8), k = r(2, 3); return std('kombi', n, k, pick(['Egy fagyizóban ' + n + '-féle fagylalt kapható. Hányféle ' + k + ' gombócos adagot kérhetünk tálkában, ha egy ízből több gombóc is lehet, és a gombócok sorrendje nem számít?',
+    'Egy pékségben ' + n + '-féle péksütemény van, mindegyikből bőven. Hányféleképpen állíthatunk össze egy ' + k + ' darabos csomagot?'])); }
+  if (L === 2) { if (Math.random() < .5) { const n = r(8, 20), k = r(3, 5); return std('kombi', n, k, 'Hányféleképpen osztható szét ' + k + ' egyforma ajándék ' + n + ' ember között, ha egy ember többet is kaphat?', { nh: 'Minden ajándékhoz egy embert választunk: a „fajták” az emberek (' + n + '), és ' + k + '-szor választunk.' }); }
+    const k = r(3, 5); return std('kombi', 6, k, k + ' egyforma dobókockát egyszerre feldobunk. Hányféle eredmény lehetséges, ha csak az számít, hogy melyik számból hány darab lett?', { nh: 'A „fajták” a dobható számok: 6-féle. Ezekből választunk ' + k + '-szor.' }); }
+  const n = r(3, 6), k = r(6, 12); return std('kombi', n, k, 'Hány megoldása van az ' + M(range(1, n).map(i => I('x') + sub(i)).join(' + ') + ' = ' + k) + ' egyenletnek a nemnegatív egész számok körében?', { nh: k + ' darab egyest osztunk szét ' + n + ' ismeretlen között. A „fajták” az ismeretlenek, tehát n = ' + n + ', és ' + k + '-szor választunk.' });
+}
+
+/* ---------- Faktoriális ---------- */
+const sh = a => I('n') + (a > 0 ? '+' + a : a < 0 ? '−' + -a : '');       // n+a
+const shp = a => a ? '(' + sh(a) + ')' : sh(a);
+const shf = a => a === 0 ? I('n') + '!' : '(' + sh(a) + ')!';
+const SIGN_TIP = 'A mezőbe negatív szám is kerülhet: az ' + I('n') + ' − 2 alakhoz −2-t írj, a sima ' + I('n') + '-hez 0-t.';
+function sym(ask, line, slots, eqs, hint, ans) {     // betűs kifejezés egyszerűsítése
+  return { code: 'fakt', kind: 'Faktoriális', ask: ask, hint, ans, v: eqs.map(e => e.eq).join(), steps: [{ lbl: 'Hozd egyszerűbb alakra!', pair: slots.length === 2 && slots[0].alt !== undefined, line, slots, tip: SIGN_TIP, hint, quick: true, rows: eqs }] };
+}
+function genFakt(L) {
+  if (L === 1) {
+    if (Math.random() < .5) { const n = r(5, 12), k = r(1, 3), a = falling(n, k), v = prod(a);
+      return { code: 'fakt', kind: 'Faktoriális', ask: 'Számítsd ki! <span class="disp">' + fr(n + '!', (n - k) + '!') + ' = ?</span>', ans: num(v), v, hint: 'Ne számold ki külön a két faktoriálist: egyszerűsíts!', steps: [
+        { lbl: 'Hány tényező marad meg az egyszerűsítés után?', line: '{0}', slots: [small(k, 'tényezők száma')], hint: n + '! = ' + a.join('·') + '·' + (n - k) + '!, így ' + (n - k) + '!-sal egyszerűsíthetünk.', eq: fr(n + '!', (n - k) + '!') + ' = ' + fr(a.join('·') + '·' + (n - k) + '!', (n - k) + '!'), note: 'a nevező kiesik' },
+        { lbl: 'Mennyi a hányados értéke?', line: fr(n + '!', (n - k) + '!') + ' = {0}', slots: [{ a: v, lab: 'eredmény', plain: true, w: 'wide' }], quick: true, hint: 'Szorozd össze a megmaradt tényezőket: ' + a.join('·') + '.', eq: '= ' + (k > 1 ? a.join('·') + ' = ' : '') + num(v), note: '' }] }; }
+    const m = r(4, 12);
+    return { code: 'fakt', kind: 'Faktoriális', ask: 'Írd fel egyetlen faktoriálisként! <span class="disp">' + (m - 1) + '!·' + m + '</span>', ans: m + '!', v: m, hint: 'Írd ki szorzatként: 1·2·…·' + (m - 1) + '·' + m + '.', steps: [{ lbl: 'Melyik szám faktoriálisa ez?', line: '({0})!', slots: [small(m, 'a szám')], quick: true,
+      hint: (m - 1) + '! = 1·2·…·' + (m - 1) + '. Mi lesz a szorzatból, ha még egy tényező, ' + aN(m) + ' is hozzákerül?', eq: (m - 1) + '!·' + m + ' = ' + m + '!', note: 'a szorzat eggyel hosszabb lett' }] };
+  }
+  if (L === 2) {
+    const a = r(-2, 3);
+    if (Math.random() < .5) return sym('Hozd egyszerűbb alakra! <span class="disp">' + fr(shf(a), shf(a - 2)) + '</span>', '(' + I('n') + ' + {0})·(' + I('n') + ' + {1})', pair(a, a - 1),
+      [{ eq: fr(shf(a), shf(a - 2)) + ' = ' + fr(shp(a) + '·' + shp(a - 1) + '·' + shf(a - 2), shf(a - 2)), note: 'kiírjuk a két legnagyobb tényezőt' }, { eq: '= ' + shp(a) + '·' + shp(a - 1), note: 'egyszerűsítés' }], 'A számlálóban írd ki a két legnagyobb tényezőt: ' + shf(a) + ' = ' + shp(a) + '·' + shp(a - 1) + '·' + shf(a - 2) + '.', shp(a) + '·' + shp(a - 1));
+    return sym('Vond össze! <span class="disp">' + fr('1', shf(a)) + ' + ' + fr('1', shf(a + 1)) + '</span>', fr(I('n') + ' + {0}', shf(a + 1)), [small(a + 2, 'állandó tag')],
+      [{ eq: fr('1', shf(a)) + ' + ' + fr('1', shf(a + 1)) + ' = ' + fr(sh(a + 1), shf(a + 1)) + ' + ' + fr('1', shf(a + 1)), note: 'az első tört bővítése, a szorzó: ' + sh(a + 1) }, { eq: '= ' + fr(sh(a + 2), shf(a + 1)), note: 'összevonás' }], 'A közös nevező ' + shf(a + 1) + ' = ' + shp(a + 1) + '·' + shf(a) + ', ezért az első törtet ' + sh(a + 1) + ' szorzóval kell bővíteni.', fr(sh(a + 2), shf(a + 1)));
+  }
+  if (Math.random() < .5) { const n = r(26, 180), parts = []; for (let p = 5; p <= n; p *= 5) parts.push([p, Math.floor(n / p)]); const v = sum(parts.map(p => p[1]));
+    return { code: 'fakt', kind: 'Faktoriális', ask: 'Hány nullára végződik ' + az(n) + ' ' + M(n + '!') + ' szám?', ans: num(v), v, hint: 'Egy 0 a végén egy 2·5 szorzatból jön. Az 5-ösökből van kevesebb, ezért azokat kell összeszámolni.', steps: [
+      { lbl: '1-től ' + n + '-ig hány szám osztható a következőkkel?', wrap: true, line: parts.map((p, i) => '<span style="white-space:nowrap">' + p[0] + ': {' + i + '}</span>').join(' &nbsp; '), slots: parts.map(p => small(p[1], p[0] + ' többszörösei')), hint: 'Például ' + n + ' : 5 egész része megadja, hány 5-tel osztható szám van. A 25 többszörösei egy további 5-öst adnak.', eq: parts.map(p => p[1]).join(', '), note: parts.map(p => p[0]).join(', ') + ' többszöröseinek száma' },
+      { lbl: 'Hány 0 van a szám végén?', line: '{0}', slots: [small(v, 'nullák száma')], quick: true, hint: 'Add össze az előző számokat: ez az 5-ös prímtényezők száma.', say: x => String(x[0]) === String(parts[0][1]) ? 'Az 5-tel osztható számok megvannak, de a 25 többszörösei két 5-ös tényezőt adnak.' : '', eq: parts.map(p => p[1]).join(' + ') + ' = ' + v, note: 'ennyi 5-ös tényező van, 2-esből pedig több is' }] }; }
+  const a = r(1, 4), b = r(-1, a - 1), p = b, q = a + 1;
+  const ask = fr(shf(a), shf(b - 1)) + ' · ' + fr(shf(b), shf(a + 1));
+  return sym('Hozd egyszerűbb alakra! <span class="disp">' + ask + '</span>', fr(I('n') + ' + {0}', I('n') + ' + {1}'), [small(p, 'a számláló állandója'), small(q, 'a nevező állandója')],
+    [{ eq: ask + ' = ' + fr(shf(a), shf(a + 1)) + ' · ' + fr(shf(b), shf(b - 1)), note: 'átcsoportosítjuk a tényezőket' }, { eq: '= ' + fr('1', sh(q)) + ' · ' + shp(p), note: 'mindkét tört egyszerűsíthető' }, { eq: '= ' + fr(sh(p), sh(q)), note: '' }],
+    'Párosítsd át a tényezőket: ' + fr(shf(a), shf(a + 1)) + ' és ' + fr(shf(b), shf(b - 1)) + '. Mindkettőben szinte minden kiesik.', fr(sh(p), sh(q)));
+}
+/* két felcserélhető tényező: bármelyik sorrendben jó (a lépés pair: true jelzése miatt) */
+function pair(a, b) { return [{ a, lab: 'első állandó', plain: true, alt: b }, { a: b, lab: 'második állandó', plain: true, alt: a }]; }
+
+/* ---------- Rácsos kiolvasás ---------- */
+const RACS = { 1: ['BÁZIS', 'ALTÉR', 'MÁTRIX', 'VEKTOR'], 2: ['EGYENLET', 'LINEÁRIS', 'DIMENZIÓ', 'VEKTORTÉR', 'SAJÁTÉRTÉK'], 3: ['VEKTORTÉR', 'KOORDINÁTA', 'DETERMINÁNS', 'SAJÁTVEKTOR'] };
+function gridFig(w, R, C, tri, path, block) {
+  const s = 34; let b = '';
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { if (tri && i + j >= w.length) continue;
+    const no = block && block[0] === i && block[1] === j, hit = path && path.some(p => p[0] === i && p[1] === j);
+    b += '<rect class="cell' + (no ? ' no' : hit ? ' hit' : '') + '" x="' + (2 + j * s) + '" y="' + (2 + i * s) + '" width="' + s + '" height="' + s + '"/><text x="' + (2 + j * s + s / 2) + '" y="' + (2 + i * s + 23) + '" text-anchor="middle" font-size="18">' + (no ? '✕' : w[i + j]) + '</text>'; }
+  return svg(C * s + 4, R * s + 4, b, 'betűtáblázat: ' + w);
+}
+function randPath(R, C) { const m = shuffle([...Array(R - 1).fill(0), ...Array(C - 1).fill(1)]); let i = 0, j = 0; const p = [[0, 0]]; m.forEach(x => { if (x) j++; else i++; p.push([i, j]); }); return p; }
+function genRacs(L) {
+  const w = pick(RACS[L]), l = w.length, base = 'Hányféleképpen olvasható ki a táblázatból ' + aZ(w) + M(w) + ' szó, ha a bal felső betűtől indulunk, és minden lépésben csak jobbra vagy lefelé léphetünk';
+  if (L < 3 && Math.random() < .35) { const v = 2n ** BigInt(l - 1); let i = 0, j = 0; const path = [[0, 0]]; for (let q = 1; q < l; q++) { if (Math.random() < .5) i++; else j++; path.push([i, j]); }
+    return multi('racs', base + '?', [
+      { lbl: 'Hány lépést teszünk, amíg kiolvassuk a szót?', a: l - 1, plain: true, eq: l + ' − 1 = ' + (l - 1), note: 'a szónak ' + l + ' betűje van', hint: 'Az első betűn már rajta állunk, onnan minden további betűhöz egy lépés kell.' },
+      { lbl: 'Hányféleképpen olvasható ki a szó?', a: v, eq: '2' + sup(l - 1) + ' = ' + num(v), note: 'minden lépésnél két irány közül választunk', hint: 'Ebben a táblázatban minden lépésnél mindkét irányba léphetünk.' }],
+      { kind: 'Kiolvasás betűtáblázatból', fig: fig(gridFig(w, l, l, true)), solFig: fig(gridFig(w, l, l, true, path), 'Egy lehetséges kiolvasás.'), hint: 'Hány lépést teszünk, és hányféle irány van lépésenként?' }); }
+  const R = r(Math.max(2, Math.floor(l / 3)), Math.ceil(l / 2)), C = l + 1 - R, all = binom(l - 1, R - 1);
+  if (L === 3) { let bi, bj; do { bi = r(0, R - 1); bj = r(0, C - 1); } while (bi + bj === 0 || (bi === R - 1 && bj === C - 1));
+    const p1 = binom(bi + bj, bi), p2 = binom(R - 1 - bi + C - 1 - bj, R - 1 - bi), th = p1 * p2, v = all - th; let path, g = 0; do { path = randPath(R, C); } while (path.some(p => p[0] === bi && p[1] === bj) && ++g < 500);
+    if (v <= 0n || g >= 500) return genRacs(L);
+    return multi('racs', base + ', de a ✕-szel jelölt mezőre nem léphetünk?', [
+      { lbl: 'Hány kiolvasás lenne, ha a tiltott mezőre is léphetnénk?', a: all, eq: bin(l - 1, R - 1) + ' = ' + num(all), note: (l - 1) + ' lépésből ' + (R - 1) + ' visz lefelé', hint: 'Összesen ' + (l - 1) + ' lépés van, ebből ' + (R - 1) + ' lefelé és ' + (C - 1) + ' jobbra. Azt kell kiválasztani, melyek visznek lefelé.' },
+      { lbl: 'Ezek közül hány halad át a tiltott mezőn?', a: th, eq: num(p1) + '·' + num(p2) + ' = ' + num(th), note: 'utak a tiltott mezőig, majd onnan a végéig', hint: 'Számold ki, hány út vezet a bal felső saroktól a tiltott mezőig, és hány onnan a jobb alsó sarokig. A kettőt szorozd össze.' },
+      { lbl: 'Hányféleképpen olvasható ki a szó?', a: v, eq: num(all) + ' − ' + num(th) + ' = ' + num(v), note: '', hint: 'Az összes útból vond ki a tiltott mezőn áthaladókat.' }],
+      { kind: 'Kiolvasás betűtáblázatból', fig: fig(gridFig(w, R, C, false, null, [bi, bj])), solFig: fig(gridFig(w, R, C, false, path, [bi, bj]), 'Egy megengedett kiolvasás.'), hint: 'Az összes útból vond ki azokat, amelyek átmennek a tiltott mezőn.' }); }
+  return multi('racs', base + '?', [
+    { lbl: 'Hány lépést teszünk összesen?', a: l - 1, plain: true, eq: l + ' − 1 = ' + (l - 1), note: 'a szónak ' + l + ' betűje van', hint: 'Az első betűn már rajta állunk.' },
+    { lbl: 'Ebből hány lépés visz lefelé?', a: R - 1, plain: true, eq: R + ' − 1 = ' + (R - 1), note: 'a táblázatnak ' + R + ' sora van', hint: 'A legfelső sorból a legalsóba kell eljutni.', say: x => String(x[0]) === String(C - 1) ? 'Ennyi lépés jobbra visz.' : '' },
+    { lbl: 'Hányféleképpen olvasható ki a szó?', a: all, eq: bin(l - 1, R - 1) + ' = ' + num(all), note: 'kiválasztjuk, melyik lépések vigyenek lefelé', hint: aN(l - 1, 1) + ' lépés közül kell kiválasztani azt ' + aN(R - 1) + ' lépést, amelyik lefelé visz.' }],
+    { kind: 'Kiolvasás betűtáblázatból', fig: fig(gridFig(w, R, C)), solFig: fig(gridFig(w, R, C, false, randPath(R, C)), 'Egy lehetséges kiolvasás.'), hint: 'Hány lépés van összesen, és ebből hány visz lefelé?' });
+}
+
+/* ---------- Binomiális tétel ---------- */
+function pascalFig(n, hide) {                         // Pascal-háromszög a 0.–n. sorral
+  const dx = 44, dy = 30, w = (n + 1) * dx + 70; let b = '';
+  for (let i = 0; i <= n; i++) { const x0 = 60 + ((n - i) * dx) / 2; b += '<text x="4" y="' + (22 + i * dy) + '" font-size="12" opacity=".7">n = ' + i + '</text>';
+    for (let k = 0; k <= i; k++) b += '<text' + (i === n ? ' class="p" font-weight="600"' : '') + ' x="' + (x0 + k * dx + dx / 2 - 6) + '" y="' + (22 + i * dy) + '" text-anchor="middle" font-size="18">' + (hide && i === n && k > 0 && k < n ? '?' : binom(i, k)) + '</text>'; }
+  return svg(w, (n + 1) * dy + 8, b, 'Pascal-háromszög');
+}
+const powx = (x, e) => e === 0 ? '' : e === 1 ? I(x) : I(x) + sup(e);
+function polyHtml(co, x) {                            // együtthatók csökkenő fokszám szerint
+  const n = co.length - 1; let s = '';
+  co.forEach((c, i) => { if (c === 0n) return; const e = n - i, a = c < 0n ? -c : c; s += (s ? (c < 0n ? ' − ' : ' + ') : c < 0n ? '−' : '') + (a === 1n && e ? '' : num(a)) + powx(x, e); });
+  return s;
+}
+const expand = (p, c, n) => range(0, n).map(k => binom(n, k) * BigInt(p) ** BigInt(n - k) * BigInt(c) ** BigInt(k));
+const baseHtml = (p, c, x) => '(' + (p === 1 ? '' : p) + I(x) + (c < 0 ? ' − ' + -c : ' + ' + c) + ')';
+function genBinom(L) {
+  const x = pick(['x', 'a', 'y']), kind = 'Binomiális tétel';
+  if (L > 1 && Math.random() < .3) { const n = r(3, 3 + L - 1), c = pick([1, 2, 3, 4].filter(q => q < 6 - n + 1 || q < 3)) * (Math.random() < .5 ? -1 : 1), co = expand(1, c, n);
+    return { code: 'binom', kind, ask: 'Írd fel hatványalakban! <span class="disp">' + polyHtml(co, x) + '</span>', ans: baseHtml(1, c, x) + sup(n), v: c, hint: 'A legmagasabb fokú tag megadja a kitevőt, a második tag együtthatója pedig n·c.', steps: [
+      { lbl: 'Mennyi a kitevő?', line: I('n') + ' = {0}', slots: [small(n, 'kitevő')], hint: 'Nézd meg a legmagasabb fokú tagot!', eq: I('n') + ' = ' + n, note: 'a legmagasabb fokú tag ' + powx(x, n) },
+      { lbl: 'Írd be a hiányzó számot és a kitevőt!', line: '(' + I(x) + ' + {0})^{1}', slots: [small(c, 'állandó'), small(n, 'kitevő')], quick: true, tip: 'Különbségnél az első mezőbe negatív számot írj.', hint: 'A második tag együtthatója ' + M(num(co[1])) + ', és ez éppen ' + I('n') + '·' + I('c') + ' = ' + n + '·' + I('c') + '.', say: v => String(v[0]) === String(-c) ? 'Majdnem: figyelj az előjelre!' : '',
+        rows: [{ eq: n + '·' + I('c') + ' = ' + num(co[1]) + ', &nbsp;' + I('c') + ' = ' + num(c), note: 'a második tag együtthatójából' }, { eq: baseHtml(1, c, x) + sup(n), note: '' }] }] }; }
+  if (L === 3 && Math.random() < .5) { const n = r(7, 12), k = r(2, 4), c = pick([2, 3, -1, -2, -3]), v = binom(n, k) * BigInt(c) ** BigInt(k);
+    return { code: 'binom', kind, ask: 'Mennyi ' + M(powx(x, n - k)) + ' együtthatója a következő hatvány kifejtésében? <span class="disp">' + baseHtml(1, c, x) + sup(n) + '</span>', ans: num(v), v, hint: 'Nem kell az egész hatványt kifejteni: csak egyetlen tagot keresünk.', steps: [
+      { lbl: 'A keresett tagban hányadik hatványon áll a ' + M(num(c)) + ' állandó?', line: I('k') + ' = {0}', slots: [small(k, 'k')], hint: 'A két kitevő összege mindig ' + n + '.', eq: I('k') + ' = ' + n + ' − ' + (n - k) + ' = ' + k, note: 'a két kitevő összege ' + n },
+      { lbl: 'Mennyi a hozzá tartozó binomiális együttható?', line: bin(n, k) + ' = {0}', slots: [wide(binom(n, k), 'binomiális együttható')], tip: RES_TIP, hint: bin(n, k) + ' = ' + fr(falling(n, k).join('·'), k + '!'), eq: bin(n, k) + ' = ' + num(binom(n, k)), note: '' },
+      { lbl: 'Mennyi az együttható?', line: '{0}', slots: [wide(v, 'együttható')], quick: true, hint: 'Szorozd meg a binomiális együtthatót ' + M('(' + num(c) + ')' + sup(k)) + ' értékével.', say: q => String(q[0]) === String(-v) ? 'Majdnem: figyelj az előjelre!' : String(q[0]) === String(binom(n, k)) && v !== binom(n, k) ? 'Ez csak a binomiális együttható. Az állandó hatványával is szorozni kell.' : '', eq: bin(n, k) + '·(' + num(c) + ')' + sup(k) + ' = ' + num(v), note: '' }] }; }
+  const n = L === 1 ? r(3, 4) : L === 2 ? r(4, 5) : r(3, 5), p = L === 3 ? pick(n === 5 ? [2] : [2, 3]) : 1, c = L === 1 ? r(1, 3) : L === 2 ? pick(n === 5 ? [-1, -2, 2, 3] : [-2, -3, 3, 4]) : pick(n === 3 ? [-4, -2, 3, 5] : n === 4 ? [-3, -2, 1, 3] : [-1, 1, 2, -2]);
+  const co = expand(p, c, n), row = range(0, n).map(k => binom(n, k)), plus = c < 0 ? '(' + num(c) + ')' : String(c), px = (p === 1 ? I(x) : '(' + p + I(x) + ')');
+  const raw = range(0, n).map(k => (k === 0 || k === n ? '' : row[k] + '·') + (k === n ? '' : (n - k === 1 ? (p === 1 ? I(x) : p + I(x)) : px + sup(n - k))) + (k > 0 && k < n ? '·' : '') + (k === 0 ? '' : plus + (k === 1 ? '' : sup(k)))).join(' + ');
+  return { code: 'binom', kind, ask: 'Fejtsd ki a binomiális tétellel! <span class="disp">' + baseHtml(p, c, x) + sup(n) + '</span>', ans: polyHtml(co, x), v: co.join(), hint: 'A binomiális együtthatók: ' + M(row.join(', ')) + '. Mindegyiket szorozd meg a két tag megfelelő hatványával.', solFig: fig(pascalFig(n), 'A Pascal-háromszög utolsó sora adja a binomiális együtthatókat.'), steps: [
+    { lbl: 'Írd fel a binomiális együtthatókat (a Pascal-háromszög ' + n + '-hez tartozó sorát)!', line: '<span style="display:block">' + pascalFig(n - 1) + '</span>' + row.map((_, i) => '{' + i + '}').join(' '), slots: row.map((v, i) => small(v, i + '. együttható')), hint: 'Minden belső szám a felette álló két szám összege, a két szélső szám 1.', eq: row.join(', '), note: 'a Pascal-háromszög ' + n + '-hez tartozó sora' },
+    { lbl: 'Add meg a kifejtett alak együtthatóit!', wrap: true, line: co.map((v, i) => '<span style="white-space:nowrap">' + (i ? '+ ' : '') + '{' + i + '}' + (n - i ? '·' + powx(x, n - i) : '') + '</span>').join(' '), slots: co.map((v, i) => small(v, i === n ? 'állandó tag' : (n - i) + '. fokú tag együtthatója')), tip: 'Ha egy tag negatív, az együtthatót mínuszjellel írd be. Az 1-es együtthatót is írd ki.', quick: true,
+      hint: 'A kifejtés: ' + M(raw) + '.', say: (q, res) => res.some((z, i) => !z.ok && String(q[i]) === String(-co[i])) ? 'Figyelj az előjelekre: negatív szám páros kitevőnél pozitív, páratlannál negatív.' : '',
+      rows: [{ eq: raw, note: 'behelyettesítés a tételbe' }, { eq: '= ' + polyHtml(co, x), note: '' }] }] };
+}
+
+/* ---------- Permutációk: ciklusok, grafikon, inverzió ---------- */
+/* p: tömb, p[i-1] = az i képe */
+const cyclesOf = p => { const seen = new Set(), out = []; p.forEach((_, i) => { let j = i + 1; if (seen.has(j)) return; const c = []; while (!seen.has(j)) { seen.add(j); c.push(j); j = p[j - 1]; } out.push(c); }); return out; };
+const cycHtml = C => C.map(c => '(' + c.join(' ') + ')').join('');
+const inverse = p => { const q = []; p.forEach((v, i) => { q[v - 1] = i + 1; }); return q; };
+const randPerm = n => shuffle(range(1, n));
+const twoRow = p => mat([range(1, p.length), p]);
+function parseCycles(str, n) {
+  const s = str.replace(/[,;]/g, ' ').trim();
+  if (!/^(\(\s*\d+(\s+\d+|\d)*\s*\)\s*)+$/.test(s)) return { info: 'Zárójeles alakban írd, például (1 3 2)(4 5).' };
+  const p = range(1, n), used = new Set();
+  for (const g of s.match(/\([^)]*\)/g)) {
+    let c = g.slice(1, -1).trim(); c = /\s/.test(c) ? c.split(/\s+/).map(Number) : c.split('').map(Number);
+    for (const e of c) { if (e < 1 || e > n) return { info: 'Csak 1 és ' + n + ' közötti elemek szerepelhetnek.' }; if (used.has(e)) return { msg: aN(e, 1) + ' kétszer szerepel. Minden elem legfeljebb egy ciklusban lehet.' }; used.add(e); }
+    c.forEach((e, i) => { p[e - 1] = c[(i + 1) % c.length]; });
+  }
+  return { p };
+}
+const cycSlot = p => ({ lab: 'ciklusos alak', w: 'xwide', show: cycHtml(cyclesOf(p)), chk: raw => {
+  const q = parseCycles(raw, p.length); if (q.info) return { ok: false, info: q.info }; if (q.msg) return { ok: false, msg: q.msg };
+  if (q.p.every((v, i) => v === p[i])) return { ok: true };
+  if (inverse(p).every((v, i) => v === q.p[i])) return { ok: false, msg: 'Fordítva járod be a ciklusokat: mindig a felső sorból lépj az alatta álló elemre.' };
+  const i = p.findIndex((v, i) => v !== q.p[i]); return { ok: false, msg: 'Nézd meg újra ' + az(i + 1) + ' ' + (i + 1) + ' képét: a te alakodban ' + q.p[i] + ', a táblázatban viszont más.' };
+} });
+function graphFig(p) {                                // a permutáció gráfja: minden ciklus egy irányított kör
+  const C = cyclesOf(p); let x = 0, b = '', H = 40; const box = C.map(c => c.length === 1 ? 34 : c.length === 2 ? 40 : 26 / Math.sin(Math.PI / c.length) + 6); H = Math.max(...C.map((c, i) => c.length === 1 ? 40 : box[i])) + 24;
+  const ar = '<defs><marker id="nyil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="penf" d="M0 0L10 5L0 10z"/></marker></defs>';
+  C.forEach((c, k) => { const R = c.length === 1 ? 0 : box[k], cx = x + R + 30 + (c.length === 1 ? 6 : 0), cy = H, m = c.length;
+    const P = c.map((_, i) => [cx + R * Math.sin(2 * Math.PI * i / m), cy - R * Math.cos(2 * Math.PI * i / m)]);
+    if (m === 1) b += '<path class="pen" d="M' + (cx - 9) + ' ' + (cy - 13) + 'C' + (cx - 26) + ' ' + (cy - 46) + ' ' + (cx + 26) + ' ' + (cy - 46) + ' ' + (cx + 9) + ' ' + (cy - 14) + '" fill="none" stroke-width="2" marker-end="url(#nyil)"/>';
+    else P.forEach((a, i) => { const z = P[(i + 1) % m], dx = z[0] - a[0], dy = z[1] - a[1], d = Math.hypot(dx, dy), bend = m === 2 ? 20 : 0, qx = (a[0] + z[0]) / 2 - dy / d * bend * -1, qy = (a[1] + z[1]) / 2 - dx / d * bend;
+      const t = (from, to) => { const u = Math.hypot(to[0] - from[0], to[1] - from[1]); return [from[0] + (to[0] - from[0]) / u * 17, from[1] + (to[1] - from[1]) / u * 17]; }; const s = t(a, [qx, qy]), e = t(z, [qx, qy]);
+      b += '<path class="pen" d="M' + s.map(v => v.toFixed(1)).join(' ') + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + e.map(v => v.toFixed(1)).join(' ') + '" fill="none" stroke-width="2" marker-end="url(#nyil)"/>'; });
+    P.forEach((q, i) => { b += '<circle class="node" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="15" stroke-width="1.5"/><text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 6).toFixed(1) + '" text-anchor="middle" font-size="17">' + c[i] + '</text>'; });
+    x = cx + R + 8; });
+  return svg(Math.ceil(x + 26), Math.ceil(H * 2), ar + b, 'a permutáció gráfja');
+}
+const PI = 'π';
+const fillRow = (n, name) => '<span class="mat" style="grid-template-columns:repeat(' + n + ',auto)">' + range(1, n).map(i => '<span>' + i + '</span>').join('') + range(0, n - 1).map(i => '<span>{' + i + '}</span>').join('') + '</span>';
+function genCiklus(L) {
+  const n = L === 1 ? r(4, 5) : L === 2 ? r(5, 7) : r(5, 6), kind = 'Permutáció ciklusai';
+  let p; do { p = randPerm(n); } while (Math.max(...cyclesOf(p).map(c => c.length)) < 3 || (L === 2 && cyclesOf(p).length < 2));
+  const C = cyclesOf(p), fix = C.filter(c => c.length === 1).length, long = Math.max(...C.map(c => c.length));
+  const rowSlots = q => q.map((v, i) => small(v, (i + 1) + ' képe'));
+  if (L < 3 && Math.random() < .35) return { code: 'ciklus', kind, ask: L === 1 ? 'Írd fel a gráfjával megadott ' + M(PI) + ' permutációt kétsoros alakban! A nyíl minden elemtől a képéhez mutat.' : 'Írd fel kétsoros alakban! <span class="disp">' + PI + ' = ' + cycHtml(C.filter(c => c.length > 1)) + ' &nbsp;<small>(' + n + ' elemen)</small></span>', fig: L === 1 ? fig(graphFig(p)) : '', solFig: L === 1 ? '' : fig(graphFig(p), 'A permutáció gráfja.'),
+    ans: PI + ' = ' + twoRow(p), v: p.join(), hint: L === 1 ? 'Az 1-es alá az kerül, amelyikre az 1-esből induló nyíl mutat.' : 'A cikluson belül minden elem képe a mögötte álló, az utolsóé az első. Amelyik elem nem szerepel, az a helyén marad.', steps: [{ lbl: 'Írd minden elem alá a képét!', line: PI + ' = ' + fillRow(n), slots: rowSlots(p), quick: true, hint: L === 1 ? 'Kövesd a nyilakat! Ha egy elemből önmagába mutat a nyíl, a képe önmaga.' : 'A cikluson belül minden elem képe a mögötte álló, az utolsóé az első. Amelyik elem nem szerepel, az fix.', say: q => String(q) === String(inverse(p)) ? 'Fordított irányban olvastad: azt írd az elem alá, ahová a nyíl mutat.' : '', eq: PI + ' = ' + twoRow(p), note: 'minden elem alatt a képe áll' }] };
+  if (L === 3) {
+    if (Math.random() < .4) { const q = inverse(p); if (String(q) === String(p)) return genCiklus(L);
+      return { code: 'ciklus', kind: 'Inverz permutáció', ask: 'Add meg a permutáció inverzét, vagyis azt a permutációt, amely visszaállítja az eredeti sorrendet! <span class="disp">' + PI + ' = ' + twoRow(p) + '</span>', ans: PI + sup('−1') + ' = ' + twoRow(q), v: q.join(), solFig: fig(graphFig(q), 'Az inverz gráfja: ugyanaz, mint az eredetié, de minden nyíl megfordul.'), hint: 'Cseréld fel a két sort, aztán rendezd az oszlopokat a felső sor szerint.', steps: [{ lbl: 'Írd be az inverz alsó sorát!', line: PI + sup('−1') + ' = ' + fillRow(n), slots: rowSlots(q), quick: true, hint: 'Keresd meg az 1-est az alsó sorban: a felette álló szám lesz az 1 képe az inverzben.', say: z => String(z) === String(p) ? 'Ez maga az eredeti permutáció.' : '', rows: [{ eq: mat([p, range(1, n)]), note: 'a két sort felcseréljük' }, { eq: PI + sup('−1') + ' = ' + twoRow(q), note: 'az oszlopokat a felső sor szerint rendezzük' }] }] }; }
+    let s; do { s = randPerm(n); } while (String(s) === String(range(1, n)) || String(s) === String(p)); const q = p.map(v => s[v - 1]), rev = s.map(v => p[v - 1]); if (String(q) === String(rev)) return genCiklus(L);
+    return { code: 'ciklus', kind: 'Permutációk egymás után', ask: 'Melyik permutációt kapjuk, ha <b>előbb</b> ' + M(PI) + '-t, <b>utána</b> ' + M('σ') + '-t hajtjuk végre? <span class="disp">' + '<span style="white-space:nowrap">' + PI + ' = ' + twoRow(p) + ',</span> &nbsp; <span style="white-space:nowrap">σ = ' + twoRow(s) + '</span></span>', ans: twoRow(q), v: q.join(), solFig: fig(graphFig(q), 'Az eredmény gráfja.'), hint: 'Kövesd végig az elemeket: 1 → π(1) → σ(π(1)).', steps: [{ lbl: 'Írd be az eredmény alsó sorát!', line: fillRow(n), slots: rowSlots(q), quick: true, hint: 'π szerint 1 → ' + p[0] + '. Most keresd meg ' + az(p[0]) + ' ' + M(p[0]) + ' képét σ táblázatában, és azt írd az 1 alá!', say: z => String(z) === String(rev) ? 'Fordított sorrendben hajtottad végre: előbb π következik, utána σ.' : '', rows: [{ eq: range(1, n).map(i => i + '→' + p[i - 1] + '→' + q[i - 1]).join(', &nbsp;'), note: 'előbb π, utána σ' }, { eq: twoRow(q), note: '' }] }] }; }
+  return { code: 'ciklus', kind, ask: 'Írd fel a permutációt ciklusos (rövid) alakban! <span class="disp">' + PI + ' = ' + twoRow(p) + '</span>', ans: PI + ' = ' + cycHtml(C), v: cycHtml(C), solFig: fig(graphFig(p), 'A permutáció gráfja: minden ciklus egy körbejárás.'), hint: 'Indulj az 1-ből, és mindig lépj az elem képére, amíg vissza nem érsz.', steps: [
+    { lbl: 'Hány elem marad a helyén (hány fix elem van)?', line: '{0}', slots: [small(fix, 'fix elemek száma')], hint: 'Fix az az elem, amely alatt önmaga áll.', eq: 'fix elemek száma: ' + fix, note: 'ahol a két sorban ugyanaz áll' },
+    { lbl: 'Írd fel a ciklusokat!', line: PI + ' = {0}', slots: [cycSlot(p)], quick: true, tip: 'Például (1 3 2)(4 5). A fix elemeket kiírhatod vagy el is hagyhatod, a ciklust bármelyik elemével kezdheted.', hint: 'Indulj az 1-ből: 1 → ' + p[0] + (p[0] !== 1 ? ' → ' + p[p[0] - 1] : '') + ' … Ha visszaértél, zárd be a zárójelet, és folytasd a legkisebb kimaradt elemmel.', eq: PI + ' = ' + cycHtml(C), note: 'minden elem után a képe áll' },
+    { lbl: 'Milyen hosszú a leghosszabb ciklus?', line: '{0}', slots: [small(long, 'ciklus hossza')], hint: 'A ciklus hossza a benne álló elemek száma.', eq: PI + ' = ' + cycHtml(C), note: 'a leghosszabb ciklus hossza ' + long }] };
+}
+const ISZAVAK = { 1: ['ATOM', 'BOHR', 'NORMA', 'FERMI'], 2: ['VEKTOR', 'EUKLID', 'JORDAN', 'TENZOR'], 3: ['KVANTUM', 'KOMPLEX', 'SPEKTRUM'] };   // csupa különböző, ékezet nélküli betű
+const invOf = q => q.map((v, i) => q.slice(i + 1).filter(z => z < v).length);
+function crossFig(q, lab) {                           // alul az új sorrend, a metszéspontok az inverziók
+  const n = q.length, W = 56, H = 130; let best = null;
+  for (let t = 0; t < 80; t++) {                      // kis eltolásokkal elkerüljük, hogy több metszéspont egybeessen
+    const X = range(0, n - 1).map(i => 30 + i * W + (t ? (Math.random() - .5) * 26 : 0)), Y = range(0, n - 1).map(i => 30 + i * W + (t ? (Math.random() - .5) * 26 : 0)), pts = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (q[i] > q[j]) { const a1 = X[q[i] - 1], a2 = X[q[j] - 1], u = (a1 - a2) / ((a1 - a2) + (Y[j] - Y[i])); pts.push([a1 + (Y[i] - a1) * u, 32 + (H - 34) * u]); }
+    let m = 99; pts.forEach((a, i) => pts.slice(i + 1).forEach(b => { m = Math.min(m, Math.hypot(a[0] - b[0], a[1] - b[1])); }));
+    if (!best || m > best.m) best = { m, X, Y, pts };
+  }
+  const { X, Y, pts } = best;
+  return svg(n * W + 8, H + 32, q.map((v, i) => '<line x1="' + X[v - 1].toFixed(1) + '" y1="32" x2="' + Y[i].toFixed(1) + '" y2="' + (H - 2) + '" stroke="currentColor" stroke-width="1.5"/>').join('') + pts.map(p => '<circle class="penf" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4"/>').join('') +
+    X.map((x, i) => '<text x="' + x.toFixed(1) + '" y="22" text-anchor="middle" font-size="19">' + lab[i] + '</text>').join('') + Y.map((x, i) => '<text x="' + x.toFixed(1) + '" y="' + (H + 20) + '" text-anchor="middle" font-size="19">' + lab[q[i] - 1] + '</text>').join(''), 'az azonos elemeket összekötő vonalak, a metszéspontok jelölik az inverziókat');
+}
+function genInver(L) {
+  let q, lab, ask; const kind = 'Inverziószám, paritás';
+  if (Math.random() < .3) { const w = pick(ISZAVAK[L]).split(''); lab = w.slice().sort(); q = w.map(c => lab.indexOf(c) + 1); ask = 'Hány betűpár áll inverzióban ' + aZ(w[0]) + M(w.join('')) + ' szóban, ha az alapsorrend az ábécé?'; }
+  else { const n = L === 1 ? 4 : L === 2 ? r(5, 6) : r(7, 8); do { q = randPerm(n); } while (sum(invOf(q)) < 2); lab = range(1, n).map(String);
+    ask = L === 1 || Math.random() < .5 ? 'Határozd meg a permutáció inverziószámát! <span class="disp">' + PI + ' = ' + twoRow(q) + '</span>' : 'Hány számpár áll inverzióban, ha az alapsorrend a növekvő sorrend? <span class="disp">' + q.join(' ') + '</span>'; }
+  const c = invOf(q), t = sum(c), n = q.length, odd = t % 2 === 1, sh2 = q.map(v => lab[v - 1]);
+  const F = fig(crossFig(q, lab), 'Felül az alapsorrend, alul az új sorrend. Minden metszéspont egy inverzió: összesen ' + t + '.');
+  return { code: 'inver', kind, ask, ans: I('I') + '(' + PI + ') = ' + t + ', a permutáció ' + (odd ? 'páratlan' : 'páros'), v: t, solFig: F, hint: 'Menj végig a soron, és minden elemnél számold meg, hány nála kisebb (előrébb való) áll mögötte.', steps: [
+    { lbl: 'Minden elem alá írd oda, hány olyan elem áll mögötte, amelynek az alapsorrendben előtte kellene állnia!', line: '<span class="lehm" style="grid-template-columns:auto repeat(' + (n - 1) + ',auto) auto"><small>az elem</small>' + sh2.map(x => '<span>' + x + '</span>').join('') + '<small>mögötte hány kisebb?</small>' + range(0, n - 2).map(i => '<span>{' + i + '}</span>').join('') + '<span>0</span></span>', slots: c.slice(0, -1).map((v, i) => small(v, sh2[i] + ' mögött álló kisebbek')),
+      hint: 'Az első elem ' + M(sh2[0]) + '. Nézd végig a mögötte állókat: melyek kerülnének eléje az alapsorrendben? Az utolsó mögött már nincs semmi, ezért ott 0 áll.', eq: c.join(', '), note: 'az egyes elemek mögött álló kisebbek száma' },
+    { lbl: 'Mennyi az inverziószám?', line: I('I') + '(' + PI + ') = {0}', slots: [small(t, 'inverziószám')], quick: true, hint: 'Add össze az előbb kapott számokat.', say: v => String(v[0]) === String(n * (n - 1) / 2 - t) ? 'Ez éppen a jó sorrendben álló párok száma.' : '', eq: I('I') + '(' + PI + ') = ' + c.join(' + ') + ' = ' + t, note: 'az inverziók száma' },
+    { lbl: 'Páros vagy páratlan a permutáció?', choice: { opts: [{ id: 'ps', t: 'Páros' }, { id: 'pt', t: 'Páratlan' }], a: odd ? 'pt' : 'ps', why: () => 'A permutáció paritása megegyezik az inverziószám (' + t + ') paritásával.', good: 'Így van!' }, hint: 'Az inverziószám paritása dönt.', eq: t + (odd ? ' páratlan' : ' páros'), note: 'ezért a permutáció is ' + (odd ? 'páratlan' : 'páros') }] };
+}
+
+const TOPICS = [
+  { id: 'fakt', name: 'Faktoriális', ex: I('n') + '! = 1·2·…·' + I('n'), gen: genFakt },
+  { id: 'perm', name: 'Permutációk', ex: 'sorbarendezés', gen: L => Math.random() < .5 ? genPerm(L) : genPermi(L) },
+  { id: 'var', name: 'Variációk', ex: 'választás, sorrenddel', gen: L => Math.random() < .5 ? genVar(L) : genVari(L) },
+  { id: 'komb', name: 'Kombinációk', ex: 'választás, sorrend nélkül', gen: L => Math.random() < .5 ? genKomb(L) : genKombi(L) },
+  { id: 'mind', name: 'Melyik képlet kell?', ex: 'vegyes összeszámlálás', gen: L => pick([genPerm, genPermi, genVar, genVari, genKomb, genKombi])(L) },
+  { id: 'racs', name: 'Betűtáblázat', ex: 'szavak kiolvasása', gen: genRacs },
+  { id: 'binom', name: 'Binomiális tétel', ex: '(' + I('a') + ' + ' + I('b') + ')' + sup(I('n')), gen: genBinom },
+  { id: 'ciklus', name: 'Ciklusok', ex: PI + ' = (1 2 4)(3)', gen: genCiklus },
+  { id: 'inver', name: 'Inverziók, paritás', ex: I('I') + '(' + PI + ')', gen: genInver }
+];
+function makeTask(topic, level, prevKey) {
+  const T = TOPICS.find(t => t.id === topic); let q, g = 0;
+  do { q = T.gen(level); q.key = q.ask + q.v; } while (q.key === prevKey && ++g < 30);
+  return q;
+}
+// ENGINE END
+
+const n_ = I('n'), k_ = I('k');
+const F6 = {
+  perm: 'P' + sub(n_) + ' = ' + n_ + '!',
+  permi: 'P' + sub(n_) + sup(k_ + '₁, ' + k_ + '₂, …') + ' = ' + fr(n_ + '!', k_ + '₁!·' + k_ + '₂!·…'),
+  var: 'V' + sub(n_) + sup(k_) + ' = ' + fr(n_ + '!', '(' + n_ + '−' + k_ + ')!'),
+  vari: 'V' + sub(n_) + sup(k_ + ', i') + ' = ' + n_ + sup(k_),
+  komb: 'C' + sub(n_) + sup(k_) + ' = ' + bin(n_, k_) + ' = ' + fr(n_ + '!', k_ + '!·(' + n_ + '−' + k_ + ')!'),
+  kombi: 'C' + sub(n_) + sup(k_ + ', i') + ' = ' + bin(n_ + '+' + k_ + '−1', k_)
+};
+const RULES = {
+  fakt: { title: 'Faktoriális', big: n_ + '! = 1·2·…·(' + n_ + '−1)·' + n_ + ', &nbsp; 0! = 1', text: 'Mivel n! = n·(n−1)!, a faktoriálisok hányadosában szinte minden tényező kiesik. Mindig a nagyobbik faktoriálist írd fel a kisebbik segítségével.', ref: '1.1.1. Faktoriális, 1. oldal' },
+  perm: { title: 'Ismétlés nélküli permutáció', big: F6.perm, text: 'Különböző elemek sorba rendezése, minden elemet felhasználunk. Az első helyre n-féle elem kerülhet, a másodikra már csak n−1, és így tovább.', ref: '1.1.2., 2. oldal' },
+  permi: { title: 'Ismétléses permutáció', big: F6.permi, text: 'Minden elemet sorba rakunk, de vannak közöttük egyformák. Az egyformák cseréje nem ad új sorrendet, ezért csoportonként elosztunk a cserék számával.', ref: '1.1.3., 2–3. oldal' },
+  var: { title: 'Ismétlés nélküli variáció', big: F6.var + ' = ' + n_ + '·(' + n_ + '−1)·…·(' + n_ + '−' + k_ + '+1)', text: 'n különböző elemből k darabot választunk, a sorrend számít, és minden elem legfeljebb egyszer szerepelhet.', ref: '1.1.4., 3. oldal' },
+  vari: { title: 'Ismétléses variáció', big: F6.vari, text: 'k helyet töltünk ki, minden helyre n-féle elem kerülhet, és a sorrend számít. Egy elem többször is szerepelhet.', ref: '1.1.5., 3–4. oldal' },
+  komb: { title: 'Ismétlés nélküli kombináció', big: F6.komb, text: 'n különböző elemből k darabot választunk, a sorrend nem számít. A variációk számát ezért elosztjuk a k elem k! sorrendjével.', ref: '1.1.6–1.1.7., 4. oldal' },
+  kombi: { title: 'Ismétléses kombináció', big: F6.kombi, text: 'n-féle elemből k darabot választunk, egy fajtából többet is lehet, és a sorrend nem számít.', ref: '1.1.8., 5. oldal' },
+  racs: { title: 'Utak megszámolása', big: bin('összes lépés', 'lefelé lépések'), text: 'Egy kiolvasás a jobbra és lefelé lépések sorrendje. Téglalap alakú táblázatnál a lefelé lépések helyét választjuk ki, háromszög alakúnál minden lépés szabadon jobbra vagy lefelé visz.', ref: '1.4., 10. és 22. feladat (8–9. oldal)' },
+  binom: { title: 'Binomiális tétel', big: '(' + I('a') + '+' + I('b') + ')' + sup(n_) + ' = ' + bin(n_, 0) + I('a') + sup(n_) + ' + ' + bin(n_, 1) + I('a') + sup(n_ + '−1') + I('b') + ' + … + ' + bin(n_, n_) + I('b') + sup(n_), text: 'Az együtthatók a Pascal-háromszög n-hez tartozó sorában állnak. Az a kitevője tagonként eggyel csökken, a b kitevője eggyel nő, az összegük mindig n. Különbségnél b negatív.', ref: '1.2. Binomiális tétel, 5. oldal' },
+  ciklus: { title: 'Permutációk felírása', big: PI + ' = ' + mat([[1, 2, 3, 4], [2, 4, 3, 1]]) + ' = (1 2 4)(3)', text: 'A kétsoros alakban minden elem alatt a képe áll. A ciklusos alakban minden elemet a képe követ, az utolsó elem képe pedig az első. Az egyelemű ciklus fix elemet jelöl, a kételemű ciklus neve transzpozíció.', ref: '1.3. Permutációk, 5–6. oldal' },
+  inver: { title: 'Inverziószám és paritás', big: I('i') + ' &lt; ' + I('j') + ', de ' + PI + '(' + I('i') + ') &gt; ' + PI + '(' + I('j') + ')', text: 'Két elem inverzióban áll, ha az alapsorrendhez képest felcserélődött a sorrendjük. Az inverziók száma I(π). A permutáció páros, ha I(π) páros, és páratlan, ha I(π) páratlan. Erre épül majd a determináns előjelszabálya.', ref: '1.3., 31–32. definíció, 7. oldal' }
+};
+LA.page({
+  key: 'linalg.osszeszamlalas.v1',
+  title: 'Összeszámlálás és permutációk', sub: 'Faktoriális, permutációk, variációk, kombinációk, binomiális tétel, inverziók.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'A hat alapeset egy táblázatban', html: '<table class="tbl"><tr><th></th><th>Ismétlés nélkül</th><th>Ismétléssel</th></tr><tr><th>Permutáció<br><small>minden elem, sorrendben</small></th><td class="f">' + F6.perm + '</td><td class="f">' + F6.permi +
+    '</td></tr><tr><th>Variáció<br><small>k elem, sorrendben</small></th><td class="f">' + F6.var + '</td><td class="f">' + F6.vari + '</td></tr><tr><th>Kombináció<br><small>k elem, sorrend nélkül</small></th><td class="f">' + F6.komb + '</td><td class="f">' + F6.kombi +
+    '</td></tr></table><p class="ref">Az elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: Lineáris algebra fizikusoknak, 1. fejezet.</p>' }
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'la_szamlalas' });</script>
+</body></html>

@@ -1,0 +1,21 @@
+# Lineáris algebra
+
+Felsőfokú gyakorlóanyag, a középiskolai témaköröktől elkülönítve. A webfelgen.hu-n csak azok az osztályok látják,
+amelyeknek a tanár a **Témakörös gyakorlás** oldalon bekapcsolta. A LisTib.github.io menüjében szándékosan nem szerepel.
+
+Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra fizikusoknak*. A feladatok saját szövegezésűek, véletlen adatokkal.
+
+| Mappa | Altéma | Témakör-kód |
+|---|---|---|
+| `osszeszamlalas/` | Összeszámlálás és permutációk (1. fejezet) | `la_szamlalas` |
+
+## Új altéma
+
+1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/matrix/`), benne `index.html`.
+2. Az oldal csak a feladatait és a szabályait adja meg, a felületet a `kozos/la.js` építi fel (`LA.page({...})`, leírás a fájl elején).
+3. A feladattípusok nevei a webfelgen `gamify.py` fájljának `TASK_LABELS` részébe kerülnek.
+4. A szerveren `bash deploy_gyakorlok.sh`: az altéma „Hamarosan” jelzése magától „Gyakorlás” gombra vált.
+
+## Ellenőrzés
+
+    node osszeszamlalas/tests/verify.js          # a „pelda” szóval kiírja a mintafeladatokat is
