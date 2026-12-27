@@ -174,6 +174,9 @@ const LA = (() => {
     if (o.fill) b += '<polygon class="penf pen" fill-opacity=".22" stroke-width="1.8" points="' + o.fill.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '"/>';
     if (o.circ) b += '<circle class="pen" cx="' + X(o.circ.x) + '" cy="' + Y(o.circ.y) + '" r="' + (o.circ.r * u).toFixed(1) + '" fill="none" stroke-width="2"/>';
     if (o.line) { const [p, q] = o.line, dx = q[0] - p[0], dy = q[1] - p[1], T = []; [[0, dx], [1, dy]].forEach(([i, d]) => { if (d) [-o.R, o.R].forEach(e => { const t = (e - p[i]) / d, w = [p[0] + t * dx, p[1] + t * dy]; if (Math.max(Math.abs(w[0]), Math.abs(w[1])) <= o.R + 1e-9) T.push([t, w]); }); }); T.sort((a, c) => a[0] - c[0]); if (T.length > 1) b += '<path class="pen" stroke-width="2" d="M' + [T[0], T[T.length - 1]].map(e => X(e[1][0]) + ' ' + Y(e[1][1])).join('L') + '"/>'; }
+    (o.lines || []).forEach(({ p, q, cls }) => { const d = [q[0] - p[0], q[1] - p[1]], T = []; d.forEach((e, i) => { if (e) [-o.R, o.R].forEach(w => { const t = (w - p[i]) / e, z = [p[0] + t * d[0], p[1] + t * d[1]]; if (Math.max(Math.abs(z[0]), Math.abs(z[1])) <= o.R + 1e-9) T.push([t, z]); }); }); T.sort((a, c) => a[0] - c[0]); if (T.length > 1) b += '<path fill="none" stroke-width="' + (cls === 'thick' ? 6 : 2.2) + '" style="stroke:' + (cls === 'alt' ? 'currentColor' : 'var(--pen)') + '"' + (cls === 'thick' ? ' opacity=".35"' : cls === 'dash' ? ' stroke-dasharray="7 5"' : '') + ' d="M' + [T[0], T[T.length - 1]].map(e => X(e[1][0]) + ' ' + Y(e[1][1])).join('L') + '"/>'; });
+    if (o.curve) b += '<path class="pen" fill="none" stroke-width="2.2" d="M' + o.curve.filter(w => Math.abs(w[1]) <= o.R).map(w => X(w[0]) + ' ' + Y(w[1])).join('L') + '"/>';
+    (o.segs || []).forEach(([p, q]) => { b += '<path stroke="currentColor" stroke-dasharray="3 3" fill="none" d="M' + X(p[0]) + ' ' + Y(p[1]) + 'L' + X(q[0]) + ' ' + Y(q[1]) + '"/>'; });
     if (o.poly) b += '<polygon class="pen" points="' + o.poly.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="none" stroke-width="1.5"/>';
     if (o.arc) { const a = o.arc, q = 26, f = Math.abs(a - Math.PI) < .1 ? a * .35 : a / 2; b += '<path class="pen" d="M' + (c + q) + ' ' + c + 'A' + q + ' ' + q + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 0 ' + (c + q * Math.cos(a)).toFixed(1) + ' ' + (c - q * Math.sin(a)).toFixed(1) + '" fill="none" stroke-width="2"/><text class="p lab" x="' + (c + 39 * Math.cos(f)).toFixed(1) + '" y="' + (c - 39 * Math.sin(f) + 5).toFixed(1) + '" text-anchor="middle" font-size="15" font-style="italic">φ</text>'; }
     (o.pts || []).forEach(p => { const x = c + p.x * u, y = c - p.y * u, L = Math.hypot(x - c, y - c) || 1, dx = (x - c) / L, dy = (y - c) / L, k = p.cls === 'alt' ? 'currentColor' : 'var(--pen)';
@@ -212,6 +215,8 @@ const LA = (() => {
   const det = m => m.length === 1 ? m[0][0] : m[0].reduce((q, x, j) => x ? q + (j % 2 ? -1 : 1) * x * det(m.slice(1).map(w => w.filter((_, k) => k !== j))) : q, 0);
   const grid = (m, cls) => '<span class="mat' + cls + '" style="grid-template-columns:repeat(' + m[0].length + ',auto)">' + m.map(w => w.map(x => '<span class="c">' + (typeof x === 'number' ? num(x) : x) + '</span>').join('')).join('') + '</span><!--/m-->';
   const matH = m => grid(m, ''), detH = m => grid(m, ' det');
+  /* bővített mátrix: a k. oszlop elé függőleges vonal kerül */
+  const augH = (m, k) => grid(m.map(w => w.map((x, j) => j === k ? '<i class="sep"></i>' + (typeof x === 'number' ? num(x) : x) : x)), '');
 
   /* ===== Térbeli ábra, húzással és a nyilakkal elforgatható =====
      o: { vecs: [{v, lab, cls: 'alt'|'soft', from}], polys: [[pont, ...]], box: pont (koordinátadoboz), pts: [{p, lab}], lines: [[p, q]], noGrid } */
@@ -472,6 +477,6 @@ const LA = (() => {
     renderTopics(); renderOpts(); renderTally(); newTask();
     window.__la = { get task() { return cur; }, get ui() { return ui; }, get step() { return step(); } };   // teszteléshez
   }
-  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin, det, detH, matH, page };
+  return { r, pick, shuffle, range, fact, binom, parse, check, esc, num, I, fr, bin, mat, az, fig, svg, rowsOf, parseC, real, angle, cplx, plane, space, gcd, nz, R, toR, mulR, divR, rt, rh, rtx, rs, ang, as, cosT, sinT, lin, det, detH, matH, augH, page };
 })();
 if (typeof module !== 'undefined') module.exports = LA;

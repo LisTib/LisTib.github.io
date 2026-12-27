@@ -204,3 +204,8 @@ body {
 /* A megadott adatok és a szabályok képletei se vágódjanak le */
 .ask .disp, #rule .big { white-space: normal; }
 .op { font-family: 'Cambria Math', 'STIX Two Math', 'DejaVu Sans', sans-serif; font-style: normal; font-size: .9em; }
+.mat .c { position: relative; }
+.mat .sep { position: absolute; left: -.42em; top: -.2em; bottom: -.2em; border-left: 1.5px solid currentColor; }
+.sys { display: inline-block; border-right: 2px solid currentColor; border-radius: 0 .5em .5em 0; padding: .1em .6em .1em 0; }
+.sys > span { display: block; white-space: nowrap; }
+@media (max-width: 640px) { .mat .sep { left: -.24em; } }
