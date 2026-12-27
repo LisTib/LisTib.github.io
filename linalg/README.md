@@ -7,6 +7,7 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 
 | Mappa | Altéma | Témakör-kód |
 |---|---|---|
+| `jelolesek/` | Szumma, produktum és indexes jelölések (bevezető, 13. fejezet) | `la_jelolesek` |
 | `osszeszamlalas/` | Összeszámlálás és permutációk (1. fejezet) | `la_szamlalas` |
 | `komplex/` | Komplex számok (2. fejezet) | `la_komplex` |
 | `vektor3d/` | Vektorok 3D-ben (3. fejezet) | `la_vektor3d` |
@@ -29,6 +30,7 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 
 ## Ellenőrzés
 
+    node jelolesek/tests/verify.js
     node euklideszi/tests/verify.js
     node bilinearis/tests/verify.js
     node dualis/tests/verify.js
