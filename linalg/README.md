@@ -15,16 +15,18 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 | `vektorter/` | Vektorterek (6. fejezet) | `la_vektorter` |
 | `egyenletrendszer/` | Lineáris egyenletrendszerek (7. fejezet) | `la_egyenletr` |
 | `lekepezes/` | Lineáris leképezések (8. fejezet) | `la_lekepezes` |
+| `sajatertek/` | Sajátérték, sajátvektor (9. fejezet) | `la_sajatertek` |
 
 ## Új altéma
 
-1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/sajatertek/`), benne `index.html`.
+1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/dualis/`), benne `index.html`.
 2. Az oldal csak a feladatait és a szabályait adja meg, a felületet a `kozos/la.js` építi fel (`LA.page({...})`, leírás a fájl elején).
 3. A feladattípusok nevei a webfelgen `gamify.py` fájljának `TASK_LABELS` részébe kerülnek.
 4. A szerveren `bash deploy_gyakorlok.sh`: az altéma „Hamarosan” jelzése magától „Gyakorlás” gombra vált.
 
 ## Ellenőrzés
 
+    node sajatertek/tests/verify.js
     node lekepezes/tests/verify.js
     node egyenletrendszer/tests/verify.js
     node vektorter/tests/verify.js
