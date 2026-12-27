@@ -18,16 +18,18 @@ Elméleti háttér: Görbe Tamás Ferenc – Gyémánt Iván: *Lineáris algebra
 | `sajatertek/` | Sajátérték, sajátvektor (9. fejezet) | `la_sajatertek` |
 | `dualis/` | Lineáris funkcionálok, duális tér (10. fejezet) | `la_dualis` |
 | `bilinearis/` | Bilineáris függvények, ortogonalizálás (11. fejezet) | `la_bilinearis` |
+| `euklideszi/` | Euklideszi terek (12. fejezet) | `la_euklideszi` |
 
 ## Új altéma
 
-1. Új mappa a `gamify.py` `LINALG` listájában megadott néven (például `linalg/euklideszi/`), benne `index.html`.
+1. Új mappa a `gamify.py` `LINALG` listájába felvett új sorban megadott néven, benne `index.html`.
 2. Az oldal csak a feladatait és a szabályait adja meg, a felületet a `kozos/la.js` építi fel (`LA.page({...})`, leírás a fájl elején).
 3. A feladattípusok nevei a webfelgen `gamify.py` fájljának `TASK_LABELS` részébe kerülnek.
 4. A szerveren `bash deploy_gyakorlok.sh`: az altéma „Hamarosan” jelzése magától „Gyakorlás” gombra vált.
 
 ## Ellenőrzés
 
+    node euklideszi/tests/verify.js
     node bilinearis/tests/verify.js
     node dualis/tests/verify.js
     node sajatertek/tests/verify.js
