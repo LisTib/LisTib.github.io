@@ -12,6 +12,9 @@ A webfelgen.hu-n csak azok az osztályok látják, amelyeknek a tanár a **Téma
 | `aszimptota/` | Végtelen határérték véges helyen, függőleges aszimptota, Rendőr-elv | `ca_aszimptota` | K1F_2026_02, 1–6. oldal |
 | `vegtelenben/` | Határérték a végtelenben, vízszintes aszimptota | `ca_vegtelenben` | K1F_2026_02, 6–13. oldal |
 | `folytonossag/` | Folytonosság, szakadások, Bolzano–Darboux- és Weierstrass-tétel | `ca_folytonossag` | K1F_2026_03 |
+| `derivalas/` | A derivált definíciója, deriválási szabályok, magasabb rendű deriváltak | `ca_derivalas` | K1F_2026_04 |
+| `erinto/` | Érintő, lineáris közelítés, L’Hospital-szabály | `ca_erinto` | K1F_2026_04 |
+| `fuggvenyvizsgalat/` | Monotonitás, szélsőértékek, konvexitás, inflexió | `ca_fuggvenyvizsgalat` | K1F_2026_05 |
 
 A feladatok saját szövegezésűek, véletlen adatokkal.
 
@@ -29,3 +32,6 @@ A feladatok saját szövegezésűek, véletlen adatokkal.
     node aszimptota/tests/verify.js
     node vegtelenben/tests/verify.js
     node folytonossag/tests/verify.js
+    node derivalas/tests/verify.js
+    node erinto/tests/verify.js
+    node fuggvenyvizsgalat/tests/verify.js

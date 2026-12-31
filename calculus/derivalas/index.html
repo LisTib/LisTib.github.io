@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deriválás – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=3">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=4"></script>
+<script>
+/* ===== 6. altéma: deriválás =====
+   Elméleti háttér: a K1F_2026_04 segédanyag (1–2., 4–9. és 11–18. oldal).
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { func, graph, LIM, PW } = CA;
+const { topOp, autoDom, sfr, sj, pz, co, rtn, KD, par, pe, pro, CH, KN, KF, M, D, nw, sup, sub, x_, ph, pt, pv, pmul, addR, T, S, Q, QO, pn, lr, int, maker } = CA.kit;
+const f_ = I('f'), g_ = I('g'), F_ = I('F'), G_ = I('G'), F = f_ + '(' + x_ + ')', dF = f_ + '′(' + x_ + ')', x0_ = x_ + sub(0), fa = a => f_ + '(' + num(a) + ')', dfa = a => f_ + '′(' + num(a) + ')', e_ = I('e'), L_ = (a, e, s) => LIM(typeof a === 'number' ? num(a) : a, e, s), K = { keys: KD }, W = { w: 'xwide' };
+const dp = c => c.length < 2 ? [0] : c.slice(0, -1).map((k, i) => k * (c.length - 1 - i)), fs = (t, lab, dom, o = {}) => func(t, t, lab, { dom, ...W, ...o });
+const DER = 'Deriváld a függvényt!', FIN = (dh, dt, dom, hint, note, pre = '') => S('Írd fel a derivált függvényt!', dF + ' = {0}', [fs(dt, 'a derivált', dom)], hint, dF + ' = ' + pre + dh, note, { ...K, ...Q });
+
+/* ---------- Definíció szerint ---------- */
+const DEFH = M(f_ + '′(' + x0_ + ') = ' + LIM(x0_, fr(F + ' − ' + f_ + '(' + x0_ + ')', x_ + ' − ' + x0_)));
+function genDef(L) {
+  if (L === 1) {
+    const a = pick([1, 1, 2, 3, -1, -2]), b = r(-6, 6), c = r(-6, 6), x0 = r(-4, 5), P = [a, b, c], v = pv(P, x0), N = [a, b, c - v], q = [a, a * x0 + b], m = 2 * a * x0 + b, u = ph([1, -x0]);
+    return T('defp', 'Derivált definíció szerint', 'Számítsd ki definíció szerint a függvény deriváltját az ' + M(x0_ + ' = ' + num(x0)) + ' helyen!' + D(F + ' = ' + ph(P)), dfa(x0) + ' = ' + num(m), [
+      S('Mennyi a függvényérték ezen a helyen?', fa(x0) + ' = {0}', [int(v, 'függvényérték')], 'Helyettesíts be.', fa(x0) + ' = ' + num(v), 'érintési pont', KN),
+      S('Alakítsd szorzattá a differenciahányados számlálóját!', F + ' − ' + pn(v) + ' = ' + pe(u) + '·({0})', [func(pt(q), pt(q), 'másik tényező')], 'A számláló: ' + M(ph(N)) + '. Ennek egyik gyöke biztosan ' + num(x0) + '.', F + ' − ' + pn(v) + ' = ' + ph(N) + ' = ' + pro(u, ph(q)), fr(0, 0) + ' típus', KF),
+      S('Egyszerűsíts, és számítsd ki a határértéket!', dfa(x0) + ' = ' + L_(x0, fr(F + ' − ' + fa(x0), u)) + ' = {0}', [int(m, 'a derivált értéke')], 'Az egyszerűsítés után: ' + M(L_(x0, pe(ph(q)))) + '.', dfa(x0) + ' = ' + L_(x0, pe(ph(q))) + ' = ' + num(m), 'az érintő meredeksége', { ...KN, ...Q })], { hint: DEFH, solFig: tang(x => pv(P, x), x0, v, m) });
+  }
+  if (L === 2) {
+    if (Math.random() < .55) { const a = pick([1, 1, 2, 3, -1, -2]), m = r(1, 5), x0 = r(-4, 5), b = m * m - a * x0, v = R(a, 1, 2 * m), u = ph([1, -x0]), w = rt(ph([a, b])), wt = '√(' + pt([a, b]) + ')', B = w + ' + ' + m, dom = a > 0 ? [x0 + .1, x0 + 4] : [x0 - 4, x0 - .1];
+      return T('defr', 'Gyökfüggvény és reciprok definíció szerint', 'Számítsd ki definíció szerint a függvény deriváltját az ' + M(x0_ + ' = ' + num(x0)) + ' helyen!' + D(F + ' = ' + w), dfa(x0) + ' = ' + rh(v), [
+        S('Mennyi a függvényérték ezen a helyen?', fa(x0) + ' = {0}', [int(m, 'függvényérték')], 'Helyettesíts be a gyök alá.', fa(x0) + ' = ' + rt(m * m) + ' = ' + m, 'érintési pont', KN),
+        S('Gyöktelenítsd a differenciahányadost, és egyszerűsíts!', fr(w + ' − ' + m, u) + ' = {0}', [func(a + '/(' + wt + '+' + m + ')', a + '/(' + wt + '+' + m + ')', 'egyszerűsített alak', { dom, ...W })], 'Bővíts ezzel: ' + M(par(B)) + '. A számláló: ' + M(par(ph([a, b])) + ' − ' + m * m + ' = ' + num(a) + pe(u)) + '.', fr(w + ' − ' + m, u) + ' = ' + sfr(a, B), 'gyöktelenítés, egyszerűsítés', KF),
+        S('Számítsd ki a határértéket!', dfa(x0) + ' = {0}', [lr(v, 'a derivált értéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(x0)) + '.', dfa(x0) + ' = ' + L_(x0, sfr(a, B)) + ' = ' + rh(v), 'az érintő meredeksége', { ...KN, ...Q })], { hint: DEFH }); }
+    const c = nz(-6, 6), x0 = nz(-4, 4), v = R(c, 1, x0), d = R(-c, 1, x0 * x0), u = ph([1, -x0]);
+    return T('defr', 'Gyökfüggvény és reciprok definíció szerint', 'Számítsd ki definíció szerint a függvény deriváltját az ' + M(x0_ + ' = ' + num(x0)) + ' helyen!' + D(F + ' = ' + sfr(c, x_)), dfa(x0) + ' = ' + rh(d), [
+      S('Mennyi a függvényérték ezen a helyen?', fa(x0) + ' = {0}', [lr(v, 'függvényérték')], 'Helyettesíts be.', fa(x0) + ' = ' + rh(v), 'érintési pont', KN),
+      S('Hozz közös nevezőre, és egyszerűsítsd a differenciahányadost!', fr(F + ' − ' + pn(v), u) + ' = {0}', [func('(' + -c + ')/(' + x0 + '*x)', '(' + -c + ')/(' + x0 + '*x)', 'egyszerűsített alak', { dom: [6, 9], ...W })], 'A számláló közös nevezővel: ' + M(fr(num(c * x0) + ' − ' + pn(c) + x_, num(x0) + x_)) + '. Emeld ki belőle az ' + M(pe(u)) + ' tényezőt!', fr(F + ' − ' + pn(v), u) + ' = ' + sfr(-c * Math.sign(x0), co(Math.abs(x0), x_)), 'közös nevező, egyszerűsítés', KF),
+      S('Számítsd ki a határértéket!', dfa(x0) + ' = {0}', [lr(d, 'a derivált értéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(x0)) + '.', dfa(x0) + ' = ' + rh(d), 'az érintő meredeksége', { ...KN, ...Q })], { hint: DEFH });
+  }
+  let x0, l, q, rows, f, g, y, same; if (Math.random() < .4) { const a = r(-4, 4), k = nz(1, 4), m = r(-3, 3); x0 = a; l = m - k; q = m + k; y = m * a; const u = '|' + ph([1, -a]) + '|'; rows = lin([k, u], [m, x_]); f = g = x => k * Math.abs(x - a) + m * x; }
+  else { same = Math.random() < .5; let P, G; do { x0 = r(-3, 3); P = [pick([1, -1, 2]), r(-4, 4), r(-5, 5)]; l = 2 * P[0] * x0 + P[1]; y = pv(P, x0); if (Math.random() < .5) { q = same ? l : r(-5, 5); G = [q, y - q * x0]; } else { const a = pick([1, -1, 2, -2]), b = same ? l - 2 * a * x0 : r(-4, 4); G = [a, b, y - a * x0 * x0 - b * x0]; q = 2 * a * x0 + b; } } while ((l === q) !== same || G.every((z, i) => z === P[i - (3 - G.length) + 0]) && G.length === 3 || Math.abs(y) > 15 || G.some(z => Math.abs(z) > 20) || (G.length < 3 && !G[0])); rows = PW([[ph(P), x_ + ' ≤ ' + num(x0)], [ph(G), x_ + ' &gt; ' + num(x0)]]); f = x => pv(P, x); g = x => pv(G, x); }
+  const DQ = s => LIM(num(x0), fr(F + ' − ' + fa(x0), ph([1, -x0])), s), ok = l === q;
+  return T('defa', 'Differenciálható-e?', 'Differenciálható-e a függvény az ' + M(x0_ + ' = ' + num(x0)) + ' helyen?' + D(F + ' = ' + rows), ok ? 'igen, ' + dfa(x0) + ' = ' + num(l) : 'nem, mert ' + num(l) + ' ≠ ' + num(q), [
+    S('Mennyi a differenciahányados bal oldali határértéke?', DQ('−') + ' = {0}', [int(l, 'bal oldali határérték')], 'Balról az ' + M(x_ + ' &lt; ' + num(x0)) + ' ághoz tartozó képlet meredekségét keresd.', DQ('−') + ' = ' + num(l), 'meredekség balról', KN),
+    S('Mennyi a jobb oldali határértéke?', DQ('+') + ' = {0}', [int(q, 'jobb oldali határérték')], 'Jobbról az ' + M(x_ + ' &gt; ' + num(x0)) + ' ághoz tartozó képlet meredekségét keresd.', DQ('+') + ' = ' + num(q), 'meredekség jobbról', KN),
+    CH('Mi a következtetés?', [['i', 'Differenciálható, a derivált ez a közös érték'], ['n', 'Folytonos, de nem differenciálható'], ['f', 'Nem is folytonos']], ok ? 'i' : 'n', o => o === 'f' ? 'A két ág ugyanabban a pontban találkozik, tehát folytonos.' : 'Hasonlítsd össze a két kapott számot!', 'Differenciálható, ha a két féloldali határérték véges és egyenlő.', '<span style="font-family:var(--f-body);font-size:.85em">' + (ok ? 'differenciálható' : 'nem differenciálható') + '</span>', ok ? dfa(x0) + ' = ' + num(l) : num(l) + ' ≠ ' + num(q) + ': törés a grafikonon', Q)], { hint: 'Számítsd ki külön a bal és a jobb oldali differenciálhányadost.', solFig: fig(graph({ X: [x0 - 5, x0 + 5], Y: [y - 6, y + 6], cur: [{ f, b: x0 }, { f: g, a: x0 }], pts: [{ x: x0, y }], title: 'a függvény grafikonja' })) });
+}
+function tang(f, x0, y0, m) { return fig(graph({ X: [x0 - 5, x0 + 5], Y: [y0 - 6, y0 + 6], cur: [{ f, lab: 'f' }, { f: x => y0 + m * (x - x0), cls: 'alt' }], pts: [{ x: x0, y: y0 }], title: 'a függvény és az érintője' }), 'A sötét egyenes az érintő, a meredeksége ' + num(m) + '.'); }
+
+/* ---------- Elemi függvények, összeg, konstansszoros ----------
+   Egy tag: { h(c), t(c), dh(c), dt(c) } – a c-szeres függvény és a deriváltja */
+const xn = n => n === 0 ? '' : x_ + (n > 1 ? sup(n) : ''), sfR = (c, n, den) => { const q = R(c, 1, n); return sfr(q.n, q.d === 1 ? den : co(q.d, den)); };
+const E = {
+  pw: n => ({ h: c => co(c, xn(n)), t: c => `(${c})*x^${n}`, dh: c => n === 1 ? num(c) : co(c * n, xn(n - 1)), dt: c => `(${c * n})*x^${n - 1}` }),
+  rec: n => ({ h: c => sfr(c, xn(n)), t: c => `(${c})/x^${n}`, dh: c => sfr(-n * c, xn(n + 1)), dt: c => `(${-n * c})/x^${n + 1}` }),
+  gy: () => ({ h: c => co(c, rt(x_)), t: c => `(${c})*√x`, dh: c => sfR(c, 2, rt(x_)), dt: c => `(${c})/(2√x)` }),
+  gyn: n => ({ h: c => co(c, rtn(n, x_)), t: c => `(${c})*x^(1/${n})`, dh: c => sfR(c, n, rtn(n, xn(n - 1))), dt: c => `(${c})/(${n}*x^(${n - 1}/${n}))` }),
+  sin: () => ({ h: c => co(c, 'sin ' + x_), t: c => `(${c})*sin(x)`, dh: c => co(c, 'cos ' + x_), dt: c => `(${c})*cos(x)` }),
+  cos: () => ({ h: c => co(c, 'cos ' + x_), t: c => `(${c})*cos(x)`, dh: c => co(-c, 'sin ' + x_), dt: c => `(${-c})*sin(x)` }),
+  tg: () => ({ h: c => co(c, 'tg ' + x_), t: c => `(${c})*tg(x)`, dh: c => sfr(c, 'cos' + sup(2) + x_), dt: c => `(${c})/cos(x)^2` }),
+  ctg: () => ({ h: c => co(c, 'ctg ' + x_), t: c => `(${c})*ctg(x)`, dh: c => sfr(-c, 'sin' + sup(2) + x_), dt: c => `(${-c})/sin(x)^2` }),
+  ex: () => ({ h: c => co(c, e_ + sup(x_)), t: c => `(${c})*e^x`, dh: c => co(c, e_ + sup(x_)), dt: c => `(${c})*e^x` }),
+  ax: a => ({ h: c => (Math.abs(c) === 1 ? co(c, '') : num(c) + '·') + a + sup(x_), t: c => `(${c})*${a}^x`, dh: c => (Math.abs(c) === 1 ? co(c, '') : num(c) + '·') + a + sup(x_) + '·ln ' + a, dt: c => `(${c})*${a}^x*ln(${a})` }),
+  ln: () => ({ h: c => co(c, 'ln ' + x_), t: c => `(${c})*ln(x)`, dh: c => sfr(c, x_), dt: c => `(${c})/x` }),
+  xe: () => ({ h: c => co(c, x_ + sup(e_)), t: c => `(${c})*x^e`, dh: c => co(c, e_ + '·' + x_ + sup(e_ + '−1')), dt: c => `(${c})*e*x^(e-1)` }),
+  k: () => ({ h: c => num(c), t: c => `(${c})`, dh: () => '0', dt: () => '0' }),
+  ke: () => ({ h: c => co(c, e_ + sup(2)), t: c => `(${c})*e^2`, dh: () => '0', dt: () => '0' }),
+};
+const TB = { pw: M('(' + x_ + sup(I('n')) + ')′ = ' + I('n') + x_ + sup(I('n') + '−1')), sin: M('(sin ' + x_ + ')′ = cos ' + x_), cos: M('(cos ' + x_ + ')′ = −sin ' + x_), tg: M('(tg ' + x_ + ')′ = ' + fr(1, 'cos' + sup(2) + x_)), ctg: M('(ctg ' + x_ + ')′ = −' + fr(1, 'sin' + sup(2) + x_)), ex: M('(' + e_ + sup(x_) + ')′ = ' + e_ + sup(x_)), ax: M('(' + I('a') + sup(x_) + ')′ = ' + I('a') + sup(x_) + '·ln ' + I('a')), ln: M('(ln ' + x_ + ')′ = ' + fr(1, x_)) };
+const HT = { gy: M(rt(x_) + ' = ' + x_ + sup('1/2')) + ', ' + TB.pw, gyn: M(rtn(I('n'), x_) + ' = ' + x_ + sup('1/' + I('n'))) + ', ' + TB.pw, rec: M(fr(1, x_ + sup(I('n'))) + ' = ' + x_ + sup('−' + I('n'))) + ', ' + TB.pw, xe: 'itt a kitevő konstans: ' + TB.pw, k: 'konstans deriváltja 0', ke: M(e_ + sup(2)) + ' konstans, a deriváltja 0', ...TB };
+function genEl(L) {
+  let ks; if (L === 1) { const n = shuffle([2, 3, 4, 5]).slice(0, 2).sort((a, b) => b - a); ks = [['pw', n[0]], ['pw', n[1]], ['pw', 1], ['k']]; if (Math.random() < .3) ks.splice(2, 1); }
+  else if (L === 2) ks = shuffle([pick([['gy'], ['rec', r(1, 4)]]), pick([['sin'], ['cos']]), pick([['ex'], ['ln']]), ['pw', r(2, 4)]]).slice(0, 3);
+  else ks = [...shuffle([['ax', pick([2, 3, 5])], pick([['tg'], ['ctg']]), ['gyn', r(3, 5)], pick([['xe'], ['ke']]), ['rec', r(1, 5)], ['ln']]).slice(0, 3)];
+  const C = ks.map(() => nz(L === 1 ? -6 : -7, 7)), A = ks.map(k => E[k[0]](k[1])), fh = sj(A.map((a, i) => a.h(C[i]))), dh = sj(A.map((a, i) => a.dh(C[i]))), dt = A.map((a, i) => a.dt(C[i])).join('+'), ft = A.map((a, i) => a.t(C[i])).join('+'), dom = [.35, 1.45];
+  return T(['', 'el1', 'el2', 'el3'][L], ['', 'Polinom deriváltja', 'Elemi függvények összege', 'Gyökök, exponenciálisok, konstansok'][L], DER + D(F + ' = ' + fh), dF + ' = ' + dh, [
+    S('Deriváld tagonként!', A.map((a, i) => nw('(' + a.h(C[i]) + ')′ = {' + i + '}')).join(' &nbsp; '), A.map((a, i) => func(a.dt(C[i]), a.dt(C[i]), (i + 1) + '. tag deriváltja', { dom })), [...new Set(ks.map(k => HT[k[0]]))].join('; ') + '. A konstans szorzó megmarad.', A.map((a, i) => nw('(' + a.h(C[i]) + ')′ = ' + a.dh(C[i]))).join(', &nbsp; '), 'konstansszoros', { ...K, rows: A.map((a, i) => ({ eq: '(' + a.h(C[i]) + ')′ = ' + a.dh(C[i]), note: i ? '' : 'tagonként deriválunk' })) }),
+    FIN(dh, dt, dom, 'Összeg deriváltja a deriváltak összege.', 'összeg deriváltja')], { hint: 'Deriválj tagonként, a konstans szorzó megmarad.' });
+}
+
+/* ---------- Szorzat és hányados ---------- */
+const at1 = k => { const a = E[k[0]](k[1]); return { h: a.h(1), t: a.t(1), dh: a.dh(1), dt: a.dt(1), hint: HT[k[0]] }; }, pol = c => ({ h: ph(c), t: '(' + pt(c) + ')', dh: ph(dp(c)), dt: '(' + pt(dp(c)) + ')', hint: TB.pw });
+const mulh = (a, b) => a === '1' ? b : b === '1' ? a : a === '0' || b === '0' ? '0' : a === '−1' ? '−' + pz(b) : b === '−1' && !topOp(a) && a[0] !== '−' ? '−' + a : (a[0] === '−' && !topOp(a) ? a : pz(a)) + '·' + pz(b);
+function twoStep(code, kind, A, B, quo, extra = {}) {
+  const fh = quo ? fr(A.h, B.h) : mulh(A.h, B.h), top = sj([mulh(A.dh, B.h), quo ? '−' + pz(mulh(A.h, B.dh)) : mulh(A.h, B.dh)].map(z => z === '−0' ? '0' : z)), dh = quo ? fr(top, (/^ln |^sin |^cos /.test(B.h) ? B.h.replace(/^(\w+) /, '$1' + sup(2)) : /<sup>|<i>e/.test(B.h) || / /.test(B.h) ? par(B.h) + sup(2) : pe(B.h) + sup(2))) : top;
+  const dt = quo ? `(${A.dt}*${B.t}-${A.t}*(${B.dt}))/(${B.t})^2` : `${A.dt}*${B.t}+${A.t}*(${B.dt})`, ft = quo ? `${A.t}/(${B.t})` : `${A.t}*${B.t}`, dom = autoDom(ft, A.dt, B.dt, dt); if (!dom) return null;
+  const rule = quo ? '(' + fr(F_, G_) + ')′ = ' + fr(F_ + '′' + G_ + ' − ' + F_ + G_ + '′', G_ + sup(2)) : '(' + F_ + '·' + G_ + ')′ = ' + F_ + '′' + G_ + ' + ' + F_ + G_ + '′';
+  return T(code, kind, DER + D(F + ' = ' + fh), dF + ' = ' + (extra.nice || dh), [
+    S('Deriváld külön a két ' + (quo ? 'függvényt: a számlálót és a nevezőt' : 'tényezőt') + '!', nw(F_ + ' = ' + A.h + ', &nbsp; ' + F_ + '′ = {0}') + ' &nbsp; ' + nw(G_ + ' = ' + B.h + ', &nbsp; ' + G_ + '′ = {1}'), [fs(A.dt, 'F deriváltja', dom, { w: 'wide' }), fs(B.dt, 'G deriváltja', dom, { w: 'wide' })], [...new Set([A.hint, B.hint])].join('; ') + '.', nw(F_ + '′ = ' + A.dh) + ', &nbsp; ' + nw(G_ + '′ = ' + B.dh), quo ? 'számláló és nevező' : 'a két tényező', K),
+    FIN(dh, dt, dom, 'A szabály: ' + M(rule) + '.', quo ? 'hányados deriváltja' : 'szorzat deriváltja', '')].map((s, i) => i && extra.nice ? { ...s, rows: [{ eq: dF + ' = ' + dh, note: s.note }, { eq: dF + ' = ' + extra.nice, note: 'rendezve' }] } : s), { hint: M(rule) });
+}
+const re = f => { let q; do { q = f(); } while (!q); return q; };
+function genSz(L) { return re(() => {
+  if (L === 1) { const n = r(1, 4), g = pick([['ex'], ['ln'], ['sin'], ['cos']]), A = at1(['pw', n]), B = at1(g), nice = g[0] === 'ex' ? pe(sj([xn(n), n === 1 ? '1' : co(n, xn(n - 1))])) + e_ + sup(x_) : g[0] === 'ln' ? sj([co(n, (n > 1 ? xn(n - 1) + '·' : '') + 'ln ' + x_), n > 1 ? xn(n - 1) : '1']) : ''; return twoStep('sz1', 'Szorzat deriváltja', A, B, false, { nice }); }
+  if (L === 2) {
+    if (Math.random() < .35) { const A = pol([nz(-3, 3), nz(-5, 5)]), B = pick([at1(['ex']), at1(['sin']), at1(['cos']), at1(['gy'])]); return twoStep('sz2', 'Szorzat összetettebb tényezővel', A, B, false); }
+    const t = pick(['l', 'q', 'q2']), a = nz(-4, 4), b = r(-6, 6), c = pick([1, 1, 2, 3]), d = nz(-7, 7); if (t === 'l') { if (a * d === b * c) return null; const N = num(a * d - b * c); return twoStep('ha1', 'Hányados deriváltja', pol([a, b]), pol([c, d]), true, { nice: sfr(a * d - b * c, par(ph([c, d])) + sup(2)) }); }
+    if (t === 'q') return twoStep('ha1', 'Hányados deriváltja', pol([a, 0]), pol([1, 0, d]), true, { nice: fr(ph([-a, 0, a * d]), par(ph([1, 0, d])) + sup(2)) });
+    return twoStep('ha1', 'Hányados deriváltja', pol([1, 0, d]), pol([c, nz(-5, 5)]), true);
+  }
+  const A = pick([() => at1(['tg']), () => at1(['sin']), () => at1(['ln']), () => at1(['cos']), () => at1(['ex'])])(), B = pick([() => at1(['ln']), () => at1(['pw', r(2, 3)]), () => { const k = nz(-5, 5), a = at1(['ex']); return { ...a, h: a.h + (k < 0 ? ' − ' : ' + ') + Math.abs(k), t: `(${a.t}+(${k}))` }; }, () => at1(['cos']), () => pol([1, 0, r(1, 9)])])(); if (A.h === B.h || (A.h[0] === 's' && B.h[0] === 'c')) return null; return twoStep('ha2', 'Hányados elemi függvényekkel', A, B, true);
+}); }
+
+/* ---------- Láncszabály ----------
+   Külső függvény: h(u), t(u) és a derivált a belső helyen: dh(u), dt(u); full(u, d): a kész derivált szépen */
+const sq = h => (/^(<i>\w<\/i>|\d+)$/.test(h) ? h : par(h)) + sup(2);
+const arg = u => '(' + u.h + ')', mg = (d, z) => d === '1' ? z : z === '1' ? d : pz(d) + '·' + pz(z);
+const O = {
+  pw: n => ({ n: I('t') + sup(n), h: u => arg(u) + sup(n), t: u => `(${u.t})^${n}`, dh: u => num(n) + arg(u) + (n > 2 ? sup(n - 1) : ''), dt: u => `${n}*(${u.t})^${n - 1}`, r: M('(' + I('t') + sup(n) + ')′ = ' + n + I('t') + (n > 2 ? sup(n - 1) : '')) }),
+  ex: () => ({ n: e_ + sup(I('t')), h: u => e_ + sup(u.h), t: u => `e^(${u.t})`, dh: u => e_ + sup(u.h), dt: u => `e^(${u.t})`, r: M('(' + e_ + sup(I('t')) + ')′ = ' + e_ + sup(I('t'))) }),
+  ax: a => ({ n: a + sup(I('t')), h: u => a + sup(u.h), t: u => `${a}^(${u.t})`, dh: u => a + sup(u.h) + '·ln ' + a, dt: u => `${a}^(${u.t})*ln(${a})`, r: M('(' + a + sup(I('t')) + ')′ = ' + a + sup(I('t')) + '·ln ' + a) }),
+  sin: () => ({ n: 'sin ' + I('t'), h: u => 'sin' + arg(u), t: u => `sin(${u.t})`, dh: u => 'cos' + arg(u), dt: u => `cos(${u.t})`, r: M('(sin ' + I('t') + ')′ = cos ' + I('t')) }),
+  cos: () => ({ n: 'cos ' + I('t'), h: u => 'cos' + arg(u), t: u => `cos(${u.t})`, dh: u => '−sin' + arg(u), dt: u => `(-sin(${u.t}))`, r: M('(cos ' + I('t') + ')′ = −sin ' + I('t')) }),
+  tg: () => ({ n: 'tg ' + I('t'), h: u => 'tg' + arg(u), t: u => `tg(${u.t})`, dh: u => fr(1, 'cos' + sup(2) + arg(u)), dt: u => `(1/cos(${u.t})^2)`, full: (u, d) => frs(d, 'cos' + sup(2) + arg(u)), r: M('(tg ' + I('t') + ')′ = ' + fr(1, 'cos' + sup(2) + I('t'))) }),
+  ln: () => ({ n: 'ln ' + I('t'), h: u => 'ln' + arg(u), t: u => `ln(${u.t})`, dh: u => fr(1, u.h), dt: u => `(1/(${u.t}))`, full: (u, d) => frs(d, u.h), r: M('(ln ' + I('t') + ')′ = ' + fr(1, I('t'))) }),
+  gy: () => ({ n: rt(I('t')), h: u => rt(u.h), t: u => `√(${u.t})`, dh: u => fr(1, '2' + rt(u.h)), dt: u => `(1/(2√(${u.t})))`, full: (u, d) => frs(d, '2' + rt(u.h)), r: M('(' + rt(I('t')) + ')′ = ' + fr(1, '2' + rt(I('t')))) }),
+  gyn: n => ({ n: rtn(n, I('t')), h: u => rtn(n, u.h), t: u => `(${u.t})^(1/${n})`, dh: u => fr(1, n + '·' + rtn(n, arg(u) + sup(n - 1))), dt: u => `(1/(${n}*(${u.t})^(${n - 1}/${n})))`, full: (u, d) => frs(d, n + '·' + rtn(n, arg(u) + sup(n - 1))), r: M('(' + I('t') + sup('1/' + n) + ')′ = ' + fr(1, n) + I('t') + sup('−' + (n - 1) + '/' + n)) }),
+  rec: n => ({ n: fr(1, I('t') + (n > 1 ? sup(n) : '')), h: u => fr(1, n > 1 ? arg(u) + sup(n) : u.h), t: u => `1/(${u.t})^${n}`, dh: u => '−' + fr(n, arg(u) + sup(n + 1)), dt: u => `(-${n}/(${u.t})^${n + 1})`, full: (u, d) => { const z = n === 1 ? d : /^−?\d+$/.test(d) ? num(n * +d.replace('−', '-')) : n + '·' + pz(d); return z[0] === '−' && !topOp(z) ? fr(z.slice(1), arg(u) + sup(n + 1)) : '−' + fr(z, arg(u) + sup(n + 1)); }, r: M('(' + I('t') + sup('−' + n) + ')′ = −' + n + I('t') + sup('−' + (n + 1))) }),
+  as: () => ({ n: 'arcsin ' + I('t'), h: u => 'arcsin' + arg(u), t: u => `arcsin(${u.t})`, dh: u => fr(1, rt('1 − ' + sq(u.h))), dt: u => `(1/√(1-(${u.t})^2))`, full: (u, d) => frs(d, rt('1 − ' + sq(u.h))), r: M('(arcsin ' + I('t') + ')′ = ' + fr(1, rt('1 − ' + I('t') + sup(2)))) }),
+  ac: () => ({ n: 'arccos ' + I('t'), h: u => 'arccos' + arg(u), t: u => `arccos(${u.t})`, dh: u => '−' + fr(1, rt('1 − ' + sq(u.h))), dt: u => `(-1/√(1-(${u.t})^2))`, full: (u, d) => { const z = frs(d, rt('1 − ' + sq(u.h))); return z[0] === '−' ? z.slice(1) : '−' + z; }, r: M('(arccos ' + I('t') + ')′ = −' + fr(1, rt('1 − ' + I('t') + sup(2)))) }),
+  at: () => ({ n: 'arctg ' + I('t'), h: u => 'arctg' + arg(u), t: u => `arctg(${u.t})`, dh: u => fr(1, '1 + ' + sq(u.h)), dt: u => `(1/(1+(${u.t})^2))`, full: (u, d) => frs(d, '1 + ' + sq(u.h)), r: M('(arctg ' + I('t') + ')′ = ' + fr(1, '1 + ' + I('t') + sup(2))) }),
+};
+function frs(d, den) { if (/class="fr"/.test(d)) return fr(1, den) + '·' + pz(d); return d[0] === '−' && !topOp(d) ? '−' + fr(d.slice(1), den) : fr(d, den); }
+const chain = (o, u) => ({ h: o.h(u), t: o.t(u), dh: o.full ? o.full(u, u.dh) : /^−?\d+$/.test(u.dh) && o.dh(u)[0] === '−' ? co(-u.dh.replace('−', '-'), o.dh(u).slice(1)) : /^−?\d+$/.test(u.dh) && !/^\d/.test(o.dh(u)) ? co(+u.dh.replace('−', '-'), o.dh(u)) : mg(o.dh(u), u.dh), dt: `${o.dt(u)}*(${u.dt})`, hint: o.r });
+const inP = L => { const k = r(1, 3); return k === 1 ? pol([nz(-5, 5), nz(-7, 7)]) : pol([pick([1, 1, 2, -1]), pick([0, nz(-5, 5)]), nz(-6, 6)]); };
+function lanc(code, kind, o, u, ask) {
+  const z = chain(o, u), dom = autoDom(u.t, z.t, u.dt, o.dt(u), z.dt); if (!dom) return null;
+  return T(code, kind, (ask || DER) + D(F + ' = ' + z.h), dF + ' = ' + z.dh, [
+    S('Mi a belső függvény, és mi a deriváltja?', nw(g_ + '(' + x_ + ') = {0}') + ' &nbsp; ' + nw(g_ + '′(' + x_ + ') = {1}'), [fs(u.t, 'a belső függvény', dom, { w: 'wide' }), fs(u.dt, 'a belső függvény deriváltja', dom, { w: 'wide' })], 'A külső függvény: ' + M(o.n) + '. Ami ' + I('t') + ' helyén áll, az a belső. ' + (u.hint ? u.hint + '.' : ''), nw(g_ + '(' + x_ + ') = ' + u.h) + ', &nbsp; ' + nw(g_ + '′(' + x_ + ') = ' + u.dh), 'belső függvény', K),
+    S('Deriváld a külső függvényt, és írd bele a belsőt!', '{0}', [fs(o.dt(u), 'a külső derivált a belső helyen', dom)], o.r + ', és ' + I('t') + ' helyére írd: ' + M(u.h) + '.', 'külső derivált a belső helyen: ' + o.dh(u), 'külső függvény: ' + o.n, K),
+    FIN(z.dh, z.dt, dom, 'Láncszabály: ' + M('(' + f_ + '(' + g_ + '(' + x_ + ')))′ = ' + f_ + '′(' + g_ + '(' + x_ + '))·' + g_ + '′(' + x_ + ')') + '.', 'láncszabály')], { hint: 'Láncszabály: a külső derivált a belső helyen, szorozva a belső deriválttal.' });
+}
+function genLa(L) { return re(() => {
+  if (L === 1) return lanc('la1', 'Láncszabály', pick([() => O.pw(r(3, 7)), O.ex, O.sin, O.cos, O.ln, O.gy])(), inP(1));
+  if (L === 2) { const e = pick([['sin'], ['cos'], ['ln'], ['ex']]), a = at1(e); if (Math.random() < .5) { const o = pick([() => O.pw(r(2, 4)), O.ex, O.gy, O.ln, () => O.rec(1)])(); if ((e[0] === 'ex' && /ln|<sup>/.test(o.n)) || (e[0] === 'ln' && /<i>e/.test(o.n))) return null; return lanc('la2', 'Láncszabály elemi függvényekkel', o, a); } return lanc('la2', 'Láncszabály elemi függvényekkel', pick([() => O.gyn(r(3, 5)), O.tg, () => O.ax(pick([2, 3, 5])), () => O.rec(r(1, 4))])(), inP(2)); }
+  if (Math.random() < .5) { const u0 = pick([() => at1(['pw', r(2, 3)]), () => pol([r(2, 5), 0]), () => pol([r(2, 4), nz(-5, 5)])])(), mo = pick([O.sin, O.cos, O.ex, O.ln])(), z = chain(mo, u0), k = nz(1, 6), s = pick([1, -1]), v = Math.random() < .5 ? z : { h: s > 0 ? k + ' + ' + z.h : k + ' − ' + z.h, t: `(${k}${s > 0 ? '+' : '-'}${z.t})`, dh: s > 0 ? z.dh : z.dh[0] === '−' ? z.dh.slice(1) : '−' + z.dh, dt: `(${s})*(${z.dt})` }, o = pick([O.tg, O.ln, O.gy, () => O.pw(r(2, 4)), O.sin, O.ex])(); if (/<i>e/.test(mo.n) && /ln|<i>e/.test(o.n) || /ln/.test(mo.n) && /<i>e|ln/.test(o.n) || o.n === mo.n) return null; if (/ln/.test(mo.n) && u0.h.indexOf(' ') < 0) return null; return lanc('la3', 'Többszörösen összetett függvény', o, { ...v, hint: 'A belső függvény is összetett, ezért arra is a láncszabály kell: ' + mo.r }); }
+  const lk = () => pol([pick([2, 3, 4, 5, -1, -2]), 0]);
+  if (Math.random() < .6) { const A = chain(pick([O.ex, O.sin, O.cos])(), lk()), B = pick([() => chain(O.cos(), lk()), () => chain(O.sin(), lk()), () => at1(['pw', r(1, 3)]), () => chain(O.ln(), pol([1, 0, r(1, 6)]))])(); if (A.h === B.h) return null; return twoStep('lav', 'Szorzat- vagy hányadosszabály láncszabállyal', A, B, false); }
+  return twoStep('lav', 'Szorzat- vagy hányadosszabály láncszabállyal', pick([() => chain(O.ln(), pol([1, 0, r(1, 6)])), () => chain(O.ex(), lk()), () => chain(O.sin(), lk())])(), at1(['pw', r(1, 3)]), true);
+}); }
+
+/* ---------- Arkuszfüggvények, inverz függvény ---------- */
+function genArc(L) { return re(() => {
+  if (L === 1) { const o = pick([O.as, O.ac, O.at])(); if (Math.random() < .5) { const a = r(2, 6); return lanc('ar1', 'Arkuszfüggvény láncszabállyal', o, { h: fr(x_, a), t: `x/${a}`, dh: fr(1, a), dt: `1/${a}`, hint: 'A belső függvény ' + M(fr(1, a) + '·' + x_) }); } return lanc('ar1', 'Arkuszfüggvény láncszabállyal', o, pol(pick([[r(2, 6), 0], [1, 0, 0], [r(1, 3), nz(-3, 3)]]))); }
+  if (L === 2) { const a = pick(['as', 'ac', 'at']), nm = { as: 'arcsin ', ac: 'arccos ', at: 'arctg ' }[a], X = { h: x_, t: 'x', dh: '1', dt: '1' }, o = O[a](), A = { h: nm + x_, t: o.t(X), dh: { as: fr(1, rt('1 − ' + x_ + sup(2))), ac: '−' + fr(1, rt('1 − ' + x_ + sup(2))), at: fr(1, '1 + ' + x_ + sup(2)) }[a], dt: o.dt(X), hint: o.r }; if (Math.random() < .5) return lanc('ar2', 'Arkuszfüggvény belül vagy szorzatban', pick([() => O.pw(r(2, 4)), O.ex, O.ln, O.gy])(), A); return twoStep('ar2', 'Arkuszfüggvény belül vagy szorzatban', at1(pick([['pw', r(1, 3)], ['ex']])), A, false); }
+  const x0 = r(-2, 3), t = pick(['c', 'c', 'e']), p = r(1, 6), q = r(-6, 6); let fh, y0, m, dh; if (t === 'c') { fh = ph([1, 0, p, q]); y0 = x0 ** 3 + p * x0 + q; m = 3 * x0 * x0 + p; dh = ph([3, 0, p]); } else { fh = e_ + sup(x_) + ' + ' + co(p, x_) + (q ? (q < 0 ? ' − ' : ' + ') + Math.abs(q) : ''); y0 = 1 + q; m = 1 + p; dh = e_ + sup(x_) + ' + ' + p; } const x1 = t === 'c' ? x0 : 0, y_ = I('y'), fi = f_ + sup('−1');
+  return T('inv', 'Inverz függvény deriváltja', 'Az ' + M(f_) + ' függvény szigorúan nő, tehát invertálható. Mennyi az inverzének deriváltja az ' + M(y_ + sub(0) + ' = ' + num(y0)) + ' helyen?' + D(F + ' = ' + fh), par(fi) + '′(' + num(y0) + ') = ' + rh(R(1, 1, m)), [
+    S('Melyik ' + x_ + ' esetén lesz ' + M(F + ' = ' + num(y0)) + '?', fi + '(' + num(y0) + ') = {0}', [int(x1, 'az inverz értéke')], 'Próbálgass kis egész számokkal: 0, 1, −1, 2, …', f_ + '(' + num(x1) + ') = ' + num(y0) + ' &nbsp;⇒&nbsp; ' + fi + '(' + num(y0) + ') = ' + num(x1), 'az inverz definíciója', KN),
+    S('Mennyi a függvény deriváltja ezen a helyen?', dfa(x1) + ' = {0}', [int(m, 'f deriváltja')], M(dF + ' = ' + dh) + ', ebbe írd be: ' + M(x_ + ' = ' + num(x1)) + '.', dF + ' = ' + dh + ', &nbsp; ' + dfa(x1) + ' = ' + m, 'deriválás, behelyettesítés', KN),
+    S('Mennyi az inverz deriváltja?', par(fi) + '′(' + num(y0) + ') = {0}', [lr(R(1, 1, m), 'az inverz deriváltja')], M(par(fi) + '′(' + y_ + ') = ' + fr(1, f_ + '′(' + fi + '(' + y_ + '))')) + '.', par(fi) + '′(' + num(y0) + ') = ' + fr(1, dfa(x1)) + ' = ' + rh(R(1, 1, m)), 'reciprok', { ...KN, ...Q })], { hint: 'Az inverz deriváltja az eredeti derivált reciproka, a megfelelő helyen.' });
+}); }
+
+/* ---------- Magasabb rendű deriváltak ---------- */
+const dn = n => f_ + (n < 4 ? '′'.repeat(n) : sup('(' + n + ')')) + '(' + x_ + ')', fac = n => n < 2 ? 1 : n * fac(n - 1);
+function genMag(L) {
+  if (L === 1) {
+    const g = r(3, 5), C = Array(g + 1).fill(0); C[0] = nz(-3, 3); shuffle(Array.from({ length: g }, (_, i) => i + 1)).slice(0, 2).forEach(i => { C[i] = nz(-6, 6); }); const n = pick([2, 3, 3]), ds = [C]; for (let i = 0; i < n; i++) ds.push(dp(ds[i])); const nm = ['', 'első', 'második', 'harmadik'], dm = [-2, 2.3];
+    return T('ma1', 'Polinom magasabb rendű deriváltja', 'Határozd meg a függvény ' + nm[n] + ' deriváltját!' + D(F + ' = ' + ph(C)), dn(n) + ' = ' + ph(ds[n]), Array.from({ length: n }, (_, i) => S(i ? 'Deriváld újra!' : 'Írd fel az első deriváltat!', dn(i + 1) + ' = {0}', [fs(pt(ds[i + 1]), nm[i + 1] + ' derivált', dm)], TB.pw + '.', dn(i + 1) + ' = ' + ph(ds[i + 1]), nm[i + 1] + ' derivált', { ...KF, lbl: i === n - 1 ? 'Írd fel a ' + nm[n] + ' deriváltat!' : i ? 'Deriváld újra!' : 'Írd fel az első deriváltat!', ...(i === n - 1 ? Q : {}) })), { hint: 'Deriválj egymás után többször.' });
+  }
+  if (L === 2) {
+    const k = pick([1, 1, 2, 3]), sn = pick(['sin', 'cos']), n = k === 1 ? pick([r(9, 40), r(100, 400), 2026, 2027]) : r(3, 5), m = n % 4, kx = k === 1 ? x_ : k + x_, A = q => k === 1 ? q + ' ' + x_ : q + '(' + kx + ')', cyc = sn === 'sin' ? [[1, 'sin'], [1, 'cos'], [-1, 'sin'], [-1, 'cos']] : [[1, 'cos'], [-1, 'sin'], [-1, 'cos'], [1, 'sin']], c = k ** n, z = i => co(cyc[i % 4][0] * k ** (i > 8 ? 0 : i), A(cyc[i % 4][1])), res = co(cyc[m][0] * c, A(cyc[m][1])), rt_ = `(${cyc[m][0] * c})*${cyc[m][1]}(${k}*x)`;
+    return T('ma2', 'Szinusz és koszinusz n-edik deriváltja', 'Határozd meg a függvény ' + num(n) + '. deriváltját!' + D(F + ' = ' + A(sn)), f_ + sup('(' + num(n) + ')') + '(' + x_ + ') = ' + res, [
+      S('Írd fel az első két deriváltat!', nw(dn(1) + ' = {0}') + ' &nbsp; ' + nw(dn(2) + ' = {1}'), [1, 2].map(i => func(`(${cyc[i][0] * k ** i})*${cyc[i][1]}(${k}*x)`, `(${cyc[i][0] * k ** i})*${cyc[i][1]}(${k}*x)`, i + '. derivált', { dom: [.2, 2.9] })), TB.sin + ', ' + TB.cos + (k > 1 ? ', és láncszabály: minden deriválásnál szorzunk ezzel: ' + k : '') + '.', nw(dn(1) + ' = ' + z(1)) + ', &nbsp; ' + nw(dn(2) + ' = ' + z(2)), 'első két derivált', K),
+      S('Négy deriválás után ' + (k > 1 ? 'az előjel és a függvény' : 'minden') + ' ismétlődik. Mennyi ' + num(n) + ' maradéka 4-gyel osztva?', 'maradék: {0}', [int(m, 'maradék')], num(n) + ' = 4·' + num(Math.floor(n / 4)) + ' + ?', num(n) + ' = 4·' + num(Math.floor(n / 4)) + ' + ' + m, 'négyes ciklus', KN),
+      S('Írd fel a keresett deriváltat!', f_ + sup('(' + num(n) + ')') + '(' + x_ + ') = {0}', [fs(rt_, 'n-edik derivált', [.2, 2.9])], 'A ciklus: ' + cyc.map((q, i) => i + ' → ' + (q[0] < 0 ? '−' : '') + q[1]).join(', ') + '.' + (k > 1 ? ' Az együttható ' + M(k + sup(n)) + '.' : ''), f_ + sup('(' + num(n) + ')') + '(' + x_ + ') = ' + res, 'maradék: ' + m, { ...K, ...Q })], { hint: 'A deriváltak négyesével ismétlődnek.' });
+  }
+  const t = pick(['ln', 'rec', 'ekx', 'xex']), n = r(4, 6); let fh, d3, dt3, res, dt, hint, note; const k = nz(-3, 3), sg = i => i % 2 ? -1 : 1, po = i => x_ + (i > 1 ? sup(i) : '');
+  if (t === 'ln') { fh = 'ln ' + x_; d3 = i => sfr(sg(i - 1) * fac(i - 1), po(i)); dt3 = i => `(${sg(i - 1) * fac(i - 1)})/x^${i}`; hint = M(dn(1) + ' = ' + x_ + sup('−1')) + ', innen a hatvány szabályával haladj. Az előjel váltakozik.'; note = '(−1)' + sup('n−1') + '(' + I('n') + '−1)! / ' + x_ + sup(I('n')); }
+  else if (t === 'rec') { fh = fr(1, x_); d3 = i => sfr(sg(i) * fac(i), po(i + 1)); dt3 = i => `(${sg(i) * fac(i)})/x^${i + 1}`; hint = M(F + ' = ' + x_ + sup('−1')) + ', innen a hatvány szabályával haladj. Az előjel váltakozik.'; note = '(−1)' + sup('n') + I('n') + '! / ' + x_ + sup(I('n') + '+1'); }
+  else if (t === 'ekx') { const c = k === 1 ? 2 : k; fh = e_ + sup(ph([c, 0])); d3 = i => co(c ** i, e_ + sup(ph([c, 0]))); dt3 = i => `(${c ** i})*e^((${c})*x)`; hint = 'Minden deriválásnál szorzunk ezzel: ' + num(c) + '.'; note = 'az együttható ' + (c < 0 ? '(' + num(c) + ')' : c) + sup(I('n')); }
+  else { fh = x_ + '·' + e_ + sup(x_); d3 = i => '(' + x_ + ' + ' + i + ')' + e_ + sup(x_); dt3 = i => `(x+${i})*e^x`; hint = 'Szorzatszabály, majd emeld ki az ' + M(e_ + sup(x_)) + ' tényezőt.'; note = '(' + x_ + ' + ' + I('n') + ')' + e_ + sup(x_); }
+  return T('ma3', 'Szabályszerűség az n-edik deriváltban', 'Határozd meg a függvény ' + n + '. deriváltját!' + D(F + ' = ' + fh), dn(n) + ' = ' + d3(n), [
+    S('Írd fel az első három deriváltat!', [1, 2, 3].map(i => nw(dn(i) + ' = {' + (i - 1) + '}')).join(' &nbsp; '), [1, 2, 3].map(i => func(dt3(i), dt3(i), i + '. derivált', { dom: [.4, 1.7] })), hint, [1, 2, 3].map(i => nw(dn(i) + ' = ' + d3(i))).join(', &nbsp; '), 'keresd a szabályt', K),
+    S('Folytasd a szabály szerint!', dn(n) + ' = {0}', [fs(dt3(n), n + '. derivált', [.4, 1.7])], 'Figyeld meg, hogyan változik az együttható, az előjel és a kitevő.', dn(n) + ' = ' + d3(n), 'általában: ' + note, { ...K, ...Q })], { hint: 'Írj fel néhány deriváltat, és keresd a szabályt.' });
+}
+
+const TOPICS = [
+  { id: 'def', name: 'Definíció szerint', ex: f_ + '′(' + x0_ + ') = ' + LIM(x0_, fr(F + ' − ' + f_ + '(' + x0_ + ')', x_ + ' − ' + x0_)), gen: genDef },
+  { id: 'el', name: 'Elemi függvények, összeg', ex: '(' + x_ + sup(I('n')) + ')′ = ' + I('n') + x_ + sup(I('n') + '−1'), gen: genEl },
+  { id: 'sz', name: 'Szorzat, hányados', ex: '(' + F_ + G_ + ')′ = ' + F_ + '′' + G_ + ' + ' + F_ + G_ + '′', gen: genSz },
+  { id: 'la', name: 'Láncszabály', ex: f_ + '′(' + g_ + '(' + x_ + '))·' + g_ + '′(' + x_ + ')', gen: genLa },
+  { id: 'arc', name: 'Arkuszfüggvények, inverz', ex: '(arctg ' + x_ + ')′ = ' + fr(1, '1 + ' + x_ + sup(2)), gen: genArc },
+  { id: 'mag', name: 'Magasabb rendű deriváltak', ex: f_ + '″, &nbsp; ' + f_ + sup('(n)'), gen: genMag },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'K1F_2026_04, ', RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), LAN = '(' + f_ + '(' + g_ + '(' + x_ + ')))′ = ' + f_ + '′(' + g_ + '(' + x_ + '))·' + g_ + '′(' + x_ + ')', TL = 'Megkeressük a belső és a külső függvényt. A külsőt deriváljuk, beleírjuk a belsőt, majd szorzunk a belső deriváltjával.', PR = '(' + F_ + '·' + G_ + ')′ = ' + F_ + '′' + G_ + ' + ' + F_ + G_ + '′', QU = '(' + fr(F_, G_) + ')′ = ' + fr(F_ + '′' + G_ + ' − ' + F_ + G_ + '′', G_ + sup(2)), DF = f_ + '′(' + x0_ + ') = ' + LIM(x0_, fr(F + ' − ' + f_ + '(' + x0_ + ')', x_ + ' − ' + x0_)), ARK = '(arcsin ' + x_ + ')′ = ' + fr(1, rt('1 − ' + x_ + sup(2))) + ', &nbsp; (arctg ' + x_ + ')′ = ' + fr(1, '1 + ' + x_ + sup(2));
+const RULES = {
+  defp: RU('A derivált definíciója', DF, 'A határérték 0/0 típusú: szorzattá alakítunk, egyszerűsítünk, behelyettesítünk. A derivált az érintő meredeksége.', '1. feladat, 1–2. oldal'), defr: RU('A derivált definíciója', DF, 'A határérték 0/0 típusú: gyöktelenítünk vagy közös nevezőre hozunk, majd egyszerűsítünk.', 'definíció, 1. oldal, és a példa a 3. oldalon'), defa: RU('Differenciálhatóság', DF, 'Differenciálható a függvény, ha ez a határérték létezik és véges. Ehhez a két féloldali határértéknek egyenlőnek kell lennie. Aki differenciálható, az folytonos is, de fordítva nem igaz.', 'definíció, 1. oldal'),
+  el1: RU('Hatványfüggvény', '(' + x_ + sup('α') + ')′ = α' + x_ + sup('α−1') + ', &nbsp; (' + I('c') + '·' + f_ + ')′ = ' + I('c') + '·' + f_ + '′', 'Tagonként deriválunk. A konstans szorzó megmarad, az önálló konstans deriváltja 0.', '4–5. oldal, 2. feladat'), el2: RU('Elemi függvények', '(sin ' + x_ + ')′ = cos ' + x_ + ', &nbsp; (cos ' + x_ + ')′ = −sin ' + x_ + ', &nbsp; (' + e_ + sup(x_) + ')′ = ' + e_ + sup(x_) + ', &nbsp; (ln ' + x_ + ')′ = ' + fr(1, x_), 'A gyököt és a törtet hatvánnyá alakítjuk, például √x = x^(1/2) és 3/x⁵ = 3x⁻⁵.', '4–5. oldal, 2. feladat'), el3: RU('Elemi függvények', '(' + I('a') + sup(x_) + ')′ = ' + I('a') + sup(x_) + 'ln ' + I('a') + ', &nbsp; (tg ' + x_ + ')′ = ' + fr(1, 'cos' + sup(2) + x_) + ', &nbsp; (ctg ' + x_ + ')′ = −' + fr(1, 'sin' + sup(2) + x_), 'Nézd meg, hol a változó: az eˣ exponenciális, az xᵉ viszont hatványfüggvény. Az e² konstans, a deriváltja 0.', '4–5. oldal, 2. feladat és észrevételek'),
+  sz1: RU('Szorzat deriváltja', PR, 'Az egyik tényezőt deriváljuk, a másikat változatlanul hagyjuk, majd fordítva, és a kettőt összeadjuk.', '5–6. oldal, 3. feladat'), sz2: RU('Szorzat deriváltja', PR, 'Az egyik tényezőt deriváljuk, a másikat változatlanul hagyjuk, majd fordítva, és a kettőt összeadjuk.', '5–6. oldal, 3. feladat'), ha1: RU('Hányados deriváltja', QU, 'Vigyázz a sorrendre: a számlálóban kivonás van. Először a számlálót deriváljuk.', '5–6. oldal, 3. feladat'), ha2: RU('Hányados deriváltja', QU, 'Vigyázz a sorrendre: a számlálóban kivonás van. Először a számlálót deriváljuk.', '6–7. oldal, 3. feladat'),
+  la1: RU('Láncszabály', LAN, TL, '7–8. oldal, 4. feladat'), la2: RU('Láncszabály', LAN, TL, '7–8. oldal, 4. feladat'), la3: RU('Többszörös láncszabály', LAN, 'Kívülről befelé haladunk, és a láncszabályt többször egymás után alkalmazzuk.', '9. oldal, 5. feladat'), lav: RU('Szabályok együtt', PR, 'Először a szorzat- vagy a hányadosszabályt írjuk fel. A tényezők deriválásánál kell a láncszabály.', '9–10. oldal, 6. feladat'),
+  ar1: RU('Arkuszfüggvények', ARK, 'Az arccos deriváltja az arcsin deriváltjának ellentettje. ' + TL, '12. és 14–16. oldal, 10. feladat'), ar2: RU('Arkuszfüggvények', ARK, 'Az arccos deriváltja az arcsin deriváltjának ellentettje. A többi szabály ugyanúgy működik.', '12. és 14–16. oldal, 10. feladat'), inv: RU('Inverz függvény deriváltja', '(' + f_ + sup('−1') + ')′(' + I('y') + ') = ' + fr(1, f_ + '′(' + f_ + sup('−1') + '(' + I('y') + '))'), 'Először megkeressük, melyik x-hez tartozik az adott y. Itt kiszámítjuk az eredeti függvény deriváltját, és vesszük a reciprokát.', '11. oldal, tétel és 8. feladat'),
+  ma1: RU('Magasabb rendű deriváltak', f_ + '″ = (' + f_ + '′)′, &nbsp; ' + f_ + '‴ = (' + f_ + '″)′', 'Az n-edik derivált az előző derivált deriváltja. Polinomnál a fokszám minden lépésben eggyel csökken.', '16–17. oldal, 11. a) feladat'), ma2: RU('Négyes ciklus', 'sin → cos → −sin → −cos → sin', 'Az n-nek a 4-gyel vett osztási maradéka adja meg, melyik alak következik.', '17. oldal, 11. b) feladat'), ma3: RU('Az n-edik derivált', '(ln ' + x_ + ')' + sup('(n)') + ' = (−1)' + sup('n−1') + '·' + fr('(' + I('n') + '−1)!', x_ + sup(I('n'))), 'Kiszámolunk néhány deriváltat, és a szabályszerűséget folytatjuk.', '16–18. oldal, 11. c) feladat'),
+};
+const row = (a, b) => '<tr><td class="f">' + a + '</td><td class="f">' + b + '</td></tr>';
+LA.page({
+  area: 'Calculus', key: 'calculus.derivalas.v1', title: 'Deriválás', sub: 'A derivált fogalma és a deriválási szabályok.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Deriválttáblázat', html: '<table class="tbl"><tr><th>Függvény</th><th>Derivált</th></tr>' + row(x_ + sup('α'), 'α' + x_ + sup('α−1')) + row(e_ + sup(x_), e_ + sup(x_)) + row(I('a') + sup(x_), I('a') + sup(x_) + '·ln ' + I('a')) + row('ln ' + x_, fr(1, x_)) + row('sin ' + x_, 'cos ' + x_) + row('cos ' + x_, '−sin ' + x_) + row('tg ' + x_, fr(1, 'cos' + sup(2) + x_)) + row('ctg ' + x_, '−' + fr(1, 'sin' + sup(2) + x_)) + row('arcsin ' + x_, fr(1, rt('1 − ' + x_ + sup(2)))) + row('arccos ' + x_, '−' + fr(1, rt('1 − ' + x_ + sup(2)))) + row('arctg ' + x_, fr(1, '1 + ' + x_ + sup(2))) + '</table><p>Beírás: x^2, e^(2x), √(x+1), ⁵√x helyett x^(1/5), cos(x)^2.</p>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_derivalas' });</script>
+</body></html>

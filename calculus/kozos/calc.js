@@ -23,6 +23,7 @@ const CA = (() => {
   const NAMES = Object.keys(FN).sort((a, b) => b.length - a.length);
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   const norm = str => String(str).toLowerCase()
+    .replace(/([²³⁴⁵⁶⁷⁸⁹])√/g, (_, c) => '§' + SUP.indexOf(c) + '√')
     .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^(' + [...m].map(c => c === '⁻' ? '-' : SUP.indexOf(c)).join('') + ')')
     .replace(/[−–—]/g, '-').replace(/[·×∙]/g, '*').replace(/[:÷]/g, '/').replace(/gyök|sqrt/g, '√').replace(/pi/g, 'π')
     .replace(/(\d),(?=\d)/g, '$1.').replace(/\s+/g, '');
@@ -31,7 +32,7 @@ const CA = (() => {
   function parse(str, v = 'x') {
     const s = norm(str); let i = 0, depth = 0, abs = 0, hasV = false, hasC = false;
     const fnAt = () => NAMES.find(n => s.startsWith(n, i)) || (s.startsWith('log', i) ? 'log' : '');
-    const starts = () => s[i] !== undefined && (/[\d(√πe]/.test(s[i]) || s[i] === v || s[i] === 'c' || !!fnAt());
+    const starts = () => s[i] !== undefined && (/[\d(√πe§]/.test(s[i]) || s[i] === v || s[i] === 'c' || !!fnAt());
     const sum = () => {
       if (++depth > 60) throw Error('Túl hosszú kifejezés.');
       let a = term();
@@ -59,6 +60,7 @@ const CA = (() => {
       if (h === '(') { i++; const a = sum(); if (s[i] !== ')') throw Error('Hiányzik egy zárójel.'); i++; return a; }
       if (h === '|') { i++; abs++; const a = sum(); abs--; if (s[i] !== '|') throw Error('Hiányzik az abszolútérték záró jele.'); i++; return (x, c) => Math.abs(a(x, c)); }
       if (h === '√') { i++; const a = atom(); return (x, c) => Math.sqrt(a(x, c)); }
+      if (h === '§') { const k = +s[i + 1]; i += 3; const a = atom(); return (x, c) => { const y = a(x, c); return k % 2 && y < 0 ? -Math.pow(-y, 1 / k) : Math.pow(y, 1 / k); }; }
       const n = fnAt();
       if (n) {
         i += n.length; let g = FN[n], e = null;
@@ -148,7 +150,7 @@ const CA = (() => {
     has: (S, x) => S.some(q => (x > val(q.a) || (q.ca && x === val(q.a))) && (x < val(q.b) || (q.cb && x === val(q.b)))),
   };
   const isR = S => S.length === 1 && S[0].a === -Infinity && S[0].b === Infinity;
-  const endH = a => a === Infinity ? '+∞' : a === -Infinity ? '−∞' : LA_.rh(a), endT = a => a === Infinity ? '∞' : a === -Infinity ? '-∞' : LA_.rtx(a);
+  const endH = a => a === Infinity ? '+∞' : a === -Infinity ? '−∞' : a.h || LA_.rh(a), endT = a => a === Infinity ? '∞' : a === -Infinity ? '-∞' : a.t || LA_.rtx(a);
   const setH = S => isR(S) ? 'ℝ' : S.map(q => '<span style="white-space:nowrap">' + (q.ca ? '[' : '(') + endH(q.a) + ', ' + endH(q.b) + (q.cb ? ']' : ')') + '</span>').join(' ∪ ');
   const setT = S => isR(S) ? 'ℝ' : S.map(q => (q.ca ? '[' : '(') + endT(q.a) + ', ' + endT(q.b) + (q.cb ? ']' : ')')).join(' ∪ ');
   /* vizsgált intervallum a függvénymezőkhöz egy halmazból */
@@ -178,10 +180,11 @@ const CA = (() => {
       return { S: T, dec };
     } catch (e) { return { err: e.message }; }
   }
-  const set = (S0, lab) => ({ lab: lab || 'halmaz', w: 'xwide set', show: setT(S0), val: S0, kind: 'set', chk: raw => {
+  const set = (S0, lab, opt = {}) => ({ lab: lab || 'halmaz', w: 'xwide set', show: setT(S0), val: S0, kind: 'set', chk: raw => {
     const p = parseSet(raw); if (p.err) return { ok: false, info: p.err };
+    if (opt.alt) { const z = set(opt.alt, lab, { loose: opt.loose }).chk(raw); if (z.ok) return z; }
     const T = p.S, cl = (x, y) => x === y || Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), ends = T.length === S0.length && T.every((q, i) => cl(q.a, val(S0[i].a)) && cl(q.b, val(S0[i].b)));
-    if (ends) return T.every((q, i) => q.ca === S0[i].ca && q.cb === S0[i].cb) ? { ok: true } : { ok: false, msg: 'A végpontok jók. Gondold át, melyik végpont tartozik a halmazhoz: [ ] zárt, ( ) nyitott.' };
+    if (ends) return opt.loose || T.every((q, i) => q.ca === S0[i].ca && q.cb === S0[i].cb) ? { ok: true } : { ok: false, msg: 'A végpontok jók. Gondold át, melyik végpont tartozik a halmazhoz: [ ] zárt, ( ) nyitott.' };
     if (p.dec && T.length === S0.length && T.every((q, i) => cl(q.a, val(S0[i].a)) || (Math.abs(q.a - val(S0[i].a)) < .02)) && T.every((q, i) => cl(q.b, val(S0[i].b)) || Math.abs(q.b - val(S0[i].b)) < .02)) return { ok: false, info: 'Közelítő értéket írtál. A végpontokat törtként add meg.' };
     return { ok: false, msg: S0.length > 1 && T.length === 1 ? 'Ez a halmaz több részből áll: használd az ∪ jelet!' : '' };
   } });
@@ -239,8 +242,12 @@ const CA = (() => {
     const eqv = (l, a) => l + (a === 'nincs' ? ' ' : ' = ') + vh(a);
     /* d + p·π/q alakú érték */
     const piv = (d, p, q) => { if (!p) return R(d); const c = R(p, 1, q), n = Math.abs(c.n), k = (n === 1 ? '' : n) + 'π', h = c.d === 1 ? k : fr_(k, c.d), t = k + (c.d === 1 ? '' : '/' + c.d), g = c.n < 0; return { v: d + c.v * Math.PI, h: d ? num(d) + (g ? ' − ' : ' + ') + h : (g ? '−' : '') + h, t: d ? d + (g ? '-' : '+') + t : (g ? '-' : '') + t }; };
+    const cand = [[.35, 2.2], [1.2, 3.1], [2.1, 4.3], [-1.1, .9], [-2.9, -1.2], [3.2, 6.1], [.1, .9], [5.1, 9.2], [-6.3, -3.1], [.02, .4], [1.02, 1.5]], okv = y => Number.isFinite(y) && Math.abs(y) < 1e6;
+    const autoDom = (...ts) => { const F = ts.map(t => typeof t === 'function' ? t : parse(t).f); return cand.find(([a, b]) => F.every(f => FR.every(q => okv(f(a + q * (b - a))))) && FR.some(q => Math.abs(F[F.length - 1](a + q * (b - a))) > 1e-3)); };
+    const sfr = (n, d) => (n < 0 ? '−' : '') + LA_.fr(num(Math.abs(n)), d), sj = a => a.filter(q => q && q !== '0').reduce((q, t) => !q ? t : t[0] === '−' ? q + ' − ' + t.slice(1) : q + ' + ' + t, '') || '0', flat = q => { let p; do { p = q; q = q.replace(/<sup[^>]*>(?:(?!<\/?sup|<\/?span).)*<\/sup>|<span[^>]*>(?:(?!<\/?sup|<\/?span).)*<\/span>/g, '#').replace(/\([^()]*\)/g, '#').replace(/<\/?i>/g, ''); } while (p !== q); return q; }, topOp = q => / [+−] /.test(flat(q)), pz = q => topOp(q) || q[0] === '−' ? par(q) : q;
+    const co = (c, e) => (c === 1 ? '' : c === -1 ? '−' : num(c) + (/^<sup class="ix/.test(e) ? '·' : '')) + e, rtn = (n, h) => (n === 2 ? '' : '<sup class="ix">' + n + '</sup>') + LA_.rt(h), KD = ['^', '√', '(', ')', '/', '·', '−', 'sin(', 'cos(', 'tg(', 'ln(', 'e^('];
     const fr_ = LA_.fr, KV = { keys: ['−', '/', '∞', '−∞', 'nincs'], tip: 'Végtelen: ∞ vagy −∞. Ha a határérték nem létezik, írd be: nincs.' }, KN = { keys: ['−', '/'] }, KF = { keys: ['^', '√', '(', ')', '/', '·', '−', '|'] };
-    return { par, pe, pro, CH, vh, vs, same, both, eqv, piv, KV, KN, KF, M, D, nw, sup, sub: q => '<sub>' + q + '</sub>', x_, ph, pt, pv, pmul, addR, T, S, Q: { quick: true }, QO: { quick: true, quickOnly: true }, pn, maker, lr: (a, lab) => lim(a.v, rtx(a), lab), int: (a, lab) => lim(a, String(a), lab) };
+    return { topOp, autoDom, sfr, sj, pz, co, rtn, KD, par, pe, pro, CH, vh, vs, same, both, eqv, piv, KV, KN, KF, M, D, nw, sup, sub: q => '<sub>' + q + '</sub>', x_, ph, pt, pv, pmul, addR, T, S, Q: { quick: true }, QO: { quick: true, quickOnly: true }, pn, maker, lr: (a, lab) => lim(a.v, rtx(a), lab), int: (a, lab) => lim(a, String(a), lab) };
   })();
   return { kit, parse, func, prim, lim, SET, set, setH, setT, parseSet, domOf, graph, LIM, PW, KEYS, KEYS_C: [...KEYS, '|', '+C'], KEYS_LIM: ['∞', '−∞', 'nincs', '/', '√', '(', ')', 'e', 'π', 'ln('],
     KEYS_SET: ['(', ')', '[', ']', ',', '∪', '−∞', '∞', '−', '/', 'ℝ'] };

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Érintő, közelítés, L’Hospital-szabály – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=3">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=4"></script>
+<script>
+/* ===== 7. altéma: érintő, lineáris közelítés, L'Hospital-szabály, Euler-féle határérték =====
+   Elméleti háttér: a K1F_2026_04 segédanyag 1–3., 10–11. és 18–20. oldala.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { func, graph, LIM } = CA;
+const { autoDom, sfr, sj, pz, co, rtn, KD, par, pe, CH, vh, vs, KN, KV, M, D, nw, sup, sub, x_, ph, pt, pv, addR, T, S, Q, pn, lr, int, maker } = CA.kit;
+const f_ = I('f'), y_ = I('y'), e_ = I('e'), F = f_ + '(' + x_ + ')', dF = f_ + '′(' + x_ + ')', x0_ = x_ + sub(0), K = { keys: KD }, fa = a => f_ + '(' + (typeof a === 'number' ? num(a) : rh(a)) + ')', dfa = a => f_ + '′(' + (typeof a === 'number' ? num(a) : rh(a)) + ')', toR = LA.toR, mulR = LA.mulR;
+const dp = c => c.length < 2 ? [0] : c.slice(0, -1).map((k, i) => k * (c.length - 1 - i)), W = { w: 'xwide' };
+const lineH = (m, b) => { m = toR(m); b = toR(b); const u = m.d === 1 ? lin([m.n, x_]) : (m.n < 0 ? '−' : '') + fr(num(Math.abs(m.n)), m.d) + x_; return !m.n ? rh(b) : !b.n ? u : u + (b.n < 0 ? ' − ' : ' + ') + rh(R(Math.abs(b.n), 1, b.d)); }, lineT = (m, b) => '(' + rtx(m) + ')*x+(' + rtx(b) + ')';
+const ERH = M(y_ + ' = ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ') + ' + f_ + '(' + x0_ + ')');
+
+/* ---------- Érintőegyenes ---------- */
+function erinto(code, kind, fh, dh, dt, x0, y0, m, f, dom, hint) {
+  x0 = toR(x0); y0 = toR(y0); m = toR(m); const b = addR(y0, mulR(R(-m.n, 1, m.d), x0)), X = x0.v, Y = y0.v, sh = R(Math.abs(x0.n), 1, x0.d), xm = x0.n ? x_ + (x0.n > 0 ? ' − ' : ' + ') + rh(sh) : x_;
+  return T(code, kind, 'Írd fel a függvény grafikonjához az ' + M(x0_ + ' = ' + rh(x0)) + ' helyen húzott érintő egyenletét!' + D(F + ' = ' + fh), y_ + ' = ' + lineH(m, b), [
+    S('Mennyi a függvényérték az érintési pontban?', fa(x0) + ' = {0}', [lr(y0, 'függvényérték')], 'Helyettesíts be a függvénybe.', fa(x0) + ' = ' + rh(y0), 'érintési pont: (' + rh(x0) + '; ' + rh(y0) + ')', KN),
+    S('Írd fel a derivált függvényt!', dF + ' = {0}', [func(dt, dt, 'a derivált', { dom, ...W })], hint, dF + ' = ' + dh, 'deriválási szabályok', K),
+    S('Mennyi az érintő meredeksége?', dfa(x0) + ' = {0}', [lr(m, 'meredekség')], 'Írd be a deriváltba: ' + M(x_ + ' = ' + rh(x0)) + '.', dfa(x0) + ' = ' + rh(m), 'meredekség', KN),
+    S('Írd fel az érintő egyenletét!', y_ + ' = {0}', [func(lineT(m, b), lineT(m, b), 'az érintő egyenlete', { dom: [-2.3, 3.1], ...W })], ERH + '.', y_ + ' = ' + (x0.n && m.n && b.v !== y0.v ? (m.v === 1 ? '' : m.v === -1 ? '−' : rh(m)) + '(' + xm + ')' + (y0.n ? (y0.n < 0 ? ' − ' : ' + ') + rh(R(Math.abs(y0.n), 1, y0.d)) : '') + ' = ' : '') + lineH(m, b), 'az érintő egyenlete', { ...K, ...Q })],
+    { hint: ERH, solFig: fig(graph({ X: [Math.round(X) - 5, Math.round(X) + 5], Y: [Math.round(Y) - 5, Math.round(Y) + 5], cur: [{ f, lab: 'f' }, { f: x => Y + m.v * (x - X), cls: 'alt' }], pts: [{ x: X, y: Y }], title: 'a függvény és az érintője' }), 'A sötét egyenes az érintő.') });
+}
+function genEr(L) {
+  const pd = 'Deriválj tagonként: ' + M('(' + x_ + sup(I('n')) + ')′ = ' + I('n') + x_ + sup(I('n') + '−1')) + '.';
+  if (L === 1) { const c = Math.random() < .6 ? [pick([1, 1, 2, -1]), nz(-5, 5), r(-5, 5)] : [pick([1, 1, -1]), r(-2, 2), nz(-5, 5), r(-4, 4)], x0 = r(-3, 3), d = dp(c); return erinto('er1', 'Polinom érintője', ph(c), ph(d), pt(d), x0, pv(c, x0), pv(d, x0), x => pv(c, x), [-2, 2.7], pd); }
+  if (L === 2) {
+    if (Math.random() < .5) { const a = pick([1, 1, 2, 3, 4, -1, -2]), m = r(1, 5), x0 = r(-3, 5), b = m * m - a * x0, q = R(a, 1, 2), den = rt(ph([a, b])), dom = a > 0 ? [x0 - .2 * m * m / a, x0 + 4] : [x0 - 4, x0 - .2 * m * m / a]; return erinto('er2', 'Gyökös és törtfüggvény érintője', den, sfr(q.n, (q.d === 1 ? '' : 2) + den), '(' + a + ')/(2√(' + pt([a, b]) + '))', x0, m, R(a, 1, 2 * m), x => Math.sqrt(Math.max(0, a * x + b)), dom, 'Láncszabály: ' + M('(' + rt(I('t')) + ')′ = ' + fr(1, '2' + rt(I('t')))) + ', és szorozz a belső függvény deriváltjával.'); }
+    const c = nz(-6, 6), d = r(-3, 3); let x0; do { x0 = r(-4, 4); } while (x0 === d); const u = ph([1, -d]), k = x0 - d; return erinto('er2', 'Gyökös és törtfüggvény érintője', sfr(c, u), sfr(-c, pe(u) + sup(2)), '(' + -c + ')/(' + pt([1, -d]) + ')^2', x0, R(c, 1, k), R(-c, 1, k * k), x => c / (x - d), [d + .3, d + 3.7], M(sfr(c, u) + ' = ' + num(c) + '·' + pe(u) + sup('−1')) + ', erre jó a hatvány szabálya.');
+  }
+  if (Math.random() < .4) {
+    const a = pick([1, 1, 2, -1]), b = r(-5, 5), c = r(-5, 5), x0 = r(-4, 4), m = 2 * a * x0 + b, y0 = a * x0 * x0 + b * x0 + c, n = nz(-9, 9), k = y0 - m * x0; if (k === n || !m) return genEr(3); const P = [a, b, c];
+    return T('erp', 'Adott egyenessel párhuzamos érintő', 'Írd fel annak az érintőnek az egyenletét, amelyik párhuzamos az ' + M(y_ + ' = ' + lineH(m, n)) + ' egyenessel!' + D(F + ' = ' + ph(P)), y_ + ' = ' + lineH(m, k), [
+      S('Mennyi az érintő meredeksége?', I('m') + ' = {0}', [int(m, 'meredekség')], 'Párhuzamos egyenesek meredeksége egyenlő.', I('m') + ' = ' + num(m), 'párhuzamosság', KN),
+      S('Hol lesz a derivált ennyi?', x0_ + ' = {0}', [int(x0, 'érintési hely')], 'Oldd meg: ' + M(dF + ' = ' + ph(dp(P)) + ' = ' + num(m)) + '.', ph(dp(P)) + ' = ' + num(m) + ' &nbsp;⇒&nbsp; ' + x0_ + ' = ' + num(x0), dF + ' = ' + I('m'), KN),
+      S('Mennyi itt a függvényérték?', fa(x0) + ' = {0}', [int(y0, 'függvényérték')], 'Helyettesíts be a függvénybe.', fa(x0) + ' = ' + num(y0), 'érintési pont', KN),
+      S('Írd fel az érintő egyenletét!', y_ + ' = {0}', [func(lineT(m, k), lineT(m, k), 'az érintő egyenlete', { dom: [-2.3, 3.1], ...W })], ERH + '.', y_ + ' = ' + lineH(m, k), 'az érintő egyenlete', { ...K, ...Q })], { hint: 'Az érintő meredeksége a derivált: keresd meg, hol egyenlő az adott meredekséggel.', solFig: fig(graph({ X: [x0 - 5, x0 + 5], Y: [y0 - 5, y0 + 5], cur: [{ f: x => pv(P, x), lab: 'f' }, { f: x => m * x + k, cls: 'alt' }, { f: x => m * x + n, cls: 'dash' }], pts: [{ x: x0, y: y0 }], title: 'a függvény, az érintő és az adott egyenes' }), 'Szaggatott: az adott egyenes.') });
+  }
+  const k = nz(-4, 4), c = r(-4, 4), a = nz(-4, 4), b = nz(-4, 4), cs = c ? (c < 0 ? ' − ' : ' + ') + Math.abs(c) : '', kx = ph([k, 0]);
+  return pick([
+    () => erinto('er3', 'Elemi függvények érintője', e_ + sup(kx) + cs, co(k, e_ + sup(kx)), `(${k})*e^((${k})*x)`, 0, 1 + c, k, x => Math.exp(k * x) + c, [-1, .8], 'Láncszabály: ' + M('(' + e_ + sup(I('t')) + ')′ = ' + e_ + sup(I('t'))) + ', és szorozz a kitevő deriváltjával.'),
+    () => { const x0 = r(-2, 3), q = 1 - k * x0, u = ph([k, q]); return erinto('er3', 'Elemi függvények érintője', 'ln(' + u + ')', sfr(k, u), `(${k})/(${pt([k, q])})`, x0, 0, k, x => k * x + q > 0 ? Math.log(k * x + q) : NaN, k > 0 ? [x0 - .7 / k, x0 + 3] : [x0 - 3, x0 - .7 / k], 'Láncszabály: ' + M('(ln ' + I('t') + ')′ = ' + fr(1, I('t'))) + ', és szorozz a belső függvény deriváltjával.'); },
+    () => erinto('er3', 'Elemi függvények érintője', sj([co(a, 'sin ' + x_), co(b, 'cos ' + x_)]), sj([co(a, 'cos ' + x_), co(-b, 'sin ' + x_)]), `(${a})*cos(x)-(${b})*sin(x)`, 0, b, a, x => a * Math.sin(x) + b * Math.cos(x), [-2, 2.7], M('(sin ' + x_ + ')′ = cos ' + x_) + ', ' + M('(cos ' + x_ + ')′ = −sin ' + x_) + '.'),
+    () => erinto('er3', 'Elemi függvények érintője', par(ph([a, b])) + e_ + sup(x_), par(ph([a, a + b])) + e_ + sup(x_), `(${pt([a, a + b])})*e^x`, 0, b, a + b, x => (a * x + b) * Math.exp(x), [-1.4, 1.9], 'Szorzatszabály: ' + M('(' + I('F') + I('G') + ')′ = ' + I('F') + '′' + I('G') + ' + ' + I('F') + I('G') + '′') + '.'),
+  ])();
+}
+
+/* ---------- Lineáris közelítés ---------- */
+const dec = (v, n = 4) => String(+v.toFixed(n)).replace('.', ',').replace('-', '−');
+function kozel(code, kind, what, fh, dh, dt, x0, y0, m, x1, exact, dom, hint, ex) {
+  y0 = toR(y0); m = toR(m); x1 = toR(x1); const X0 = toR(x0), b = addR(y0, mulR(R(-m.n, 1, m.d), X0)), v = addR(mulR(m, x1), b);
+  return T(code, kind, 'Számítsd ki ' + M(what) + ' közelítő értékét lineáris közelítéssel! Használd az ' + M(F + ' = ' + fh) + ' függvényt az ' + M(x0_ + ' = ' + num(x0)) + ' hely környezetében.', what + ' ≈ ' + rh(v), [
+    S('Mennyi a függvényérték és a derivált az ' + M(x0_) + ' helyen?', nw(fa(x0) + ' = {0}') + ' &nbsp; ' + nw(dfa(x0) + ' = {1}'), [lr(y0, 'függvényérték'), lr(m, 'derivált')], M(dF + ' = ' + dh) + '. ' + hint, fa(x0) + ' = ' + rh(y0) + ', &nbsp; ' + dfa(x0) + ' = ' + rh(m), dF + ' = ' + dh, KN),
+    S('Írd fel a lineáris közelítést!', F + ' ≈ {0}', [func(lineT(m, b), lineT(m, b), 'a lineáris közelítés', { dom: [-2.3, 3.1], ...W })], 'Ez az érintő egyenlete: ' + M(F + ' ≈ ' + f_ + '(' + x0_ + ') + ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ')') + '.', F + ' ≈ ' + lineH(m, b), x_ + ' közel van ehhez: ' + num(x0), K),
+    S('Melyik ' + x_ + ' értéket kell behelyettesíteni?', x_ + ' = {0}', [lr(x1, 'x')], 'Milyen ' + x_ + ' esetén lesz ' + M(F + ' = ' + what) + '?', x_ + ' = ' + rh(x1), F + ' = ' + what, KN),
+    S('Mennyi a közelítő érték?', what + ' ≈ {0}', [lr(v, 'közelítő érték')], 'Írd be a lineáris közelítésbe. Törtet vagy pontos tizedes törtet adj meg.', what + ' ≈ ' + rh(v) + (v.d > 1 ? (Number.isInteger(+(v.v * 1e4).toFixed(7)) ? ' = ' : ' ≈ ') + dec(v.v) : ''), 'számológéppel: ' + dec(exact), { ...KN, ...Q })], { hint: F + ' ≈ ' + f_ + '(' + x0_ + ') + ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ')' });
+}
+const dq = q => dec(q.v, 6);
+function genKoz(L) {
+  if (L === 1) { const k = r(2, 10), d = pick([1, -1, 2, -2, 3].filter(z => Math.abs(z) < k)) , N = k * k + d; return kozel('ko1', 'Négyzetgyök közelítése', rt(N), rt(x_), fr(1, '2' + rt(x_)), '', k * k, k, R(1, 1, 2 * k), N, Math.sqrt(N), 0, 'Helyettesíts be: ' + M(x_ + ' = ' + k * k) + '.'); }
+  if (L === 2) {
+    const t = pick(['k', 'k', 'l', 'h']);
+    if (t === 'k') { const k = r(2, 5), d = pick([1, -1, 2, -2].filter(z => Math.abs(z) < k + 1)), N = k ** 3 + d; return kozel('ko2', 'Köbgyök, hatvány, összetett gyök', rtn(3, N), rtn(3, x_), fr(1, '3·' + rtn(3, x_ + sup(2))), '', k ** 3, k, R(1, 1, 3 * k * k), N, Math.cbrt(N), 0, 'Itt ' + M(rtn(3, k ** 3) + ' = ' + k) + '.'); }
+    if (t === 'l') { const m = r(2, 5), x0 = -(m * m - 1), dd = pick([1, -1]), N = R(2 * m * m + dd, 1, 2); return kozel('ko2', 'Köbgyök, hatvány, összetett gyök', rt(rh(N)), rt('1 − ' + x_), '−' + fr(1, '2' + rt('1 − ' + x_)), '', x0, m, R(-1, 1, 2 * m), addR(R(1), R(-N.n, 1, N.d)), Math.sqrt(N.v), 0, 'Helyettesíts be: ' + M('1 − ' + par(num(x0)) + ' = ' + m * m) + '.'); }
+    const n = r(3, 9), e = pick([1, -1, 2, -2, 3]), q = R(e, 1, 100), b = R(100 + e, 1, 100); return kozel('ko2', 'Köbgyök, hatvány, összetett gyök', dq(b) + sup(n), par('1 + ' + x_) + sup(n), n + par('1 + ' + x_) + sup(n - 1), '', 0, 1, n, q, b.v ** n, 0, 'Helyettesíts be 0-t.');
+  }
+  const q = pick([[1, 10], [-1, 10], [1, 5], [-1, 5], [1, 20], [-1, 20], [3, 20], [1, 50], [-1, 50], [1, 100], [3, 100]].map(z => R(z[0], 1, z[1]))), k = pick([1, 2]);
+  return pick([
+    () => kozel('ko3', 'Elemi függvények közelítése', e_ + sup(dq(q)), e_ + sup(x_), e_ + sup(x_), '', 0, 1, 1, q, Math.exp(q.v), 0, 'Itt ' + M(e_ + sup(0) + ' = 1') + '.'),
+    () => { const b = addR(R(1), q); return kozel('ko3', 'Elemi függvények közelítése', 'ln ' + dq(b), 'ln(1 + ' + x_ + ')', fr(1, '1 + ' + x_), '', 0, 0, 1, q, Math.log(b.v), 0, 'Itt ' + M('ln 1 = 0') + '.'); },
+    () => { const b = addR(R(1), q); return kozel('ko3', 'Elemi függvények közelítése', fr(1, dq(b)), fr(1, '1 + ' + x_), '−' + fr(1, par('1 + ' + x_) + sup(2)), '', 0, 1, -1, q, 1 / b.v, 0, 'Helyettesíts be 0-t.'); },
+    () => { const w = mulR(R(q.v < .11 ? k : 1), q); return kozel('ko3', 'Elemi függvények közelítése', 'sin ' + pz(dq(w)), 'sin ' + x_, 'cos ' + x_, '', 0, 0, 1, w, Math.sin(w.v), 0, 'Itt sin 0 = 0 és cos 0 = 1. A szöget radiánban mérjük.'); },
+    () => { const c = Math.abs(q.v) > .06 ? 2 : r(2, 4); if (Math.abs(q.v) > .11) return genKoz(3); return kozel('ko3', 'Elemi függvények közelítése', e_ + sup(dq(mulR(R(c), q))), e_ + sup(c + x_), c + e_ + sup(c + x_), '', 0, 1, c, q, Math.exp(c * q.v), 0, 'Láncszabály, majd helyettesíts be 0-t.'); },
+  ])();
+}
+
+/* ---------- L'Hospital-szabály ---------- */
+const TY = { '00': fr(0, 0) + ' típus', ii: fr('∞', '∞') + ' típus' }, X0 = { '0': '0', '1': '1', i: '+∞', p: '0' };
+/* st: { n, nt, d, dt, ty } a számláló és a nevező; kövektező elem: a deriváltjaik */
+const frd = (n, d) => String(d) === '1' ? String(n) : fr(n, d);
+function lhop(code, kind, at, sts, val, o = {}) {
+  const LX = (e, z) => LIM(X0[at], e, at === 'p' ? '+' : z), first = o.first || fr(sts[0].n, sts[0].d), steps = [], n = sts.length - 1;
+  if (o.pre) steps.push(o.pre);
+  steps.push(CH('Milyen típusú határozatlan alak ' + (o.pre ? 'az átírt tört' : 'ez') + '?', [['00', TY['00']], ['ii', TY.ii], ['n', 'Nem határozatlan alak']], sts[0].ty, () => 'Nézd meg külön, mihez tart a számláló, és mihez a nevező.', 'Mihez tart a számláló? És a nevező?', LX(fr(sts[0].n, sts[0].d)), 'típusa: ' + (sts[0].ty === '00' ? fr(0, 0) : fr('∞', '∞'))));
+  for (let i = 1; i <= n; i++) { const p = sts[i - 1], q = sts[i], dom = at === 'i' ? [1.3, 3.2] : at === '1' ? [1.2, 2.4] : [.13, .29];
+    steps.push(S(i === 1 ? 'Deriváld külön a számlálót és a nevezőt!' : 'Az új tört is ' + (p.ty === '00' ? '0/0' : '∞/∞') + ' típusú. Deriválj még egyszer!', nw('(' + p.n + ')′ = {0}') + ' &nbsp; ' + nw('(' + p.d + ')′ = {1}'), [func(q.nt, q.nt, 'a számláló deriváltja', { dom, w: 'wide' }), func(q.dt, q.dt, 'a nevező deriváltja', { dom, w: 'wide' })], 'Nem a hányadosszabály kell: a számlálót és a nevezőt külön deriváljuk.', LX(fr(p.n, p.d)) + ' = ' + LX(frd(q.n, q.d)) + (i === n && o.simp ? ' = ' + LX(o.simp) : ''), 'L’Hospital-szabály', K)); }
+  steps.push(S('Mennyi a határérték?', LX(o.first || first) + ' = {0}', [vs(val, 'határérték')], (o.simp ? 'Egyszerűsítés után: ' + M(o.simp) + '. ' : '') + 'Nézd meg, mihez tart az utolsó tört.', LX(o.first || first) + ' = ' + vh(val), at === 'i' ? 'a végtelenben' : 'behelyettesítés', { ...(o.keys || KV), ...Q }));
+  return T(code, kind, 'Számítsd ki a határértéket a L’Hospital-szabállyal!' + D(LX(o.first || first)), vh(val), steps, { hint: 'Deriváld külön a számlálót és a nevezőt.' });
+}
+const ax = a => co(a, x_), ta = (f, a) => a === 1 ? f + ' ' + x_ : f + '(' + ax(a) + ')', ea = a => e_ + sup(ax(a)), KE = { keys: ['−', '/', 'ln(', ')', 'e', '∞', '−∞'], tip: 'Pontos alakban add meg, például ln(2).' };
+function genLh(L) {
+  if (L === 1 && Math.random() < .3) {
+    const c = r(2, 6), k = r(1, 5), C = pick([
+      () => [ta('cos', c), x_, '0', 1, 0, 'c0'], () => [ea(c) + ' − 1', x_ + ' + ' + k, '0', 0, k, 'be'], () => [ta('sin', c), 'cos ' + x_, '0', 0, 1, 'be'], () => [x_ + sup(2) + ' + ' + k, x_ + ' − 1', '1', 1 + k, 0, 'c0'], () => [ta('sin', c), x_ + sup(2) + ' + ' + x_, '0', 0, 0, '00'], () => ['ln ' + x_, x_ + sup(2) + ' − 1', '1', 0, 0, '00'], () => ['ln ' + x_, x_ + ' + ' + k, '1', 0, 1 + k, 'be'], () => [ea(1) + ' − 1', ta('sin', c), '0', 0, 0, '00'], () => [x_ + sup(2), ea(1), 'i', Infinity, Infinity, 'ii'], () => ['ln ' + x_, x_ + sup(2), 'i', Infinity, Infinity, 'ii'], () => ['arctg ' + x_, x_, 'i', 'pi', Infinity, 'n']])();
+    const V = z => z === 'pi' ? { v: Math.PI / 2, h: fr('π', 2), t: 'π/2' } : typeof z === 'number' && Number.isFinite(z) ? R(z) : z, OP = [['00', 'Igen, ' + TY['00']], ['ii', 'Igen, ' + TY.ii], ['be', 'Nem, a nevező határértéke nem 0: elég behelyettesíteni'], ['c0', 'Nem, ez ' + fr(I('c'), 0) + ' típus: végtelen féloldali határértékek'], ['n', 'Nem, a számláló véges számhoz, a nevező végtelenhez tart']];
+    return T('lhf', 'Alkalmazható-e a szabály?', 'Alkalmazható-e a L’Hospital-szabály erre a határértékre?' + D(LIM(X0[C[2]], fr(C[0], C[1]))), { '00': 'igen, 0/0 típus', ii: 'igen, ∞/∞ típus', be: 'nem, behelyettesítéssel számolható', c0: 'nem, c/0 típus', n: 'nem, véges/∞ típus' }[C[5]], [
+      S('Mihez tart a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [vs(V(C[3]), 'a számláló határértéke'), vs(V(C[4]), 'a nevező határértéke')], 'Vizsgáld meg külön a kettőt.', 'számláló → ' + vh(V(C[3])) + ', &nbsp; nevező → ' + vh(V(C[4])), 'a típus megállapítása', { keys: ['−', '/', '∞', '−∞', 'π'] }),
+      CH('Alkalmazható a szabály?', OP, C[5], () => 'A szabály csak 0/0 vagy ∞/∞ típusú határozatlan alakra használható.', 'Csak 0/0 és ∞/∞ típusnál alkalmazható.', '<span style="font-family:var(--f-body);font-size:.85em">' + (/^(00|ii)$/.test(C[5]) ? 'alkalmazható' : 'nem alkalmazható') + '</span>', { '00': '0/0 típus', ii: '∞/∞ típus', be: 'a nevező nem 0-hoz tart', c0: 'c/0 típus', n: 'a határérték 0' }[C[5]], Q)], { hint: 'Csak 0/0 és ∞/∞ típusnál alkalmazható.' });
+  }
+  const a = nz(-6, 6) || 2, A = Math.abs(a), b = r(1, 6), n = r(2, 6); let m; do { m = r(2, 6); } while (m === n);
+  if (L === 1) return pick([
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '0', [{ n: ta('sin', A), nt: '', d: ax(b), dt: '', ty: '00' }, { n: co(A, ta('cos', A)), nt: `${A}*cos(${A}x)`, d: b, dt: `${b}` }], R(A, 1, b)),
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '0', [{ n: ea(a) + ' − 1', d: ax(b), ty: '00' }, { n: co(a, ea(a)), nt: `(${a})*e^((${a})*x)`, d: b, dt: `${b}` }], R(a, 1, b)),
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '0', [{ n: 'ln(1 + ' + ax(A) + ')', d: ax(b), ty: '00' }, { n: fr(A, '1 + ' + ax(A)), nt: `${A}/(1+${A}x)`, d: b, dt: `${b}` }], R(A, 1, b)),
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '1', [{ n: x_ + sup(n) + ' − 1', d: x_ + sup(m) + ' − 1', ty: '00' }, { n: co(n, x_ + (n > 2 ? sup(n - 1) : '')), nt: `${n}*x^${n - 1}`, d: co(m, x_ + (m > 2 ? sup(m - 1) : '')), dt: `${m}*x^${m - 1}` }], R(n, 1, m)),
+    () => { const k = pick([2, 3, 5]); return lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '0', [{ n: k + sup(x_) + ' − 1', d: x_, ty: '00' }, { n: k + sup(x_) + '·ln ' + k, nt: `${k}^x*ln(${k})`, d: 1, dt: '1' }], { v: Math.log(k), h: 'ln ' + k, t: 'ln(' + k + ')' }, { keys: KE }); },
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '0', [{ n: ta('arctg', A), d: ax(b), ty: '00' }, { n: fr(A, '1 + ' + (A === 1 ? x_ : par(ax(A))) + sup(2)), nt: `${A}/(1+(${A}x)^2)`, d: b, dt: `${b}` }], R(A, 1, b)),
+    () => lhop('lh1', 'L’Hospital-szabály, 0/0 típus', '1', [{ n: 'ln ' + x_, d: x_ + sup(n) + ' − 1', ty: '00' }, { n: fr(1, x_), nt: '1/x', d: co(n, x_ + (n > 2 ? sup(n - 1) : '')), dt: `${n}*x^${n - 1}` }], R(1, 1, n)),
+  ])();
+  if (L === 2) {
+    const p = r(1, 4), xp = q => x_ + (q > 1 ? sup(q) : ''), dx = p === 1 ? '1' : co(p, xp(p - 1));
+    if (Math.random() < .4) return lhop('lhz', 'Szorzat átírása törtté', 'p', [{ n: 'ln ' + x_, d: x_ + sup('−' + p), ty: 'ii' }, { n: fr(1, x_), nt: '1/x', d: '−' + (p === 1 ? '' : p) + x_ + sup('−' + (p + 1)), dt: `(-${p})*x^(-${p + 1})` }], R(0), { first: xp(p) + '·ln ' + x_, simp: '(−' + fr(xp(p), p === 1 ? 1 : p).replace(/^<span class="fr"><span class="nu">(.*)<\/span><span class="de">1<\/span><\/span>$/, '$1') + ')', pre: S('0·(−∞) típusú szorzat. Írd át törtté úgy, hogy a számláló ' + M('ln ' + x_) + ' legyen! Mi a nevező?', xp(p) + '·ln ' + x_ + ' = ln ' + x_ + ' : ({0})', [func(`x^(-${p})`, `x^(-${p})`, 'a nevező', { dom: [.3, 2.2] })], 'Szorozni ugyanaz, mint a reciprokkal osztani.', xp(p) + '·ln ' + x_ + ' = ' + fr('ln ' + x_, x_ + sup('−' + p)), '0·∞ típusból ∞/∞ típus', K) });
+    return pick([
+      () => lhop('lh2', 'L’Hospital-szabály, ∞/∞ típus', 'i', [{ n: 'ln ' + x_, d: xp(p), ty: 'ii' }, { n: fr(1, x_), nt: '1/x', d: dx, dt: `${p}*x^${p - 1}` }], R(0), { simp: fr(1, co(p, xp(p))) }),
+      () => { const k = r(1, 4); return lhop('lh2', 'L’Hospital-szabály, ∞/∞ típus', 'i', [{ n: ax(b), d: ea(k), ty: 'ii' }, { n: b, nt: `${b}`, d: co(k, ea(k)), dt: `${k}*e^(${k}x)` }], R(0)); },
+      () => { const k = r(1, 4); return lhop('lh2', 'L’Hospital-szabály, ∞/∞ típus', 'i', [{ n: ea(k), d: ax(b), ty: 'ii' }, { n: co(k, ea(k)), nt: `${k}*e^(${k}x)`, d: b, dt: `${b}` }], Infinity); },
+      () => { const c = r(1, 9), q = r(1, 5); return lhop('lh2', 'L’Hospital-szabály, ∞/∞ típus', 'i', [{ n: 'ln(' + ax(b) + ' + ' + c + ')', d: ax(q), ty: 'ii' }, { n: fr(b, ax(b) + ' + ' + c), nt: `${b}/(${b}x+${c})`, d: q, dt: `${q}` }], R(0)); },
+    ])();
+  }
+  const bx = (q, k) => co(q, k === 2 ? x_ + sup(2) : x_);
+  return pick([
+    () => lhop('lh3', 'Kétszer alkalmazva', '0', [{ n: ea(a) + (a > 0 ? ' − 1 − ' : ' − 1 + ') + ax(A), d: bx(b, 2), ty: '00' }, { n: co(a, ea(a)) + (a > 0 ? ' − ' : ' + ') + A, nt: `(${a})*e^((${a})x)-(${a})`, d: ax(2 * b), dt: `${2 * b}x`, ty: '00' }, { n: co(a * a, ea(a)), nt: `${a * a}*e^((${a})x)`, d: 2 * b, dt: `${2 * b}` }], R(a * a, 1, 2 * b)),
+    () => lhop('lh3', 'Kétszer alkalmazva', '0', [{ n: '1 − ' + ta('cos', A), d: bx(b, 2), ty: '00' }, { n: co(A, ta('sin', A)), nt: `${A}*sin(${A}x)`, d: ax(2 * b), dt: `${2 * b}x`, ty: '00' }, { n: co(A * A, ta('cos', A)), nt: `${A * A}*cos(${A}x)`, d: 2 * b, dt: `${2 * b}` }], R(A * A, 1, 2 * b)),
+    () => lhop('lh3', 'Kétszer alkalmazva', 'i', [{ n: co(b, x_ + sup(2)), d: ea(A), ty: 'ii' }, { n: ax(2 * b), nt: `${2 * b}x`, d: co(A, ea(A)), dt: `${A}*e^(${A}x)`, ty: 'ii' }, { n: 2 * b, nt: `${2 * b}`, d: co(A * A, ea(A)), dt: `${A * A}*e^(${A}x)` }], R(0)),
+    () => lhop('lh3', 'Kétszer alkalmazva', '0', [{ n: ax(A) + ' − ln(1 + ' + ax(A) + ')', d: bx(b, 2), ty: '00' }, { n: A + ' − ' + fr(A, '1 + ' + ax(A)), nt: `${A}-${A}/(1+${A}x)`, d: ax(2 * b), dt: `${2 * b}x`, ty: '00' }, { n: fr(A * A, '(1 + ' + ax(A) + ')' + sup(2)), nt: `${A * A}/(1+${A}x)^2`, d: 2 * b, dt: `${2 * b}` }], R(A * A, 1, 2 * b)),
+  ])();
+}
+
+/* ---------- (1 + p/x)^x ---------- */
+const exv = q => { q = toR(q); return q.n === 0 ? R(1) : { v: Math.exp(q.v), h: q.v === 1 ? e_ : e_ + sup(q.d === 1 ? num(q.n) : (q.n < 0 ? '−' : '') + Math.abs(q.n) + '/' + q.d), t: q.v === 1 ? 'e' : 'e^(' + rtx(q) + ')' }; }, KX = { keys: ['e', '^', '(', ')', '−', '/'], tip: 'Így írd: e^(−6) vagy 1/e^6.' };
+function genEul(L) {
+  const s = pick([1, 1, -1]), to = s > 0 ? '+∞' : '−∞', NEV = LIM('±∞', '(1 + ' + fr(I('p'), x_) + ')' + sup(x_)) + ' = ' + e_ + sup(I('p')), p = nz(-7, 7), base = (q, d) => '(1' + (q < 0 ? ' − ' : ' + ') + fr(Math.abs(q), d) + ')';
+  if (L === 1) { const d = pick([1, 1, 2, 3]), q = R(p, 1, d), e = base(q.n, q.d === 1 ? x_ : q.d + x_) + sup(x_), v = exv(q);
+    return T('eu1', 'Nevezetes határérték', 'Számítsd ki a határértéket!' + D(LIM(to, e)), vh(v), [
+      S('Milyen ' + M(I('p')) + ' értékkel írható ' + M('(1 + ' + fr(I('p'), x_) + ')' + sup(x_)) + ' alakba?', I('p') + ' = {0}', [lr(q, 'p')], 'A tört legyen ' + M(fr(I('p'), x_)) + ' alakú. Az előjel is ' + I('p') + ' része.', I('p') + ' = ' + rh(q), 'alaptípus', KN),
+      S('Mennyi a határérték?', LIM(to, e) + ' = {0}', [vs(v, 'határérték')], M(NEV) + '.', LIM(to, e) + ' = ' + vh(v), e_ + sup(I('p')), { ...KX, ...Q })], { hint: NEV }); }
+  if (L === 2) { const k = pick([2, 3, 4, -1, -2].filter(z => Math.abs(z * p) <= 14)), e = base(p, x_) + sup(ax(k)), v = exv(p * k);
+    return T('eu2', 'Együttható a kitevőben', 'Számítsd ki a határértéket!' + D(LIM(to, e)), vh(v), [
+      S('Írd át ' + M('[(1 + ' + fr(I('p'), x_) + ')' + sup(x_) + ']' + sup(I('k'))) + ' alakba!', nw(I('p') + ' = {0}') + ' &nbsp; ' + nw(I('k') + ' = {1}'), [int(p, 'p'), int(k, 'k')], 'A kitevő ' + M(I('k') + '·' + x_) + ' alakú.', e + ' = [' + base(p, x_) + sup(x_) + ']' + sup(num(k)), 'hatvány hatványa', KN),
+      S('Mihez tart a szögletes zárójel tartalma?', LIM(to, base(p, x_) + sup(x_)) + ' = {0}', [vs(exv(p), 'belső határérték')], M(NEV) + '.', LIM(to, base(p, x_) + sup(x_)) + ' = ' + vh(exv(p)), 'nevezetes határérték', KX),
+      S('Mennyi a határérték?', LIM(to, e) + ' = {0}', [vs(v, 'határérték')], 'Emeld a kapott számot ' + num(k) + '. hatványra: a kitevők összeszorzódnak.', LIM(to, e) + ' = (' + vh(exv(p)) + ')' + sup(num(k)) + ' = ' + vh(v), 'a hatványozás folytonos', { ...KX, ...Q })], { hint: NEV }); }
+  let a, b; do { a = r(-6, 6); b = r(-6, 6); } while (a === b || Math.abs(a - b) > 9); const k = pick([1, 1, 2, 3, -1, -2].filter(z => Math.abs(z * (a - b)) <= 14)), m = r(-4, 4), q = a - b, bs = '(' + fr(ph([1, a]), ph([1, b])) + ')', ex = ph([k, m]), e = bs + sup(ex), v = exv(q * k);
+  return T('eu3', 'Tört az alapban', 'Számítsd ki a határértéket!' + D(LIM(to, e)), vh(v), [
+    S('Írd át az alapot 1 + tört alakba!', fr(ph([1, a]), ph([1, b])) + ' = 1 + {0} : ' + pe(ph([1, b])), [int(q, 'a tört számlálója')], M(ph([1, a]) + ' = ' + pe(ph([1, b])) + (q < 0 ? ' − ' : ' + ') + Math.abs(q)) + '.', bs.slice(1, -1) + ' = 1' + (q < 0 ? ' − ' : ' + ') + fr(Math.abs(q), ph([1, b])), 'egészrész leválasztása', KN),
+    S('Mihez tart a kitevő és a tört szorzata?', LIM(to, '(' + ex + ')·' + fr(num(q), ph([1, b]))) + ' = {0}', [int(q * k, 'a szorzat határértéke')], 'Azonos fokszám: a főegyütthatók hányadosa.', LIM(to, '(' + ex + ')·' + fr(num(q), ph([1, b]))) + ' = ' + num(q * k), 'ez lesz ' + e_ + ' kitevője', KN),
+    S('Mennyi a határérték?', LIM(to, e) + ' = {0}', [vs(v, 'határérték')], 'Az ' + e_ + ' kitevője az előbb kapott szám.', LIM(to, e) + ' = ' + vh(v), 'nevezetes határérték', { ...KX, ...Q })], { hint: NEV });
+}
+
+const TOPICS = [
+  { id: 'er', name: 'Az érintő egyenlete', ex: y_ + ' = ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ') + ' + f_ + '(' + x0_ + ')', gen: genEr },
+  { id: 'koz', name: 'Lineáris közelítés', ex: rt(17) + ' ≈ 4 + ' + fr(1, 8), gen: genKoz },
+  { id: 'lh', name: 'L’Hospital-szabály', ex: LIM(x0_, fr(f_, I('g'))) + ' = ' + LIM(x0_, fr(f_ + '′', I('g') + '′')), gen: genLh },
+  { id: 'eul', name: 'Az (1 + p/x)ˣ határérték', ex: '(1 + ' + fr(I('p'), x_) + ')' + sup(x_) + ' → ' + e_ + sup(I('p')), gen: genEul },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'K1F_2026_04, ', RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), EB = y_ + ' = ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ') + ' + f_ + '(' + x0_ + ')', KB = F + ' ≈ ' + f_ + '(' + x0_ + ') + ' + f_ + '′(' + x0_ + ')(' + x_ + ' − ' + x0_ + ')', LB = LIM(x0_, fr(F, I('g') + '(' + x_ + ')')) + ' = ' + LIM(x0_, fr(dF, I('g') + '′(' + x_ + ')')), PB = LIM('±∞', '(1 + ' + fr(I('p'), x_) + ')' + sup(x_)) + ' = ' + e_ + sup(I('p'));
+const ET = 'Az érintő meredeksége a derivált értéke az érintési pontban. Kell hozzá a függvényérték és a derivált ezen a helyen.', KT_ = 'Az érintési pont közelében a függvény majdnem egybeesik az érintőjével, ezért helyette az érintővel számolhatunk.', LT = 'Csak 0/0 vagy ∞/∞ típusú határozatlan alakra használható. A számlálót és a nevezőt külön deriváljuk, nem a hányadosszabállyal.';
+const RULES = {
+  er1: RU('Az érintő egyenlete', EB, ET, '1. feladat, 1–2. oldal, és 10. oldal'), er2: RU('Az érintő egyenlete', EB, ET, '7. feladat, 10–11. oldal'), er3: RU('Az érintő egyenlete', EB, ET, '10–11. oldal, 7. feladat'), erp: RU('Párhuzamos érintő', f_ + '′(' + x0_ + ') = ' + I('m'), 'Párhuzamos egyenesek meredeksége egyenlő. Megkeressük, hol egyenlő a derivált az adott meredekséggel, és ott írjuk fel az érintőt.', '10. oldal, az érintőegyenes egyenlete'),
+  ko1: RU('Lineáris közelítés', KB, KT_, '2–3. oldal'), ko2: RU('Lineáris közelítés', KB, KT_, '2–3. oldal'), ko3: RU('Lineáris közelítés', KB, KT_, '2–3. oldal'),
+  lh1: RU('L’Hospital-szabály', LB, LT, '18–19. oldal, 12. a) feladat'), lh2: RU('L’Hospital-szabály', LB, LT, '18–19. oldal, 12. b) feladat'), lhz: RU('0·∞ típus', f_ + '·' + I('g') + ' = ' + fr(f_, '1/' + I('g')), 'A szorzatot törtté írjuk át, így ∞/∞ vagy 0/0 típust kapunk, és használható a L’Hospital-szabály.', '19. oldal, 12. d) feladat'), lh3: RU('L’Hospital-szabály többször', LB, 'Ha a deriváltak hányadosa is határozatlan alak, a szabály újra alkalmazható.', '19. oldal, 12. c) feladat'), lhf: RU('Mikor használható?', fr(0, 0) + ' &nbsp;vagy&nbsp; ' + fr('∞', '∞'), LT, '18. oldal, az alkalmazhatóság feltételei'),
+  eu1: RU('Nevezetes határérték', PB, 'Ugyanez igaz +∞ és −∞ felé is. A p lehet negatív vagy tört.', '19–20. oldal'), eu2: RU('Nevezetes határérték', '[(1 + ' + fr(I('p'), x_) + ')' + sup(x_) + ']' + sup(I('k')) + ' → ' + e_ + sup(I('pk')), 'A kitevő együtthatóját külön hatványként írjuk fel, és használjuk a hatványozás folytonosságát.', '20. oldal, 13. feladat'), eu3: RU('Nevezetes határérték', fr(x_ + ' + ' + I('a'), x_ + ' + ' + I('b')) + ' = 1 + ' + fr(I('a') + ' − ' + I('b'), x_ + ' + ' + I('b')), 'Az alapot 1 + tört alakra hozzuk. Az e kitevője a tört és a kitevő szorzatának határértéke.', '19–20. oldal, a bizonyítás és a 13. feladat módszerével'),
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.erinto.v1', title: 'Érintő, közelítés, L’Hospital-szabály', sub: 'A derivált első alkalmazásai.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Mikor melyik módszer?', html: '<table class="tbl"><tr><th>Típus</th><th>Teendő</th></tr><tr><td class="f">' + fr(0, 0) + ', ' + fr('∞', '∞') + '</td><td>L’Hospital-szabály</td></tr><tr><td class="f">0·∞</td><td>átírás törtté, utána L’Hospital-szabály</td></tr><tr><td class="f">' + fr(I('c'), 0) + '</td><td>előjelvizsgálat, féloldali határértékek</td></tr><tr><td class="f">(1 + ' + fr(I('p'), x_) + ')' + sup(x_) + '</td><td>nevezetes határérték: ' + e_ + sup(I('p')) + '</td></tr></table>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_erinto' });</script>
+</body></html>

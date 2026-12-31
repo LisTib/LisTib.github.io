@@ -7,3 +7,5 @@
 /* gyökjel, ha tört van alatta: a vonal a tört fölé kerül */
 .rt:has(.fr) { display: inline-flex; align-items: flex-end; vertical-align: middle; }
 .rt:has(.fr) > span { display: inline-block; border-left: 1.5px solid currentColor; padding: .12em .12em 0 .2em; margin-left: -.06em; }
+/* n-edik gyök kitevője */
+sup.ix { font-size: .6em; margin-right: -.45em; vertical-align: .75em; line-height: 0; }
