@@ -1,0 +1,6 @@
+/* Calculus: kiegészítés a ../../linalg/kozos/la.css mellé */
+.lm { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 .28em 0 .1em; white-space: nowrap; }
+.lm small { font-size: .62em; }
+.pw { display: inline-grid; grid-template-columns: auto auto; gap: .2em 1.1em; vertical-align: middle; align-items: center; border-left: 2px solid currentColor; border-radius: .7em; padding: .15em .3em .15em .7em; margin-left: .2em; line-height: 1.5; text-align: left; }
+.sheet svg.gr { width: 340px; }
+.slot.set { width: min(15em, 66vw); }

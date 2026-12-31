@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Függvények – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=1">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=1"></script>
+<script>
+/* ===== 1. altéma: függvények =====
+   Elméleti háttér: a K1F_2026_01 segédanyag „Függvények” része (1–6. oldal).
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { SET, set, setH, setT, func, domOf, graph, KEYS_SET } = CA;
+const { M, D, nw, sup, sub, x_, ph, pt, pv, addR, T, S, Q, QO, lr, int, maker } = CA.kit;
+const f_ = I('f'), g_ = I('g'), y_ = I('y'), fi = f_ + sup('−1'), Dn = s => I('D') + sub(s), Rn = s => I('R') + sub(s), FG = f_ + ' ∘ ' + g_, GF = g_ + ' ∘ ' + f_;
+const KS = { keys: KEYS_SET, tip: 'Így írd be: (−∞, 2) ∪ [5, ∞). A teljes számegyenes jele ℝ (vagy R). Tört végpont: 3/4.' };
+const cst = u => ({ gt: u + ' &gt; 0', ge: u + ' ≥ 0', ne: u + ' ≠ 0' });
+const CH = (lbl, opts, a, why, hint, eq, note, o = {}) => ({ lbl, choice: { opts: opts.map(([id, t]) => ({ id, t })), a, why }, hint, eq, note: note || '', ...o });
+const KIND = { ln: { c: 'gt', h: u => 'ln(' + u + ')', why: 'A logaritmus argumentuma szigorúan pozitív.' }, gy: { c: 'ge', h: u => rt(u), why: 'Négyzetgyök alatt nem állhat negatív szám, a 0 viszont megengedett.' }, tort: { c: 'ne', h: (u, k) => fr(k, u), why: 'A nevező nem lehet 0.' } };
+const condStep = (k, u) => CH('Milyen feltételnek kell teljesülnie?', [['gt', cst(u).gt], ['ge', cst(u).ge], ['ne', cst(u).ne], ['no', 'Nincs feltétel, minden ' + x_ + ' megfelel']], KIND[k].c, () => KIND[k].why, KIND[k].why, cst(u)[KIND[k].c], KIND[k].why);
+
+/* ---------- Értelmezési tartomány ---------- */
+function genEt(L) {
+  if (L === 1) {
+    const a = nz(-5, 5), b = nz(-9, 9), k = pick(['ln', 'gy', 'tort']), u = ph([a, b]), x0 = R(-b, 1, a), up = a > 0;
+    const S0 = k === 'tort' ? SET.minus(SET.R(), x0) : k === 'ln' ? (up ? SET.gt(x0) : SET.lt(x0)) : up ? SET.ge(x0) : SET.le(x0);
+    return T('etlin', 'Értelmezési tartomány', 'Határozd meg a függvény értelmezési tartományát!' + D(f_ + '(' + x_ + ') = ' + KIND[k].h(u, r(1, 9))), Dn('f') + ' = ' + setH(S0), [
+      condStep(k, u),
+      S('Melyik ' + x_ + ' esetén lesz ' + M(u + ' = 0') + '?', x_ + ' = {0}', [lr(x0, 'x')], 'Rendezd az egyenletet: ' + M(lin([a, x_]) + ' = ' + num(-b)) + '.', u + ' = 0 &nbsp;⇒&nbsp; ' + x_ + ' = ' + rh(x0), 'a határ megkeresése', { keys: ['−', '/'] }),
+      S('Add meg az értelmezési tartományt!', Dn('f') + ' = {0}', [set(S0, 'értelmezési tartomány')], k === 'tort' ? 'Minden valós szám jó, kivéve a nevező gyökét.' : a < 0 ? 'Negatív számmal osztáskor megfordul a reláció iránya.' : 'Oldd meg a ' + M(cst(u)[KIND[k].c]) + ' egyenlőtlenséget.', Dn('f') + ' = ' + setH(S0), k === 'gy' ? 'a 0 megengedett: zárt végpont' : 'nyitott végpont', { ...KS, ...Q })], { hint: KIND[k].why });
+  }
+  if (L === 2) {
+    const k = pick(['ln', 'ln', 'gy', 'gy', 'tort']), s = pick([1, 1, -1]);
+    if (Math.random() < .2) {                                                   // nincs valós gyök, mindenhol pozitív
+      let a, b, c; do { a = r(1, 4); b = nz(-5, 5); c = r(1, 8); } while (b * b - 4 * a * c >= 0); const u = ph([a, b, c]), d = b * b - 4 * a * c;
+      return T('etmf', 'Másodfokú kifejezés', 'Határozd meg a függvény értelmezési tartományát!' + D(f_ + '(' + x_ + ') = ' + KIND[k].h(u, r(1, 9))), Dn('f') + ' = ℝ', [
+        condStep(k, u),
+        S('Számítsd ki a másodfokú kifejezés diszkriminánsát!', I('b') + sup(2) + ' − 4' + I('ac') + ' = {0}', [int(d, 'diszkrimináns')], I('a') + ' = ' + num(a) + ', ' + I('b') + ' = ' + num(b) + ', ' + I('c') + ' = ' + num(c) + '.', '(' + num(b) + ')' + sup(2) + ' − 4·' + a + '·' + c + ' = ' + num(d) + ' &lt; 0', 'nincs valós gyök', { keys: ['−'] }),
+        CH('Mit tudunk ' + M(u) + ' előjeléről?', [['p', 'Mindenhol pozitív'], ['n', 'Mindenhol negatív'], ['v', 'Van, ahol pozitív, és van, ahol negatív']], 'p', () => 'A parabola nem metszi az x tengelyt, és a főegyüttható pozitív.', 'Nincs gyök, tehát a parabola nem metszi az x tengelyt. Merre nyitott?', u + ' &gt; 0 minden ' + x_ + ' ∈ ℝ esetén', 'felfelé nyitott, nem metszi a tengelyt'),
+        S('Add meg az értelmezési tartományt!', Dn('f') + ' = {0}', [set(SET.R(), 'értelmezési tartomány')], 'A feltétel minden valós számra teljesül.', Dn('f') + ' = ℝ', '', { ...KS, ...Q })], { hint: 'Számítsd ki a diszkriminánst!' });
+    }
+    let m, p, q; do { m = pick([1, 1, 2, 3]); p = r(-7, 7); q = r(-5, 5); } while (p === m * q || LA.gcd(p, m) !== 1);
+    const c = [s * m, -s * (m * q + p), s * p * q], u = ph(c), [x1, x2] = [R(p, 1, m), R(q)].sort((a, b) => a.v - b.v), out = s > 0, z = k === 'gy';
+    const S0 = k === 'tort' ? SET.minus(SET.minus(SET.R(), x1), x2) : out ? SET.out(x1, x2, z) : z ? SET.closed(x1, x2) : SET.open(x1, x2);
+    const g = graph({ X: [Math.floor(x1.v) - 2, Math.ceil(x2.v) + 2], Y: [-6, 6], cur: [{ f: x => pv(c, x) }], pts: [{ x: x1.v, y: 0, open: !z }, { x: x2.v, y: 0, open: !z }], title: 'a másodfokú kifejezés grafikonja' });
+    return T('etmf', 'Másodfokú kifejezés', 'Határozd meg a függvény értelmezési tartományát!' + D(f_ + '(' + x_ + ') = ' + KIND[k].h(u, r(1, 9))), Dn('f') + ' = ' + setH(S0), [
+      condStep(k, u),
+      S('Hol lesz ' + M(u + ' = 0') + '? Add meg a két gyököt!', x_ + sub(1) + ' = {0} &nbsp; ' + x_ + sub(2) + ' = {1}', [lr(x1, 'első gyök'), lr(x2, 'második gyök')], 'Használd a megoldóképletet: ' + I('a') + ' = ' + num(c[0]) + ', ' + I('b') + ' = ' + num(c[1]) + ', ' + I('c') + ' = ' + num(c[2]) + '.', x_ + sub(1) + ' = ' + rh(x1) + ', &nbsp; ' + x_ + sub(2) + ' = ' + rh(x2), 'megoldóképlet', { pair: true, keys: ['−', '/'] }),
+      ...(k === 'tort' ? [] : [CH('Hol ' + (z ? 'nemnegatív' : 'pozitív') + ' a kifejezés?', [['ki', 'A két gyökön kívül'], ['be', 'A két gyök között'], ['mi', 'Mindenhol'], ['se', 'Sehol']], out ? 'ki' : 'be', () => 'A főegyüttható ' + (out ? 'pozitív, a parabola felfelé' : 'negatív, a parabola lefelé') + ' nyitott. Rajzold fel!', 'Nézd meg a főegyüttható előjelét: felfelé vagy lefelé nyitott a parabola?', out ? 'a két gyökön kívül' : 'a két gyök között', (out ? 'felfelé' : 'lefelé') + ' nyitott parabola')]),
+      S('Add meg az értelmezési tartományt!', Dn('f') + ' = {0}', [set(S0, 'értelmezési tartomány')], k === 'tort' ? 'A két gyököt ki kell zárni, így három intervallum marad.' : z ? 'A gyökökben a kifejezés 0, ez a négyzetgyök alatt megengedett.' : 'A gyökökben a kifejezés 0, ezért ezek nem tartoznak bele.', Dn('f') + ' = ' + setH(S0), z ? 'zárt végpontok' : 'nyitott végpontok', { ...KS, ...Q })], { hint: KIND[k].why, solFig: fig(g, M(y_ + ' = ' + u)) });
+  }
+  if (Math.random() < .55) {
+    const a = r(-6, 6), k = r(1, 4), b = r(1, 6), h = R(b, 1, k), n = addR(R(a), R(b * b, 1, k * k)), u = ph([1, -a]), S0 = SET.minus(SET.ge(R(a)), n), q = lin([k, rt(u)]);
+    return T('etnev', 'Gyök a nevezőben', 'Határozd meg a függvény értelmezési tartományát!' + D(f_ + '(' + x_ + ') = ' + fr(r(1, 5), q + ' − ' + b)), Dn('f') + ' = ' + setH(S0), [
+      S('Mit követel meg a négyzetgyök?', x_ + ' ≥ {0}', [int(a, 'alsó határ')], M(u + ' ≥ 0') + ' kell.', u + ' ≥ 0 &nbsp;⇒&nbsp; ' + x_ + ' ≥ ' + num(a), 'a négyzetgyök miatt', { keys: ['−', '/'] }),
+      S('Melyik értéket nem veheti fel a gyökös kifejezés a nevező miatt?', rt(u) + ' ≠ {0}', [lr(h, 'tiltott érték')], 'A nevező nem lehet 0: ' + M(q + ' ≠ ' + b) + '.', q + ' ≠ ' + b + ' &nbsp;⇒&nbsp; ' + rt(u) + ' ≠ ' + rh(h), 'a nevező miatt', { keys: ['−', '/'] }),
+      S('Melyik ' + x_ + ' értéket kell kizárni?', x_ + ' ≠ {0}', [lr(n, 'kizárt x')], 'Emeld négyzetre mindkét oldalt, és rendezd ' + x_ + '-re.', u + ' ≠ ' + rh(R(b * b, 1, k * k)) + ' &nbsp;⇒&nbsp; ' + x_ + ' ≠ ' + rh(n), 'négyzetre emelés', { keys: ['−', '/'] }),
+      S('Add meg az értelmezési tartományt!', Dn('f') + ' = {0}', [set(S0, 'értelmezési tartomány')], 'A ' + M(x_ + ' ≥ ' + num(a)) + ' félegyenesből hagyd ki a tiltott pontot.', Dn('f') + ' = ' + setH(S0), 'a két feltétel együtt', { ...KS, ...Q })], { hint: 'Két feltétel van: a négyzetgyök és a nevező miatt.' });
+  }
+  const k = pick(['ln', 'gy']), s = pick([1, 1, -1]), a = r(-5, 5); let c; do { c = r(-7, 7); } while (c === a);
+  const u = s > 0 ? ph([1, -a]) : a ? num(a) + ' − ' + x_ : '−' + x_, B = s > 0 ? (k === 'ln' ? SET.gt(R(a)) : SET.ge(R(a))) : k === 'ln' ? SET.lt(R(a)) : SET.le(R(a)), inn = SET.has(B, c), S0 = SET.minus(B, R(c)), v = ph([1, -c]);
+  return T('etket', 'Két feltétel együtt', 'Határozd meg a függvény értelmezési tartományát!' + D(f_ + '(' + x_ + ') = ' + fr(KIND[k].h(u), v)), Dn('f') + ' = ' + setH(S0), [
+    S('Hol értelmezhető a számláló?', x_ + ' ∈ {0}', [set(B, 'a számláló értelmezési tartománya')], KIND[k].why, cst(u)[KIND[k].c] + ' &nbsp;⇒&nbsp; ' + x_ + ' ∈ ' + setH(B), 'a számláló miatt', KS),
+    S('Mit zár ki a nevező?', x_ + ' ≠ {0}', [int(c, 'kizárt x')], 'A nevező nem lehet 0.', v + ' ≠ 0 &nbsp;⇒&nbsp; ' + x_ + ' ≠ ' + num(c), 'a nevező miatt', { keys: ['−', '/'] }),
+    CH('Benne van a kizárt szám a számláló tartományában?', [['i', 'Igen, ezért ki kell venni belőle'], ['n', 'Nem, ezért nem változtat rajta']], inn ? 'i' : 'n', () => 'Nézd meg, hogy ' + num(c) + ' eleme-e ennek: ' + setH(B) + '.', 'Helyettesítsd be a ' + num(c) + ' számot a számláló feltételébe.', num(c) + (inn ? ' ∈ ' : ' ∉ ') + setH(B), inn ? 'ki kell venni' : 'nem változtat'),
+    S('Add meg az értelmezési tartományt!', Dn('f') + ' = {0}', [set(S0, 'értelmezési tartomány')], inn ? 'A kizárt pont két részre vágja a félegyenest.' : 'A nevező feltétele itt magától teljesül.', Dn('f') + ' = ' + setH(S0), 'a két feltétel együtt', { ...KS, ...Q })], { hint: 'Írd fel külön a számláló és a nevező feltételét.' });
+}
+
+/* ---------- Összetett függvény ---------- */
+const X = { h: x_, p: x_, t: 'x' }, wrap = (f, u) => ({ h: f.h(u), p: '(' + f.h(u) + ')', t: '(' + f.t(u) + ')' });
+const trg = n => ({ h: u => u.h === x_ ? n + ' ' + x_ : n + '(' + u.h + ')', t: u => n + '(' + u.t + ')', D: SET.R() });
+const F = {
+  pol: c => ({ h: u => ph(c, u.p), t: u => pt(c, u.t), D: SET.R(), c }), ex: k => ({ h: u => (k === 'e' ? I('e') : k) + sup(u.h), t: u => k + '^(' + u.t + ')', D: SET.R() }),
+  sin: () => trg('sin'), cos: () => trg('cos'), ln: () => ({ ...trg('ln'), D: SET.gt(R(0)) }), gy: () => ({ h: u => rt(u.h), t: u => '√(' + u.t + ')', D: SET.ge(R(0)) }), rec: () => ({ h: u => fr(1, u.h), t: u => '1/(' + u.t + ')', D: SET.minus(SET.R(), R(0)) }),
+};
+const quad = () => [nz(-3, 3), nz(-5, 5), r(-6, 6)], lin1 = () => [nz(-5, 5), nz(-9, 9)], base = () => pick([2, 3, 5, 'e']);
+const giv = (f, g) => D(nw(f_ + '(' + x_ + ') = ' + f.h(X)) + ', &nbsp; ' + nw(g_ + '(' + x_ + ') = ' + g.h(X)));
+const comp = (f, g, S0, dom) => { const u = wrap(g, X); return { h: f.h(u), s: func(f.t(u), f.t(u), 'az összetett függvény képlete', { dom: dom || domOf(S0), w: 'xwide' }) }; };
+const HO = (o, i, z) => 'A külső ' + o + ' képletében ' + x_ + ' helyére írd a belső ' + i + '(' + x_ + ') = ' + z.h(X) + ' képletet, zárójelben.';
+function genOssz(L) {
+  if (L === 1 && Math.random() < .35) {
+    const f = quad(), g = lin1(), k = r(-3, 3), gk = pv(g, k), fk = pv(f, k), a = pv(f, gk), b = pv(g, fk), K = { keys: ['−'] };
+    return T('osszert', 'Összetett függvény értéke', 'Számítsd ki az ' + M('(' + FG + ')(' + num(k) + ')') + ' és a ' + M('(' + GF + ')(' + num(k) + ')') + ' értéket!' + giv(F.pol(f), F.pol(g)), num(a) + ' és ' + num(b), [
+      S('Először a belső ' + g_ + ' függvény!', g_ + '(' + num(k) + ') = {0}', [int(gk, 'g értéke')], 'Az ' + f_ + '(' + g_ + '(' + x_ + ')) kifejezésben ' + g_ + ' van belül.', g_ + '(' + num(k) + ') = ' + num(gk), 'belső függvény', K),
+      S('Ezt írd be ' + f_ + '-be!', f_ + '(' + num(gk) + ') = {0}', [int(a, 'f(g) értéke')], 'Helyettesítsd be a kapott számot ' + f_ + ' képletébe.', '(' + FG + ')(' + num(k) + ') = ' + f_ + '(' + num(gk) + ') = ' + num(a), 'külső függvény', K),
+      S('Most fordítva: ' + f_ + ' van belül.', f_ + '(' + num(k) + ') = {0} &nbsp; ' + g_ + '(' + f_ + '(' + num(k) + ')) = {1}', [int(fk, 'f értéke'), int(b, 'g(f) értéke')], 'Előbb ' + f_ + '(' + num(k) + '), aztán az eredményt írd be ' + g_ + '-be.', '(' + GF + ')(' + num(k) + ') = ' + g_ + '(' + num(fk) + ') = ' + num(b), 'fordított sorrend', K),
+      S('Add meg a két értéket!', '(' + FG + ')(' + num(k) + ') = {0} &nbsp; (' + GF + ')(' + num(k) + ') = {1}', [int(a, 'f∘g értéke'), int(b, 'g∘f értéke')], 'Belülről kifelé számolj.', '', '', { ...K, ...QO })], { hint: 'Belülről kifelé számolj: (f∘g)(x) = f(g(x)).' });
+  }
+  if (L === 1) {
+    let f = F.pol(pick([quad, lin1])()), g = pick([F.sin, F.cos, () => F.ex(base()), () => F.pol(lin1())])(); if (Math.random() < .5) [f, g] = [g, f];
+    const a = comp(f, g, 0, [-1.3, 1.6]), b = comp(g, f, 0, [-1.3, 1.6]);
+    return T('osszk', 'Összetett függvény képlete', 'Írd fel az ' + M(FG) + ' és a ' + M(GF) + ' függvény képletét!' + giv(f, g), '(' + FG + ')(' + x_ + ') = ' + a.h + ', &nbsp; (' + GF + ')(' + x_ + ') = ' + b.h, [
+      S('Itt ' + f_ + ' a külső és ' + g_ + ' a belső függvény.', '(' + FG + ')(' + x_ + ') = {0}', [a.s], HO(f_, g_, g), '(' + FG + ')(' + x_ + ') = ' + f_ + '(' + g_ + '(' + x_ + ')) = ' + a.h, x_ + ' helyére ' + g_ + '(' + x_ + ')'),
+      S('Most ' + g_ + ' a külső és ' + f_ + ' a belső.', '(' + GF + ')(' + x_ + ') = {0}', [b.s], HO(g_, f_, f), '(' + GF + ')(' + x_ + ') = ' + g_ + '(' + f_ + '(' + x_ + ')) = ' + b.h, x_ + ' helyére ' + f_ + '(' + x_ + ')'),
+      S('Írd fel mindkét képletet!', nw('(' + FG + ')(' + x_ + ') = {0}') + ' &nbsp; ' + nw('(' + GF + ')(' + x_ + ') = {1}'), [comp(f, g, 0, [-1.3, 1.6]).s, comp(g, f, 0, [-1.3, 1.6]).s], 'A külső függvény képletében x helyére a belső függvényt írd.', '', '', QO)], { hint: 'A külső függvény képletében x helyére a belső függvényt írd.' });
+  }
+  if (L === 2) {
+    let f, g, S0, cond; 
+    if (Math.random() < .5) { const [a, b] = lin1(), k = pick(['ln', 'gy', 'rec']), z = R(-b, 1, a); f = F[k](); g = F.pol([a, b]); S0 = k === 'rec' ? SET.minus(SET.R(), z) : k === 'ln' ? (a > 0 ? SET.gt(z) : SET.lt(z)) : a > 0 ? SET.ge(z) : SET.le(z); cond = ph([a, b]) + { ln: ' &gt; 0', gy: ' ≥ 0', rec: ' ≠ 0' }[k]; }
+    else { g = F[pick(['ln', 'gy', 'rec'])](); f = pick([() => F.pol(quad()), F.sin, F.cos, () => F.ex(pick([2, 3, 'e']))])(); S0 = g.D; cond = x_ + ' ∈ ' + Dn('g') + ', &nbsp; ' + g_ + '(' + x_ + ') ∈ ℝ mindig igaz'; }
+    const a = comp(f, g, S0);
+    return T('osszd', 'Összetett függvény tartománya', 'Írd fel az ' + M(FG) + ' függvény képletét, és add meg az értelmezési tartományát!' + giv(f, g), '(' + FG + ')(' + x_ + ') = ' + a.h + ', &nbsp; ' + Dn('f∘g') + ' = ' + setH(S0), [
+      S('Add meg a két függvény értelmezési tartományát!', nw(Dn('f') + ' = {0}') + ' &nbsp; ' + nw(Dn('g') + ' = {1}'), [set(f.D, 'Df'), set(g.D, 'Dg')], 'Nevező ≠ 0, négyzetgyök alatt ≥ 0, logaritmus argumentuma &gt; 0. Más esetben ℝ.', Dn('f') + ' = ' + setH(f.D) + ', &nbsp; ' + Dn('g') + ' = ' + setH(g.D), 'külön-külön', KS),
+      S('Írd fel az összetett függvény képletét!', '(' + FG + ')(' + x_ + ') = {0}', [a.s], HO(f_, g_, g), '(' + FG + ')(' + x_ + ') = ' + f_ + '(' + g_ + '(' + x_ + ')) = ' + a.h, x_ + ' helyére ' + g_ + '(' + x_ + ')'),
+      S('Mely ' + x_ + ' értékekre értelmezhető?', Dn('f∘g') + ' = {0}', [set(S0, 'az összetett függvény értelmezési tartománya')], 'Két dolog kell: ' + M(x_ + ' ∈ ' + Dn('g')) + ' és ' + M(g_ + '(' + x_ + ') ∈ ' + Dn('f')) + '.', cond + ' &nbsp;⇒&nbsp; ' + Dn('f∘g') + ' = ' + setH(S0), 'a definíció szerint', KS),
+      S('Add meg a képletet és az értelmezési tartományt!', nw('(' + FG + ')(' + x_ + ') = {0}') + ' &nbsp; ' + nw(Dn('f∘g') + ' = {1}'), [comp(f, g, S0).s, set(S0, 'értelmezési tartomány')], 'x eleme legyen a belső függvény tartományának, és a belső függvény értéke a külsőének.', '', '', QO)], { hint: 'x eleme legyen a belső függvény tartományának, és a belső függvény értéke a külsőének.' });
+  }
+  const R0 = R(0), pos = SET.gt(R0), nn = SET.ge(R0), no0 = SET.minus(SET.R(), R0), c = r(1, 5);
+  let [f, g, A, B] = pick([
+    () => [F.ex(base()), F.rec(), no0, SET.R()],
+    () => { let q, x1, x2, S1; if (Math.random() < .5) { do { q = [r(1, 3), nz(-4, 4), r(1, 7)]; } while (q[1] ** 2 - 4 * q[0] * q[2] >= 0); S1 = SET.R(); } else { do { x1 = r(-4, 4); x2 = r(-4, 5); } while (x1 >= x2); const s = pick([1, -1]); q = [s, -s * (x1 + x2) || 0, s * x1 * x2 || 0]; S1 = s > 0 ? SET.out(R(x1), R(x2)) : SET.open(R(x1), R(x2)); } return [F.pol(q), F.ln(), pos, S1]; },
+    () => { const [a, b] = lin1(), z = R(-b, 1, a); return [F.gy(), F.pol([a, b]), a > 0 ? SET.ge(z) : SET.le(z), nn]; },
+    () => { const [a, b] = lin1(), z = R(-b, 1, a); return [F.ln(), F.pol([a, b]), a > 0 ? SET.gt(z) : SET.lt(z), pos]; },
+    () => [F.rec(), F.pol([1, 0, -c * c]), SET.minus(SET.minus(SET.R(), R(-c)), R(c)), no0],
+    () => [F.gy(), F.pol([1, 0, -c * c]), SET.out(R(-c), R(c), 1), nn],
+    () => [F.ln(), F.rec(), pos, SET.minus(pos, R(1))],
+    () => [F.gy(), F.ln(), SET.ge(R(1)), pos],
+    () => [F.ex(pick([2, 3, 'e'])), F.gy(), nn, SET.R()],
+  ])(); if (Math.random() < .5) [f, g, A, B] = [g, f, B, A];
+  const a = comp(f, g, A), b = comp(g, f, B), df = (o, i) => 'Két dolog kell: ' + M(x_ + ' ∈ ' + Dn(i)) + ' és ' + M(I(i) + '(' + x_ + ') ∈ ' + Dn(o)) + '. Itt ' + Dn(i) + ' = ' + setH(i === 'g' ? g.D : f.D) + ' és ' + Dn(o) + ' = ' + setH(o === 'g' ? g.D : f.D) + '.';
+  return T('osszkd', 'Mindkét sorrend tartománnyal', 'Írd fel az ' + M(FG) + ' és a ' + M(GF) + ' függvény képletét, és add meg az értelmezési tartományukat!' + giv(f, g), '(' + FG + ')(' + x_ + ') = ' + a.h + ', ' + Dn('f∘g') + ' = ' + setH(A) + '; &nbsp; (' + GF + ')(' + x_ + ') = ' + b.h + ', ' + Dn('g∘f') + ' = ' + setH(B), [
+    S('Itt ' + g_ + ' a belső függvény. Mi a képlet?', '(' + FG + ')(' + x_ + ') = {0}', [a.s], HO(f_, g_, g), '(' + FG + ')(' + x_ + ') = ' + a.h, f_ + '(' + g_ + '(' + x_ + '))'),
+    S('Hol értelmezhető ' + M(FG) + '?', Dn('f∘g') + ' = {0}', [set(A, 'f∘g értelmezési tartománya')], df('f', 'g'), Dn('f∘g') + ' = ' + setH(A), x_ + ' ∈ ' + Dn('g') + ' és ' + g_ + '(' + x_ + ') ∈ ' + Dn('f'), KS),
+    S('Fordítsd meg a sorrendet!', '(' + GF + ')(' + x_ + ') = {0}', [b.s], HO(g_, f_, f), '(' + GF + ')(' + x_ + ') = ' + b.h, g_ + '(' + f_ + '(' + x_ + '))'),
+    S('Hol értelmezhető ' + M(GF) + '?', Dn('g∘f') + ' = {0}', [set(B, 'g∘f értelmezési tartománya')], df('g', 'f'), Dn('g∘f') + ' = ' + setH(B), x_ + ' ∈ ' + Dn('f') + ' és ' + f_ + '(' + x_ + ') ∈ ' + Dn('g'), KS),
+    S('Add meg a képleteket és a tartományokat!', nw('(' + FG + ')(' + x_ + ') = {0}') + ' &nbsp; ' + nw(Dn('f∘g') + ' = {1}') + ' &nbsp; ' + nw('(' + GF + ')(' + x_ + ') = {2}') + ' &nbsp; ' + nw(Dn('g∘f') + ' = {3}'), [comp(f, g, A).s, set(A, 'f∘g értelmezési tartománya'), comp(g, f, B).s, set(B, 'g∘f értelmezési tartománya')], 'A tartományt a képlet egyszerűsítése előtt vizsgáld!', '', '', QO)], { hint: 'A tartományt a képlet egyszerűsítése előtt vizsgáld!' });
+}
+
+/* ---------- Inverz függvény ---------- */
+const DIAG = { f: x => x, cls: 'dash', lab: 'y = x' }, H1 = 'Írd fel az ' + M(y_ + ' = ' + f_ + '(' + x_ + ')') + ' egyenletet, és rendezd ' + x_ + '-re.', H2 = 'Cseréld fel a két betűt: ' + x_ + ' ↔ ' + y_ + '.';
+function invFinal(ih, it, Dv, Rv, dom) { const mk = () => func(it('x'), it('x'), 'az inverz képlete', { dom: dom || domOf(Dv), w: 'xwide' });
+  return S('Add meg az inverz függvényt, az értelmezési tartományát és az értékkészletét!', nw(fi + '(' + x_ + ') = {0}') + ' &nbsp; ' + nw(Dn('f⁻¹') + ' = {1}') + ' &nbsp; ' + nw(Rn('f⁻¹') + ' = {2}'), [mk(), set(Dv, 'az inverz értelmezési tartománya'), set(Rv, 'az inverz értékkészlete')], H2 + ' A két halmaz szerepet cserél: ' + M(Dn('f⁻¹') + ' = ' + Rn('f')) + ' és ' + M(Rn('f⁻¹') + ' = ' + Dn('f')) + '.', fi + '(' + x_ + ') = ' + ih(x_) + ', &nbsp; ' + Dn('f⁻¹') + ' = ' + setH(Dv) + ', &nbsp; ' + Rn('f⁻¹') + ' = ' + setH(Rv), x_ + ' ↔ ' + y_, { ...Q, keys: [...CA.KEYS.filter(k => !/sin|cos|tg|π/.test(k)), '[', ']', ',', '∞', 'ℝ'] }); }
+function genInv(L) {
+  if (L === 1 && Math.random() < .3) {
+    const xs = shuffle([-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]).slice(0, 3).sort((a, b) => a - b), d = pick([1, -1]); let y = r(-6, 6); const ys = xs.map(() => { y += d * r(1, 4); return y; }), i = r(0, 2), j = (i + 1) % 3, K = { keys: ['−'] };
+    return T('invpt', 'Inverz értékei', 'Az ' + M(f_) + ' függvény invertálható, és ismerjük három értékét. Mennyi ' + M(fi + '(' + num(ys[i]) + ')') + ', és mennyi ' + M(fi + '(' + f_ + '(' + num(xs[j]) + '))') + '?' + D(xs.map((x, k) => nw(f_ + '(' + num(x) + ') = ' + num(ys[k]))).join(', &nbsp; ')), num(xs[i]) + ' és ' + num(xs[j]), [
+      S('Melyik pont van rajta az ' + M(fi) + ' grafikonján az ' + M(f_ + '(' + num(xs[i]) + ') = ' + num(ys[i])) + ' adat miatt?', '({0}; {1})', [int(ys[i], 'első koordináta'), int(xs[i], 'második koordináta')], 'Az ' + f_ + ' grafikonján a (' + num(xs[i]) + '; ' + num(ys[i]) + ') pont van rajta. Tükrözd az ' + M(y_ + ' = ' + x_) + ' egyenesre!', '(' + num(xs[i]) + '; ' + num(ys[i]) + ') → (' + num(ys[i]) + '; ' + num(xs[i]) + ')', 'tükrözés az y = x egyenesre', { ...K, say: (_, z) => z[0].x === xs[i] && z[1].x === ys[i] ? 'Ez az f grafikonjának pontja. Az inverzén a két koordináta felcserélődik.' : '' }),
+      S('Add meg a két értéket!', nw(fi + '(' + num(ys[i]) + ') = {0}') + ' &nbsp; ' + nw(fi + '(' + f_ + '(' + num(xs[j]) + ')) = {1}'), [int(xs[i], 'az inverz értéke'), int(xs[j], 'az összetett érték')], 'Az inverz visszafelé működik: melyik ' + x_ + ' értékhez tartozik a ' + num(ys[i]) + '?', fi + '(' + num(ys[i]) + ') = ' + num(xs[i]) + ', &nbsp; ' + fi + '(' + f_ + '(' + num(xs[j]) + ')) = ' + num(xs[j]), fi + '(' + f_ + '(' + x_ + ')) = ' + x_, { ...K, ...Q })], { hint: 'Az inverz visszafelé működik: az értékből adja meg az eredeti x-et.' });
+  }
+  if (L === 1) {
+    let a; do { a = nz(-6, 6); } while (a === 1 || a === -1); const b = nz(-9, 9), top = v => a > 0 ? lin([1, v], [-b, '']) : lin([b, ''], [-1, v]).replace(/^− ?/, '−'), ih = v => fr(top(v), Math.abs(a)), it = v => '(' + v + '-(' + b + '))/(' + a + ')', tx = v => a > 0 ? '(' + v + (b > 0 ? '-' + b : '+' + -b) + ')/' + a : '(' + b + '-' + v + ')/' + -a, u = ph([a, b]);
+    return T('invlin', 'Elsőfokú függvény inverze', 'Határozd meg az inverz függvény képletét!' + D(f_ + '(' + x_ + ') = ' + u + ', &nbsp; ' + x_ + ' ∈ ℝ'), fi + '(' + x_ + ') = ' + ih(x_), [
+      S('Fejezd ki ' + x_ + '-et az ' + M(y_ + ' = ' + u) + ' egyenletből!', x_ + ' = {0}', [func(it('y'), tx('y'), 'x kifejezve y-nal', { v: 'y', w: 'xwide' })], 'Előbb vidd át a konstans tagot ' + y_ + ' mellé, aztán ossz ezzel: ' + num(a) + '. A válaszban ' + y_ + ' szerepel.', y_ + ' = ' + u + ' &nbsp;⇒&nbsp; ' + x_ + ' = ' + ih(y_), 'rendezés x-re'),
+      S('Írd fel az inverz függvényt a szokásos ' + x_ + ' változóval!', fi + '(' + x_ + ') = {0}', [func(it('x'), tx('x'), 'az inverz képlete', { w: 'xwide' })], H1 + ' ' + H2, fi + '(' + x_ + ') = ' + ih(x_), x_ + ' ↔ ' + y_ + ', &nbsp; ' + Dn('f⁻¹') + ' = ' + Rn('f⁻¹') + ' = ℝ', Q)], { hint: H1, solFig: fig(graph({ X: [-6, 6], Y: [-6, 6], cur: [DIAG, { f: x => a * x + b, lab: 'f' }, { f: x => (x - b) / a, cls: 'alt', lab: 'f⁻¹' }], title: 'f és az inverze' }), 'A két grafikon az ' + M(y_ + ' = ' + x_) + ' egyenesre szimmetrikus.') });
+  }
+  if (L === 2 && Math.random() < .35) {
+    const h = nz(-4, 4), k = r(-4, 4), z = r(0, 2), t = pick(['jobb', 'bal', 'mind', 'ket']), S0 = t === 'jobb' ? SET.ge(R(h + z)) : t === 'bal' ? SET.le(R(h - z)) : t === 'mind' ? SET.R() : SET.closed(R(h - r(1, 3)), R(h + r(1, 3))), a = t === 'jobb' ? 'no' : t === 'bal' ? 'cs' : 'nem', u = ph([1, -h]), W = S0.length && { a: Math.max(h - 5, LA_v(S0[0].a)), b: Math.min(h + 5, LA_v(S0[0].b)) };
+    return T('invk', 'Invertálható-e?', 'Invertálható-e a függvény a megadott halmazon?' + D(f_ + '(' + x_ + ') = (' + u + ')' + sup(2) + (k ? (k > 0 ? ' + ' : ' − ') + Math.abs(k) : '') + ', &nbsp; ' + x_ + ' ∈ ' + setH(S0)), { no: 'igen, szigorúan nő', cs: 'igen, szigorúan csökken', nem: 'nem, mert nem injektív' }[a], [
+      S('Hol van a parabola szimmetriatengelye?', x_ + ' = {0}', [int(h, 'szimmetriatengely')], 'Ott, ahol a zárójel értéke 0.', x_ + ' = ' + num(h), 'a parabola csúcsánál', { keys: ['−'] }),
+      CH('Invertálható a függvény ezen a halmazon?', [['no', 'Igen, mert itt szigorúan monoton nő'], ['cs', 'Igen, mert itt szigorúan monoton csökken'], ['nem', 'Nem, mert van két különböző ' + x_ + ' ugyanazzal az értékkel']], a, () => 'Nézd meg, hogy a halmaz a szimmetriatengely melyik oldalán van, vagy átnyúlik-e rajta.', 'Ha a halmaz a tengely mindkét oldalára átnyúlik, két ' + x_ + ' értékhez is tartozik ugyanaz a függvényérték.', { no: 'invertálható: szigorúan monoton nő', cs: 'invertálható: szigorúan monoton csökken', nem: 'nem invertálható: nem injektív' }[a], a === 'nem' ? 'a halmaz átnyúlik a tengelyen' : 'a halmaz a tengely egyik oldalán van', Q)], { hint: 'Hol van a parabola csúcsa a megadott halmazhoz képest?', solFig: fig(graph({ X: [h - 5, h + 5], Y: [k - 2, k + 8], cur: [{ f: x => (x - h) ** 2 + k, a: W.a, b: W.b }], title: 'a függvény grafikonja' })) });
+  }
+  if (L === 2) {
+    let a, p, m, n; do { a = pick([1, 2, 3, 4, -1, -2, -3]); m = r(0, 3); n = r(m + 1, 5); p = r(-3, 4); } while ((n * n - m * m) % a || (n * n - m * m) / Math.abs(a) > 12);
+    const q = p + (n * n - m * m) / Math.abs(a), b = (a > 0 ? m * m : n * n) - a * p, Df = SET.closed(R(p), R(q)), Rf = SET.closed(R(m), R(n)), u = ph([a, b]), top = v => a > 0 ? lin([1, v + sup(2)], [-b, '']) : b ? lin([b, ''], [-1, v + sup(2)]) : '−' + v + sup(2), ih = v => Math.abs(a) === 1 ? top(v) : fr(top(v), Math.abs(a)), it = v => '(' + v + '^2-(' + b + '))/(' + a + ')', w = [Math.min(p, m) - 1, Math.max(q, n) + 1];
+    return T('invgyok', 'Gyökfüggvény inverze', 'Határozd meg az inverz függvényt! A függvény a megadott intervallumon van értelmezve.' + D(f_ + '(' + x_ + ') = ' + rt(u) + ', &nbsp; ' + x_ + ' ∈ ' + setH(Df)), fi + '(' + x_ + ') = ' + ih(x_) + ', &nbsp; ' + Dn('f⁻¹') + ' = ' + setH(Rf), [
+      S('Mennyi a függvény értéke az intervallum két végén?', nw(f_ + '(' + num(p) + ') = {0}') + ' &nbsp; ' + nw(f_ + '(' + num(q) + ') = {1}'), [int(a > 0 ? m : n, 'érték az elején'), int(a > 0 ? n : m, 'érték a végén')], 'Helyettesíts be, és vonj gyököt.', f_ + '(' + num(p) + ') = ' + (a > 0 ? m : n) + ', &nbsp; ' + f_ + '(' + num(q) + ') = ' + (a > 0 ? n : m), 'szigorúan monoton ' + (a > 0 ? 'nő' : 'csökken'), { keys: ['−'] }),
+      S('Add meg az értékkészletet!', Rn('f') + ' = {0}', [set(Rf, 'értékkészlet')], 'A függvény szigorúan monoton, ezért a két végpontbeli érték közötti összes értéket felveszi.', Rn('f') + ' = ' + setH(Rf), 'monotonitás', KS),
+      S('Fejezd ki ' + x_ + '-et az ' + M(y_ + ' = ' + rt(u)) + ' egyenletből!', x_ + ' = {0}', [func(it('y'), it('y'), 'x kifejezve y-nal', { v: 'y', dom: [m, n], w: 'xwide' })], 'Emeld négyzetre mindkét oldalt: ' + M(y_ + sup(2) + ' = ' + u) + '.', y_ + sup(2) + ' = ' + u + ' &nbsp;⇒&nbsp; ' + x_ + ' = ' + ih(y_), 'négyzetre emelés, rendezés'),
+      invFinal(ih, it, Rf, Df, [m, n])], { hint: H1, solFig: fig(graph({ X: w, Y: w, cur: [DIAG, { f: x => Math.sqrt(Math.max(0, a * x + b)), a: p, b: q, lab: 'f' }, { f: x => (x * x - b) / a, a: m, b: n, cls: 'alt', lab: 'f⁻¹' }], title: 'f és az inverze' }), 'A két grafikon az ' + M(y_ + ' = ' + x_) + ' egyenesre szimmetrikus.') });
+  }
+  if (Math.random() < .5) {
+    const h = r(-4, 4), k = nz(-5, 5), s = pick([1, -1]), Df = s > 0 ? SET.ge(R(h)) : SET.le(R(h)), Rf = SET.ge(R(k)), q = v => rt(lin([1, v], [-k, ''])), ih = v => (h ? num(h) + (s > 0 ? ' + ' : ' − ') : s > 0 ? '' : '−') + q(v), it = v => h + (s > 0 ? '+' : '-') + '√(' + v + '-(' + k + '))', u = h ? '(' + ph([1, -h]) + ')' : x_, w = [Math.min(h, k) - 4, Math.max(h, k) + 5];
+    return T('invnegyz', 'Másodfokú függvény inverze félegyenesen', 'Határozd meg az inverz függvényt a megadott halmazon!' + D(f_ + '(' + x_ + ') = ' + u + sup(2) + (k > 0 ? ' + ' : ' − ') + Math.abs(k) + ', &nbsp; ' + x_ + ' ∈ ' + setH(Df)), fi + '(' + x_ + ') = ' + ih(x_) + ', &nbsp; ' + Dn('f⁻¹') + ' = ' + setH(Rf), [
+      S('Add meg az értékkészletet!', Rn('f') + ' = {0}', [set(Rf, 'értékkészlet')], 'A négyzet legkisebb értéke 0, és ezt ' + x_ + ' = ' + num(h) + ' esetén fel is veszi.', Rn('f') + ' = ' + setH(Rf), 'a legkisebb érték ' + num(k), KS),
+      CH('Négyzetgyökvonás után melyik igaz a megadott halmazon?', [['p', u.replace(/[()]/g, '') + ' = ' + q(y_)], ['m', u.replace(/[()]/g, '') + ' = −' + q(y_)]], s > 0 ? 'p' : 'm', () => 'A megadott halmazon ' + M(u.replace(/[()]/g, '')) + (s > 0 ? ' nem negatív.' : ' nem pozitív.'), 'Milyen előjelű ' + M(u.replace(/[()]/g, '')) + ', ha ' + M(x_ + ' ∈ ' + setH(Df)) + '?', u.replace(/[()]/g, '') + ' = ' + (s > 0 ? '' : '−') + q(y_), 'mert itt ' + u.replace(/[()]/g, '') + (s > 0 ? ' ≥ 0' : ' ≤ 0')),
+      S('Fejezd ki ' + x_ + '-et!', x_ + ' = {0}', [func(it('y'), it('y'), 'x kifejezve y-nal', { v: 'y', dom: [k, k + 6], w: 'xwide' })], 'Rendezd ' + x_ + '-re az előző egyenletet.', x_ + ' = ' + ih(y_), 'rendezés x-re'),
+      invFinal(ih, it, Rf, Df)], { hint: H1 + ' Figyelj a gyökvonás előjelére!', solFig: fig(graph({ X: w, Y: w, cur: [DIAG, { f: x => (x - h) ** 2 + k, a: s > 0 ? h : w[0], b: s > 0 ? w[1] : h, lab: 'f' }, { f: x => h + s * Math.sqrt(x - k), a: k, cls: 'alt', lab: 'f⁻¹' }], title: 'f és az inverze' }), 'A két grafikon az ' + M(y_ + ' = ' + x_) + ' egyenesre szimmetrikus.') });
+  }
+  if (Math.random() < .5) {
+    const c = pick([1, 1, 2, 3, 4, -1, -2, -3]), b = nz(-6, 6), Df = SET.R(), Rf = c > 0 ? SET.gt(R(b)) : SET.lt(R(b)), a = Math.abs(c), top = v => c > 0 ? lin([1, v], [-b, '']) : lin([b, ''], [-1, v]), ih = v => 'ln' + (a === 1 ? '(' + top(v) + ')' : ' ' + fr(top(v), a)), it = v => 'ln((' + v + '-(' + b + '))/(' + c + '))', u = lin([c, I('e') + sup(x_)], [b, '']);
+    return T('invexp', 'Exponenciális és logaritmusfüggvény inverze', 'Határozd meg az inverz függvényt!' + D(f_ + '(' + x_ + ') = ' + u + ', &nbsp; ' + x_ + ' ∈ ℝ'), fi + '(' + x_ + ') = ' + ih(x_) + ', &nbsp; ' + Dn('f⁻¹') + ' = ' + setH(Rf), [
+      S('Add meg az értékkészletet!', Rn('f') + ' = {0}', [set(Rf, 'értékkészlet')], M(I('e') + sup(x_)) + ' minden pozitív értéket felvesz, a 0-t és a negatívakat nem.', Rn('f') + ' = ' + setH(Rf), I('e') + sup(x_) + ' &gt; 0', KS),
+      S('Fejezd ki az ' + M(I('e') + sup(x_)) + ' hatványt!', I('e') + sup(x_) + ' = {0}', [func('(y-(' + b + '))/(' + c + ')', '(y-(' + b + '))/(' + c + ')', 'e^x kifejezve y-nal', { v: 'y', w: 'xwide' })], 'Rendezd az ' + M(y_ + ' = ' + u) + ' egyenletet. A válaszban ' + y_ + ' szerepel.', I('e') + sup(x_) + ' = ' + (a === 1 ? top(y_) : fr(top(y_), a)), 'rendezés'),
+      S('Fejezd ki ' + x_ + '-et!', x_ + ' = {0}', [func(it('y'), it('y'), 'x kifejezve y-nal', { v: 'y', dom: domOf(Rf), w: 'xwide' })], 'Vedd mindkét oldal természetes alapú logaritmusát.', x_ + ' = ' + ih(y_), 'logaritmus'),
+      invFinal(ih, it, Rf, Df)], { hint: H1 });
+  }
+  const a = pick([1, 2, 3, -1, -2]), b = nz(-6, 6), z = R(-b, 1, a), Df = a > 0 ? SET.gt(z) : SET.lt(z), Rf = SET.R(), k = Math.abs(a), ex = v => I('e') + sup(v), top = v => a > 0 ? lin([1, ex(v)], [-b, '']) : lin([b, ''], [-1, ex(v)]), ih = v => k === 1 ? top(v) : fr(top(v), k), it = v => '(e^(' + v + ')-(' + b + '))/(' + a + ')', u = ph([a, b]);
+  return T('invexp', 'Exponenciális és logaritmusfüggvény inverze', 'Határozd meg az inverz függvényt!' + D(f_ + '(' + x_ + ') = ln(' + u + ')'), fi + '(' + x_ + ') = ' + ih(x_) + ', &nbsp; ' + Rn('f⁻¹') + ' = ' + setH(Df), [
+    S('Add meg ' + f_ + ' értelmezési tartományát és értékkészletét!', nw(Dn('f') + ' = {0}') + ' &nbsp; ' + nw(Rn('f') + ' = {1}'), [set(Df, 'értelmezési tartomány'), set(Rf, 'értékkészlet')], M(u + ' &gt; 0') + ' kell, a logaritmus pedig minden valós értéket felvesz.', Dn('f') + ' = ' + setH(Df) + ', &nbsp; ' + Rn('f') + ' = ℝ', u + ' &gt; 0', KS),
+    S('Fejezd ki ' + x_ + '-et az ' + M(y_ + ' = ln(' + u + ')') + ' egyenletből!', x_ + ' = {0}', [func(it('y'), it('y'), 'x kifejezve y-nal', { v: 'y', w: 'xwide' })], 'A logaritmus definíciója szerint ' + M(ex(y_) + ' = ' + u) + '.', ex(y_) + ' = ' + u + ' &nbsp;⇒&nbsp; ' + x_ + ' = ' + ih(y_), 'a logaritmus definíciója'),
+    invFinal(ih, it, Rf, Df)], { hint: H1 });
+}
+function LA_v(a) { return typeof a === 'number' ? a : a.v; }
+
+const TOPICS = [
+  { id: 'et', name: 'Értelmezési tartomány', ex: Dn('f') + ' = ?', gen: genEt },
+  { id: 'ossz', name: 'Összetett függvény', ex: '(' + FG + ')(' + x_ + ') = ' + f_ + '(' + g_ + '(' + x_ + '))', gen: genOssz },
+  { id: 'inv', name: 'Inverz függvény', ex: y_ + ' = ' + f_ + '(' + x_ + ') ⇔ ' + x_ + ' = ' + fi + '(' + y_ + ')', gen: genInv },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'Függvények, ', K3 = 'nevező ≠ 0, &nbsp; ' + rt(I('u')) + ': ' + I('u') + ' ≥ 0, &nbsp; ln ' + I('u') + ': ' + I('u') + ' &gt; 0';
+const RET = (title, text) => ({ title, big: K3, text, ref: J + 'I. rész, 1. feladat, 1–2. oldal' }), ROS = (title, text) => ({ title, big: '(' + FG + ')(' + x_ + ') = ' + f_ + '(' + g_ + '(' + x_ + '))', text, ref: J + 'II. rész, 2. feladat, 2–3. oldal' }), RIN = (title, text, ref) => ({ title, big: y_ + ' = ' + f_ + '(' + x_ + ') &nbsp;⇔&nbsp; ' + x_ + ' = ' + fi + '(' + y_ + ')', text, ref: J + ref });
+const RD = { big: Dn('f∘g') + ' = { ' + x_ + ' ∈ ' + Dn('g') + ' és ' + g_ + '(' + x_ + ') ∈ ' + Dn('f') + ' }' };
+const RULES = {
+  etlin: RET('Kikötések', 'A nevező nem lehet 0. Négyzetgyök alatt nem állhat negatív szám. A logaritmus argumentuma szigorúan pozitív.'),
+  etmf: RET('Másodfokú kikötés', 'Megkeressük a gyököket. Ha a főegyüttható pozitív, a kifejezés a két gyökön kívül pozitív, ha negatív, akkor a két gyök között. Ha nincs valós gyök, az előjele mindenhol ugyanaz.'),
+  etnev: RET('Több kikötés egyszerre', 'Minden feltételt külön felírunk. Az értelmezési tartomány azokból a számokból áll, amelyekre mindegyik teljesül.'),
+  etket: RET('Több kikötés egyszerre', 'Minden feltételt külön felírunk. Ha a kizárt szám eleve nincs benne a tartományban, nem változtat rajta.'),
+  osszert: ROS('Összetett függvény értéke', 'Belülről kifelé számolunk. A sorrend számít: f∘g és g∘f általában különböző.'),
+  osszk: ROS('Összetett függvény', 'A külső függvény képletében x helyére a belső függvény képletét írjuk. A sorrend számít: f∘g és g∘f általában különböző.'),
+  osszd: { ...ROS('Összetett függvény értelmezési tartománya', 'x legyen eleme a belső függvény értelmezési tartományának, és a belső függvény értéke legyen eleme a külsőének.'), ...RD },
+  osszkd: { ...ROS('Összetett függvény értelmezési tartománya', 'A tartományt a definícióból határozd meg, ne az egyszerűsített képletből. Például (√x)² = x, de csak x ≥ 0 esetén.'), ...RD },
+  invlin: RIN('Inverz függvény', 'Az y = f(x) egyenletet x-re rendezzük, majd felcseréljük a két betűt. Az inverz grafikonja az eredeti tükörképe az y = x egyenesre.', 'III. rész, 3. (a) feladat, 4–5. oldal'),
+  invpt: { ...RIN('Az inverz tulajdonságai', 'Ha az (a; b) pont rajta van f grafikonján, akkor a (b; a) pont rajta van az inverz grafikonján.', 'III. rész, 4. oldal'), big: fi + '(' + f_ + '(' + x_ + ')) = ' + x_ + ', &nbsp; ' + f_ + '(' + fi + '(' + y_ + ')) = ' + y_ },
+  invk: { ...RIN('Mikor invertálható?', 'Különböző x értékekhez különböző függvényértékek tartozzanak (injektív). Ez biztosan teljesül, ha a függvény szigorúan monoton.', 'III. rész, 4. oldal'), big: x_ + sub(1) + ' ≠ ' + x_ + sub(2) + ' &nbsp;⇒&nbsp; ' + f_ + '(' + x_ + sub(1) + ') ≠ ' + f_ + '(' + x_ + sub(2) + ')' },
+  invgyok: { ...RIN('Inverz megadott intervallumon', 'Az értékkészletet a monotonitásból kapjuk meg. Az inverznél a két halmaz szerepet cserél.', 'III. rész, 3. (b) feladat, 5–6. oldal'), big: Dn('f⁻¹') + ' = ' + Rn('f') + ', &nbsp; ' + Rn('f⁻¹') + ' = ' + Dn('f') },
+  invnegyz: { ...RIN('Inverz megadott halmazon', 'A másodfokú függvény csak a csúcs egyik oldalán invertálható. A gyökvonás előjelét a megadott halmaz dönti el.', 'III. rész, az inverz meghatározásának lépései, 4. oldal'), big: Dn('f⁻¹') + ' = ' + Rn('f') + ', &nbsp; ' + Rn('f⁻¹') + ' = ' + Dn('f') },
+  invexp: { ...RIN('Exponenciális és logaritmus', 'Az e alapú exponenciális és az ln egymás inverzei. Az értelmezési tartomány és az értékkészlet szerepet cserél.', 'III. rész, az inverz meghatározásának lépései, 4. oldal'), big: y_ + ' = ' + I('e') + sup(x_) + ' &nbsp;⇔&nbsp; ' + x_ + ' = ln ' + y_ },
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.fuggvenyek.v1', title: 'Függvények', sub: 'Értelmezési tartomány, összetett és inverz függvény.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Hogyan írd be a válaszokat?', html: '<table class="tbl"><tr><th>Mit</th><th>Így írd</th></tr><tr><td>Hatvány</td><td class="f">x^2, &nbsp; e^(2x), &nbsp; sin(x)^2</td></tr><tr><td>Gyök, tört</td><td class="f">√(x+1), &nbsp; (x+4)/6</td></tr><tr><td>Intervallum</td><td class="f">(−∞, 2), &nbsp; [3, 5), &nbsp; [1, ∞)</td></tr><tr><td>Több rész</td><td class="f">(−∞, 0) ∪ (0, ∞)</td></tr><tr><td>Minden valós szám</td><td class="f">ℝ vagy R</td></tr></table>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_fuggvenyek' });</script>
+</body></html>

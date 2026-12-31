@@ -273,7 +273,7 @@ const LA = (() => {
     document.body.insertAdjacentHTML('afterbegin', `
 <div class="wrap">
   <header class="top">
-    <div class="brand"><p class="crumb">Lineáris algebra · felsőfokú anyag</p><h1>${cfg.title}</h1><p>${cfg.sub}</p></div>
+    <div class="brand"><p class="crumb">${cfg.area || 'Lineáris algebra'} · felsőfokú anyag</p><h1>${cfg.title}</h1><p>${cfg.sub}</p></div>
     <div class="tally" aria-label="Összesítés">
       <div class="chip"><small>Streak</small><b id="tStreak">0</b></div>
       <div class="chip"><small>Hibátlan</small><b id="tTotal">0 / 0</b></div>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Határérték véges helyen – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=1">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=1"></script>
+<script>
+/* ===== 2. altéma: határérték véges helyen, féloldali határértékek =====
+   Elméleti háttér: a K1F_2026_01 segédanyag „Függvények határértéke” része (6–15. oldal).
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { func, lim, graph, LIM, PW } = CA;
+const { M, D, nw, sup, sub, x_, ph, pt, pv, pmul, addR, T, S, Q, QO, pn, lr, int, maker } = CA.kit;
+const f_ = I('f'), g_ = I('g'), t_ = I('t'), e_ = 'ε', d_ = 'δ', x0_ = x_ + sub(0), KN = { keys: ['−', '/'] }, KR = { keys: ['−', '/', '√', '(', ')'] }, KF = { keys: ['^', '√', '(', ')', '/', '·', '−'] }, KL = { keys: ['−', '/', 'nincs'] };
+const CH = (lbl, opts, a, why, hint, eq, note, o = {}) => ({ lbl, choice: { opts: opts.map(([id, t]) => ({ id, t })), a, why }, hint, eq, note: note || '', ...o });
+const L_ = (x0, e, side) => LIM(typeof x0 === 'number' ? num(x0) : x0, e, side), par = s => '(' + s + ')', pe = s => /[ −]/.test(s) ? par(s) : s, pro = (a, b) => /[ −]/.test(b) ? pe(a) + pe(b) : pe(b) + pe(a), q0 = R(0);
+const HOL = 'Számítsd ki a határértéket!', subst = (c, a) => c.map((k, i) => { const n = c.length - 1 - i; if (!k) return ''; const A = Math.abs(k), t = n ? (A === 1 ? '' : A + '·') + (a < 0 ? par(num(a)) : a) + (n > 1 ? sup(n) : '') : A; return (k < 0 ? ' − ' : ' + ') + t; }).join('').replace(/^ \+ /, '').replace(/^ − /, '−');
+const zero2 = (x0, N, Dn, nh, dh) => S('Mihez tart külön a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(0, 'a számláló határértéke'), int(0, 'a nevező határértéke')], 'Helyettesítsd be mindkettőbe: ' + M(x_ + ' = ' + num(x0)) + '.', L_(x0, nh) + ' = 0, &nbsp; ' + L_(x0, dh) + ' = 0', 'típusa: ' + fr(0, 0), KN);
+
+/* ---------- Behelyettesítés, limeszműveletek ---------- */
+function genHely(L) {
+  if (L === 1) {
+    const n = pick([3, 3, 4, 5]), x0 = pick(n > 3 ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2, 3]); let c; do { c = Array(n + 1).fill(0); c[0] = nz(-3, 3); c[r(1, n - 1)] = nz(-5, 5); c[n - 1] = c[n - 1] || nz(-5, 5); c[n] = nz(-9, 9); } while (c.filter(k => k).length < 3); const v = pv(c, x0), u = ph(c), h = c[0] * x0 ** n;
+    return T('limpol', 'Polinom határértéke', HOL + D(L_(x0, pe(u))), num(v), [
+      S('Mennyi a legmagasabb fokú tag értéke?', M(ph([c[0], ...Array(n).fill(0)])) + ' → {0}', [int(h, 'a legmagasabb fokú tag')], 'Előbb hatványozz, utána szorozz. Negatív szám páros hatványa pozitív, páratlan hatványa negatív.', subst([c[0], ...Array(n).fill(0)], x0) + ' = ' + num(h), 'a határérték a helyettesítési érték', KN),
+      S('Add össze az összes tagot!', L_(x0, pe(u)) + ' = {0}', [int(v, 'határérték')], 'Helyettesítsd be mindenhová: ' + M(subst(c, x0)) + '.', subst(c, x0) + ' = ' + num(v), 'behelyettesítés', { ...KN, ...Q })], { hint: 'A polinom határértéke a helyettesítési értéke.' });
+  }
+  if (L === 2 && Math.random() < .5) {
+    const A = nz(-6, 6), B = nz(-6, 6), c = nz(-4, 4), d = nz(-4, 4), k = pick(['s', 'p', 'q', 'n']), AF = L_(x0_, f_ + par(x_)), BG = L_(x0_, g_ + par(x_)), fx = f_ + par(x_), gx = g_ + par(x_);
+    const E = { s: [lin([c, fx], [d, gx]), R(c * A + d * B), num(c) + '·' + pn(A) + (d < 0 ? ' − ' : ' + ') + Math.abs(d) + '·' + pn(B)], p: [(c === 1 ? '' : c === -1 ? '−' : num(c)) + fx + '·' + gx, R(c * A * B), num(c) + '·' + pn(A) + '·' + pn(B)], q: [fr(lin([c, fx], [d, '']), gx), R(c * A + d, 1, B), fr(num(c) + '·' + pn(A) + (d < 0 ? ' − ' : ' + ') + Math.abs(d), num(B))], n: [fx + sup(2) + (d < 0 ? ' − ' : ' + ') + (Math.abs(d) === 1 ? '' : Math.abs(d)) + gx, R(A * A + d * B), pn(A) + sup(2) + (d < 0 ? ' − ' : ' + ') + Math.abs(d) + '·' + pn(B)] }[k];
+    const two = { s: [R(c * A), R(d * B), nw(LIM(x0_, pe(lin([c, fx]))) + ' = {0}') + ' &nbsp; ' + nw(LIM(x0_, pe(lin([d, gx]))) + ' = {1}')], p: [R(c * A), R(B), nw(LIM(x0_, pe(lin([c, fx]))) + ' = {0}') + ' &nbsp; ' + nw(LIM(x0_, gx) + ' = {1}')], q: [R(c * A + d), R(B), nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}')], n: [R(A * A), R(d * B), nw(LIM(x0_, fx + sup(2)) + ' = {0}') + ' &nbsp; ' + nw(LIM(x0_, pe(lin([d, gx]))) + ' = {1}')] }[k];
+    return T('limszab', 'Műveletek határértékekkel', 'Tudjuk, hogy ' + M(nw(AF + ' = ' + num(A))) + ' és ' + M(nw(BG + ' = ' + num(B))) + '. ' + HOL + D(LIM(x0_, pe(E[0]))), rh(E[1]), [
+      S('Számítsd ki külön a részeket!', two[2], [lr(two[0], 'első rész'), lr(two[1], 'második rész')], 'Az összeg, a számszoros, a szorzat és a hányados határértéke tagonként, tényezőnként számolható.', 'a két rész: ' + rh(two[0]) + ' és ' + rh(two[1]), 'limeszműveletek', KN),
+      S('Mennyi a keresett határérték?', LIM(x0_, pe(E[0])) + ' = {0}', [lr(E[1], 'határérték')], 'Végezd el a műveletet a határértékekkel: ' + M(E[2]) + '.', LIM(x0_, pe(E[0])) + ' = ' + E[2] + ' = ' + rh(E[1]), k === 'q' ? 'a nevező határértéke nem 0' : 'limeszműveletek', { ...KN, ...Q })], { hint: 'A határértékekkel ugyanúgy számolhatsz, mint a számokkal.' });
+  }
+  if (L === 2) {
+    let N, De, x0, a, b; do { N = pick([() => [1, 0, nz(-4, 4), r(-5, 5)], () => [nz(-3, 3), nz(-5, 5), r(-6, 6)]])(); De = pick([() => [1, 0, r(1, 9)], () => [nz(-3, 3), nz(-7, 7)], () => [1, nz(-4, 4), nz(-5, 5)]])(); x0 = nz(-3, 3); a = pv(N, x0); b = pv(De, x0); } while (!b || !a); const v = R(a, 1, b), e = fr(ph(N), ph(De));
+    return T('limrac', 'Racionális törtfüggvény behelyettesítéssel', HOL + D(L_(x0, e)), rh(v), [
+      S('Mihez tart a nevező?', L_(x0, pe(ph(De))) + ' = {0}', [int(b, 'a nevező határértéke')], 'Helyettesíts be: ' + M(subst(De, x0)) + '.', subst(De, x0) + ' = ' + num(b) + ' ≠ 0', 'nem 0, tehát behelyettesíthetünk', KN),
+      S('Mihez tart a számláló?', L_(x0, pe(ph(N))) + ' = {0}', [int(a, 'a számláló határértéke')], 'Helyettesíts be: ' + M(subst(N, x0)) + '.', subst(N, x0) + ' = ' + num(a), '', KN),
+      S('Mennyi a tört határértéke?', L_(x0, e) + ' = {0}', [lr(v, 'határérték')], 'Oszd el a két határértéket.', L_(x0, e) + ' = ' + (rh(v) === fr(num(a), num(b)) ? '' : fr(num(a), num(b)) + ' = ') + rh(v), 'hányados határértéke', { ...KN, ...Q })], { hint: 'Ha a nevező határértéke nem 0, behelyettesíthetsz.' });
+  }
+  if (Math.random() < .5) {
+    let N, x0, s; do { N = pick([() => [1, 0, r(1, 9)], () => [nz(-3, 3), r(1, 12)], () => [1, nz(-3, 3), r(1, 9)]])(); x0 = nz(-4, 4); s = pv(N, x0); } while (s < 2); const k = nz(-3, 3), d = nz(-5, 5), sq = R(1, s), nice = sq.q === 1, e = rt(ph(N)), w = nice ? R(k * sq.n + d) : null, E = nice ? lin([k, e], [d, '']) : lin([k, e]), v = nice ? w : R(k, s);
+    return T('limgy', 'Gyökös kifejezés behelyettesítéssel', HOL + ' Az eredményt pontos alakban add meg.' + D(L_(x0, nice ? par(E) : E)), rh(v), [
+      S('Mihez tart a gyök alatti kifejezés?', L_(x0, pe(ph(N))) + ' = {0}', [int(s, 'a gyök alatti határérték')], 'Helyettesíts be: ' + M(subst(N, x0)) + '.', subst(N, x0) + ' = ' + num(s) + ' &gt; 0', 'az értelmezési tartomány belsejében vagyunk', KN),
+      S('Mennyi a határérték?', L_(x0, nice ? par(E) : E) + ' = {0}', [lr(v, 'határérték')], 'Írd be a gyök alá a kapott számot: ' + M(rt(s)) + '.', lin([k, rt(s)], ...(nice ? [[d, '']] : [])) + (rh(v) === lin([k, rt(s)]) ? '' : ' = ' + rh(v)), 'behelyettesítés', { ...KR, ...Q })], { hint: 'A gyökfüggvény határértéke az értelmezési tartomány belsejében a helyettesítési érték.' });
+  }
+  let a, b, c, d, k; do { a = nz(-5, 5); b = nz(-6, 6); c = nz(-4, 4); d = nz(-6, 6); k = nz(-4, 4); } while (a + b === 0 || c + d === 0); const cs = 'cos ' + x_, ex = I('e') + sup(x_), si = 'sin ' + x_, N = lin([a, cs], [k, si], [b, '']), De = lin([c, ex], [d, '']), v = R(a + b, 1, c + d), e = fr(N, De);
+  return T('limelemi', 'Elemi függvények a 0 pontban', HOL + D(L_(0, e)), rh(v), [
+    S('Mennyi a három függvény határértéke a 0-ban?', nw(cs + ' → {0}') + ' &nbsp; ' + nw(si + ' → {1}') + ' &nbsp; ' + nw(ex + ' → {2}'), [int(1, 'cos x'), int(0, 'sin x'), int(1, 'e^x')], 'Helyettesítsd be a 0-t: cos 0, sin 0, ' + I('e') + sup(0) + '.', 'cos 0 = 1, &nbsp; sin 0 = 0, &nbsp; ' + I('e') + sup(0) + ' = 1', 'helyettesítési értékek', KN),
+    S('Mihez tart a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(a + b, 'a számláló határértéke'), int(c + d, 'a nevező határértéke')], 'A számlálóban a ' + si + ' tag 0-hoz tart.', 'számláló → ' + num(a + b) + ', &nbsp; nevező → ' + num(c + d), 'a nevező nem 0', KN),
+    S('Mennyi a határérték?', L_(0, e) + ' = {0}', [lr(v, 'határérték')], 'Oszd el a két határértéket.', L_(0, e) + ' = ' + rh(v), 'hányados határértéke', { ...KN, ...Q })], { hint: 'cos 0 = 1, sin 0 = 0, e⁰ = 1.' });
+}
+
+/* ---------- ε–δ definíció ---------- */
+function genEps(L) {
+  if (L < 3) {
+    let a, b, x0; do { a = nz(-6, 6); } while (Math.abs(a) === 1); b = nz(-9, 9); x0 = r(-4, 5); const v = a * x0 + b, A = Math.abs(a), ep = L === 1 ? R(A * r(1, 4)) : R(pick([1, 1, 2, 3, 5]), 1, pick([10, 100, 2, 4])), dl = R(ep.n, 1, ep.d * A), u = ph([a, b]), df = lin([1, x_], [-x0, '']);
+    const g = L === 1 ? graph({ X: [x0 - 5, x0 + 5], Y: [v - 8, v + 8], cur: [{ f: x => a * x + b, lab: 'f' }, { f: () => v + ep.v, cls: 'dash' }, { f: () => v - ep.v, cls: 'dash' }], pts: [{ x: x0, y: v }, { x: x0 - dl.v, y: v - Math.sign(a) * ep.v, open: true }, { x: x0 + dl.v, y: v + Math.sign(a) * ep.v, open: true }], title: 'a függvény és az ε sugarú sáv' }) : '';
+    return T('epsl', 'ε-hoz tartozó δ', 'Legyen ' + M(f_ + par(x_) + ' = ' + u) + ' és ' + M(x0_ + ' = ' + num(x0)) + '. Add meg az ' + M(e_ + ' = ' + rh(ep)) + ' értékhez tartozó legnagyobb ' + M(d_) + ' számot!' + D('0 &lt; |' + x_ + ' − ' + x0_ + '| &lt; ' + d_ + ' &nbsp;⇒&nbsp; |' + f_ + par(x_) + ' − ' + I('L') + '| &lt; ' + e_), d_ + ' = ' + rh(dl), [
+      S('Mennyi a határérték?', I('L') + ' = ' + L_(x0, pe(u)) + ' = {0}', [int(v, 'határérték')], 'Helyettesíts be: ' + M(subst([a, b], x0)) + '.', I('L') + ' = ' + num(v), 'behelyettesítés', KN),
+      S('Emeld ki az együtthatót az eltérésből!', '|' + f_ + par(x_) + ' − ' + pn(v) + '| = {0} · |' + df + '|', [int(A, 'szorzó')], M('|' + u + ' − ' + pn(v) + '| = |' + ph([a, b - v]) + '|') + ', és a szorzó abszolút értéke kell.', '|' + ph([a, b - v]) + '| = ' + A + '·|' + df + '|', 'kiemelés', KN),
+      S('Mennyi lehet legfeljebb ' + d_ + '?', d_ + ' = {0}', [lr(dl, 'δ')], 'Oldd meg: ' + M(A + '·|' + df + '| &lt; ' + rh(ep)) + '.', '|' + df + '| &lt; ' + rh(dl) + ' &nbsp;⇒&nbsp; ' + d_ + ' = ' + rh(dl), e_ + ' : ' + A, { ...KN, ...Q })], { hint: 'Az eltérés |f(x) − L| = |a|·|x − x₀|.', solFig: g ? fig(g, 'A két szaggatott vonal között vannak azok az értékek, amelyek ' + e_ + '-nál közelebb esnek ' + I('L') + '-hez.') : '' });
+  }
+  const x0 = r(2, 6), c = r(-5, 5), L0 = x0 * x0 + c, ep = r(1, Math.min(9, x0 * x0 - 1)), q = [R(1, x0 * x0 - ep), R(1, x0 * x0 + ep)], u = ph([1, 0, c]), dv = q[1].v - x0, df = (R1, s) => R1.q === 1 ? num(s * (R1.n - x0)) : s > 0 ? rh(R1) + ' − ' + x0 : x0 + ' − ' + rh(R1);
+  return T('epsn', 'δ keresése másodfokú függvénynél', 'Legyen ' + M(f_ + par(x_) + ' = ' + u) + ' és ' + M(x0_ + ' = ' + x0) + '. Add meg az ' + M(e_ + ' = ' + ep) + ' értékhez tartozó legnagyobb ' + M(d_) + ' számot! Pontos alak kell.' + D('0 &lt; |' + x_ + ' − ' + x0_ + '| &lt; ' + d_ + ' &nbsp;⇒&nbsp; |' + f_ + par(x_) + ' − ' + I('L') + '| &lt; ' + e_), d_ + ' = ' + df(q[1], 1), [
+    S('Mennyi a határérték?', I('L') + ' = ' + L_(x0, pe(u)) + ' = {0}', [int(L0, 'határérték')], 'Helyettesíts be.', I('L') + ' = ' + num(L0), 'behelyettesítés', KN),
+    S('Milyen határok közé essen ' + x_ + sup(2) + '?', '{0} &lt; ' + x_ + sup(2) + ' &lt; {1}', [int(x0 * x0 - ep, 'alsó határ'), int(x0 * x0 + ep, 'felső határ')], 'A feltétel: ' + M(num(L0 - ep) + ' &lt; ' + u + ' &lt; ' + num(L0 + ep)) + '. Rendezd ' + x_ + sup(2) + '-re.', num(x0 * x0 - ep) + ' &lt; ' + x_ + sup(2) + ' &lt; ' + num(x0 * x0 + ep), '|' + f_ + par(x_) + ' − ' + I('L') + '| &lt; ' + e_, KN),
+    S('Melyik intervallum ez ' + x_ + '-re, az ' + x0_ + ' = ' + x0 + ' közelében?', '{0} &lt; ' + x_ + ' &lt; {1}', [lr(q[0], 'alsó végpont'), lr(q[1], 'felső végpont')], 'Vonj gyököt. Itt ' + x_ + ' pozitív.', rh(q[0]) + ' &lt; ' + x_ + ' &lt; ' + rh(q[1]), 'gyökvonás', KR),
+    CH('Melyik végpont van közelebb ' + x0 + '-' + ['', '', 'höz', 'hoz', 'hez', 'höz', 'hoz'][x0] + '?', [['a', 'Az alsó'], ['f', 'A felső']], 'f', () => 'Számítsd ki mindkét távolságot közelítőleg!', 'A két távolság körülbelül ' + String((x0 - q[0].v).toFixed(3)).replace('.', ',') + ' és ' + String(dv.toFixed(3)).replace('.', ',') + '.', rh(q[1]) + ' − ' + x0 + ' &lt; ' + x0 + ' − ' + rh(q[0]), 'a négyzetfüggvény itt egyre meredekebb'),
+    S('Mennyi lehet legfeljebb ' + d_ + '?', d_ + ' = {0}', [lim(dv, q[1].q === 1 ? String(q[1].n - x0) : rtx(q[1]) + '-' + x0, 'δ', { w: 'wide' })], 'A közelebbi végpont távolsága ' + x0_ + '-tól.', d_ + ' = ' + df(q[1], 1), 'a kisebb távolság', { ...KR, ...Q })], { hint: 'Keresd meg, hol lesz f(x) éppen L − ε és L + ε, és válaszd a kisebb távolságot.' });
+}
+
+/* ---------- 0/0: nevezetes azonosságok ---------- */
+const H00 = 'Az eredmény 0/0 típusú: alakíts szorzattá, majd egyszerűsíts a 0-hoz tartó tényezővel.';
+const xm = a => ph([1, -a]), fdom = x0 => ({ dom: [x0 + .21, x0 + 3.4], w: 'xwide' });
+const fin = (x0, e, sh, v, eq, note) => S('Mennyi a határérték?', L_(x0, e) + ' = {0}', [lr(v, 'határérték')], 'Az egyszerűsített alakba már behelyettesíthetsz: ' + M(x_ + ' = ' + num(x0)) + '.', eq || L_(x0, sh) + ' = ' + rh(v), note || 'behelyettesítés', { ...KN, ...Q });
+const simp = (x0, e, sh, st, facs, hint) => S('Egyszerűsíts! Mi marad?', e + ' = {0}', [func(st, st, 'egyszerűsített alak', fdom(x0))], hint || 'Oszd el a számlálót és a nevezőt is ezzel: ' + M(pe(xm(x0))) + '.', e + ' = ' + facs + ' = ' + sh, x_ + ' ≠ ' + num(x0), KF);
+function genAz(L) {
+  if (L === 1) {
+    const a = r(2, 9), s = pick([1, -1]), x0 = s * a, up = Math.random() < .7, N = [1, 0, -a * a], l = [1, -x0], o = [1, x0], e = up ? fr(ph(N), ph(l)) : fr(ph(l), ph(N)), v = up ? R(2 * x0) : R(1, 1, 2 * x0), sh = up ? ph(o) : fr(1, ph(o)), st = up ? pt(o) : '1/(' + pt(o) + ')', pr = pro(ph(l), ph(o));
+    return T('azon2', 'Négyzetek különbsége', HOL + D(L_(x0, e)), rh(v), [zero2(x0, 0, 0, pe(up ? ph(N) : ph(l)), pe(up ? ph(l) : ph(N))),
+      S('Alakítsd szorzattá!', ph(N) + ' = ' + pe(ph(l)) + '·({0})', [func(pt(o), pt(o), 'másik tényező')], I('a') + sup(2) + ' − ' + I('b') + sup(2) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + ' + ' + I('b') + '), itt ' + I('a') + ' = ' + x_ + ' és ' + I('b') + ' = ' + a + '.', ph(N) + ' = ' + pr, I('a') + sup(2) + ' − ' + I('b') + sup(2) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + ' + ' + I('b') + ')', KF),
+      simp(x0, e, sh, st, up ? fr(pr, ph(l)) : fr(ph(l), pr)), fin(x0, e, up ? pe(sh) : sh, v)], { hint: H00 });
+  }
+  if (L === 2 || Math.random() < .5) {
+    const a = r(1, 5), two = L === 3, N = [1, 0, 0, -a * a * a], l = [1, -a], o = [1, a, a * a], De = two ? [1, 0, -a * a] : l, e = fr(ph(N), ph(De)), v = two ? R(3 * a, 1, 2) : R(3 * a * a), sh = two ? fr(ph(o), ph([1, a])) : ph(o), st = two ? '(' + pt(o) + ')/(' + pt([1, a]) + ')' : pt(o), pr = pro(ph(l), ph(o)), dr = two ? pro(ph(l), ph([1, a])) : ph(l);
+    return T('azon3', 'Köbök különbsége', HOL + D(L_(a, e)), rh(v), [zero2(a, 0, 0, pe(ph(N)), pe(ph(De))),
+      S('Alakítsd szorzattá a számlálót!', ph(N) + ' = ' + pe(ph(l)) + '·({0})', [func(pt(o), pt(o), 'másik tényező', { w: 'xwide' })], I('a') + sup(3) + ' − ' + I('b') + sup(3) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + sup(2) + ' + ' + I('ab') + ' + ' + I('b') + sup(2) + '), itt ' + I('a') + ' = ' + x_ + ' és ' + I('b') + ' = ' + a + '.', ph(N) + ' = ' + pr, 'köbök különbsége', KF),
+      ...(two ? [S('Alakítsd szorzattá a nevezőt is!', ph(De) + ' = ' + pe(ph(l)) + '·({0})', [func(pt([1, a]), pt([1, a]), 'másik tényező')], 'Négyzetek különbsége.', ph(De) + ' = ' + dr, 'négyzetek különbsége', KF)] : []),
+      simp(a, e, sh, st, fr(pr, dr)), fin(a, e, two ? sh : pe(sh), v)], { hint: H00 });
+  }
+  let m, a; do { m = r(2, 5); a = r(1, 7); } while (LA.gcd(m, a) > 1); const s = pick([1, -1]), x0 = R(s * a, 1, m), N = [m * m, 0, -a * a], l = [m, -s * a], o = [m, s * a], up = Math.random() < .6, e = up ? fr(ph(N), ph(l)) : fr(ph(l), ph(N)), v = up ? R(2 * s * a) : R(1, 1, 2 * s * a), sh = up ? ph(o) : fr(1, ph(o)), st = up ? pt(o) : '1/(' + pt(o) + ')', pr = pro(ph(l), ph(o)), X = rh(x0), LL = q => LIM(X, q);
+  return T('azonv', 'Négyzetek különbsége együtthatóval', HOL + D(LL(e)), rh(v), [
+    S('Mihez tart külön a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(0, 'a számláló határértéke'), int(0, 'a nevező határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + X) + '.', 'számláló → 0, &nbsp; nevező → 0', 'típusa: ' + fr(0, 0), KN),
+    S('Alakítsd szorzattá!', ph(N) + ' = ' + pe(ph(l)) + '·({0})', [func(pt(o), pt(o), 'másik tényező')], ph(N) + ' = (' + ph([m, 0]) + ')' + sup(2) + ' − ' + a + sup(2) + '.', ph(N) + ' = ' + pr, I('a') + ' = ' + ph([m, 0]) + ', &nbsp; ' + I('b') + ' = ' + a, KF),
+    S('Egyszerűsíts! Mi marad?', e + ' = {0}', [func(st, st, 'egyszerűsített alak', fdom(x0.v))], 'Egyszerűsíts a ' + M(pe(ph(l))) + ' tényezővel.', e + ' = ' + (up ? fr(pr, ph(l)) : fr(ph(l), pr)) + ' = ' + sh, x_ + ' ≠ ' + X, KF),
+    S('Mennyi a határérték?', LL(e) + ' = {0}', [lr(v, 'határérték')], 'Az egyszerűsített alakba már behelyettesíthetsz: ' + M(x_ + ' = ' + X) + '.', LL(up ? pe(sh) : sh) + ' = ' + rh(v), 'behelyettesítés', { ...KN, ...Q })], { hint: H00 });
+}
+
+/* ---------- 0/0: gyöktényezős alak ---------- */
+function genGyt(L) {
+  let x0, n, p, m, q, g = 0; do { x0 = r(-5, 5); n = L === 3 ? pick([1, 2, 3, -1, -2]) : L === 2 ? pick([1, 1, -1]) : 1; p = r(-7, 7); m = L === 1 ? 0 : L === 3 ? pick([1, 2, 3]) : 1; q = L === 1 ? 1 : r(-7, 7); } while ((!x0 && !p) || n * x0 + p === 0 || m * x0 + q === 0 || (m && n * q === m * p) || LA.gcd(n, p) > 1 || (m && LA.gcd(m, q) > 1) || (!x0 && (!p || (m && !q))));
+  const l = [1, -x0], a = [n, p], b = [m, q], N = pmul(l, a), De = m ? pmul(l, b) : l, e = fr(ph(N), ph(De)), v = R(n * x0 + p, 1, m * x0 + q), xa = R(-p, 1, n), xb = m && R(-q, 1, m), sh = m ? fr(ph(a), ph(b)) : ph(a), st = m ? '(' + pt(a) + ')/(' + pt(b) + ')' : pt(a), pn_ = pro(ph(l), ph(a)), pd = m ? pro(ph(l), ph(b)) : ph(l);
+  const roots = (c, y, nm) => S('Mi a ' + nm + ' másik gyöke?', x_ + sub(1) + ' = ' + num(x0) + ', &nbsp; ' + x_ + sub(2) + ' = {0}', [lr(y, 'másik gyök')], 'Az egyik gyök biztosan ' + num(x0) + ', mert itt a ' + nm + ' 0. Megoldóképlet: ' + I('a') + ' = ' + num(c[0]) + ', ' + I('b') + ' = ' + num(c[1]) + ', ' + I('c') + ' = ' + num(c[2]) + '.', ph(c) + ' = ' + pro(ph(l), ph(c === N ? a : b)), 'gyökök: ' + num(x0) + ' és ' + rh(y), KN);
+  return T(['', 'gyt1', 'gyt2', 'gyt3'][L], ['', 'Másodfokú számláló', 'Két másodfokú kifejezés hányadosa', 'Szorzattá alakítás főegyütthatóval'][L], HOL + D(L_(x0, e)), rh(v), [zero2(x0, 0, 0, pe(ph(N)), pe(ph(De))), roots(N, xa, 'számláló'), ...(m ? [roots(De, xb, 'nevező')] : []),
+    simp(x0, e, sh, st, fr(pn_, pd), 'Írd fel a gyöktényezős alakot: ' + M(I('a') + '(' + x_ + ' − ' + x_ + sub(1) + ')(' + x_ + ' − ' + x_ + sub(2) + ')') + '. A főegyütthatót se felejtsd el! Ezután egyszerűsíts ezzel: ' + M(pe(xm(x0))) + '.'), fin(x0, e, m ? sh : pe(sh), v)], { hint: H00 });
+}
+
+/* ---------- 0/0: gyöktelenítés ---------- */
+function genGyok(L) {
+  const a = r(1, 6), a2 = a * a; let k = 1, m = 1, x0 = 0, b = a2, inv = false;
+  if (L === 2) { do { x0 = nz(-6, 6); b = a2 - x0; } while (!b); } if (L === 3) { do { k = pick([2, 3, 4, 5, -1, -2, -3]); m = pick([1, 2, 3, 4, -2]); } while (0); inv = Math.random() < .4; }
+  const w = rt(ph([k, b])), wt = '√(' + pt([k, b]) + ')', de = L === 2 ? ph([1, -x0]) : ph([m, 0]), dt = L === 2 ? pt([1, -x0]) : pt([m, 0]), A = w + ' − ' + a, B = w + ' + ' + a, e = inv ? fr(de, A) : fr(A, de), v = inv ? R(2 * a * m, 1, k) : R(k, 1, 2 * a * m), top = L === 2 ? ph([1, -x0]) : ph([k, 0]), tt = L === 2 ? pt([1, -x0]) : pt([k, 0]);
+  const dom = k > 0 ? [x0 + .1, x0 + 4] : [x0 - 4, x0 - .1], g = LA.gcd(k, m), K = k / g * Math.sign(m), MM = Math.abs(m) / g, Ki = m / g * Math.sign(k), Mi = Math.abs(k) / g;
+  const sh = inv ? (Mi === 1 ? (Ki === 1 ? B : (Ki === -1 ? '−' : num(Ki)) + par(B)) : fr((Ki === 1 ? '' : Ki === -1 ? '−' : num(Ki)) + (Ki === 1 ? B : par(B)), Mi)) : fr(num(K), MM === 1 ? B : MM + par(B)), st = inv ? m + '·(' + wt + '+' + a + ')/(' + k + ')' : k + '/(' + (m === 1 ? '' : '(' + m + ')·') + '(' + wt + '+' + a + '))';
+  return T(['', 'gyok1', 'gyok2', 'gyok3'][L], ['', 'Gyöktelenítés a 0 pontban', 'Gyöktelenítés tetszőleges pontban', 'Gyöktelenítés együtthatókkal'][L], HOL + D(L_(x0, e)), rh(v), [
+    S('Mihez tart külön a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(0, 'a számláló határértéke'), int(0, 'a nevező határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(x0)) + '.', 'számláló → 0, &nbsp; nevező → 0', 'típusa: ' + fr(0, 0), KN),
+    S('Mivel bővítsük a törtet, hogy eltűnjön a gyök?', 'bővítés ezzel: {0}', [func(wt + '+' + a, wt + '+' + a, 'bővítő kifejezés', { dom, w: 'xwide' })], 'Az ' + M('(' + I('a') + ' − ' + I('b') + ')(' + I('a') + ' + ' + I('b') + ') = ' + I('a') + sup(2) + ' − ' + I('b') + sup(2)) + ' azonossághoz a kifejezés párja kell, összeadással.', 'bővítés: ' + par(B), I('a') + ' = ' + w + ', &nbsp; ' + I('b') + ' = ' + a, KF),
+    S('Szorozd össze a két gyökös kifejezést!', par(A) + par(B) + ' = {0}', [func(tt, tt, 'a szorzat')], 'Az első négyzetéből vond ki a második négyzetét: ' + M(pe(ph([k, b])) + ' − ' + a2) + '.', par(A) + par(B) + ' = ' + pe(ph([k, b])) + ' − ' + a2 + ' = ' + top, I('a') + sup(2) + ' − ' + I('b') + sup(2), KF),
+    S('Egyszerűsíts! Mi marad?', e + ' = {0}', [func(st, st, 'egyszerűsített alak', { dom, w: 'xwide' })], 'A ' + M(L === 2 ? pe(ph([1, -x0])) : x_) + ' tényezővel egyszerűsíthetsz.', e + ' = ' + (inv ? fr(de + '·' + par(B), top) : fr(top, (L === 2 ? par(de) : de) + '·' + par(B))) + ' = ' + sh, 'egyszerűsítés', KF),
+    fin(x0, e, sh, v)], { hint: 'Az eredmény 0/0 típusú: bővíts a gyökös kifejezés párjával.' });
+}
+
+/* ---------- Nevezetes trigonometrikus határérték ---------- */
+const ax = a => a === 1 ? x_ : a + x_, tr = (f, a) => a === 1 ? f + ' ' + x_ : f + '(' + a + x_ + ')', trt = (f, a) => f + '(' + (a === 1 ? '' : a) + 'x)', SIN1 = L_(0, fr('sin ' + I('t'), I('t'))).replace('<i>x</i>→0', '<i>t</i>→0') + ' = 1';
+function genTrig(L) {
+  if (L === 1) {
+    let a, b; do { a = r(2, 9); b = r(1, 9); } while (a === b); const v = R(a, 1, b), e = fr(tr('sin', a), ax(b));
+    return T('trsin', 'A nevezetes határérték alkalmazása', HOL + D(L_(0, e)), rh(v), [
+      S('Vezesd be a ' + M(t_ + ' = ' + ax(a)) + ' új változót! Mihez tart ' + t_ + ', és mennyi ' + x_ + '?', nw(t_ + ' → {0}') + ' &nbsp; ' + nw(x_ + ' = {1}'), [int(0, 't határértéke'), func('t/' + a, 't/' + a, 'x kifejezve t-vel', { v: 't' })], 'Ha ' + x_ + ' → 0, akkor ' + ax(a) + ' → ' + a + '·0. Az ' + x_ + ' kifejezéséhez ossz ' + a + '-' + ['', '', 'vel', 'mal', 'gyel', 'tel', 'tal', 'tel', 'cal', 'cel'][a] + '.', t_ + ' = ' + ax(a) + ' → 0, &nbsp; ' + x_ + ' = ' + fr(t_, a), 'helyettesítés', KF),
+      S('Emeld ki a konstans szorzót!', e + ' = {0} · ' + fr('sin ' + t_, t_), [lr(v, 'konstans szorzó')], 'A nevezőben ' + M(ax(b) + ' = ' + (b === 1 ? '' : b + '·') + fr(t_, a)) + ' áll. Törttel osztani annyi, mint a reciprokával szorozni.', e + ' = ' + rh(v) + '·' + fr('sin ' + t_, t_), 'konstans kiemelése', KN),
+      S('Mennyi a határérték?', L_(0, e) + ' = {0}', [lr(v, 'határérték')], M(SIN1) + '.', L_(0, e) + ' = ' + rh(v) + '·1 = ' + rh(v), SIN1, { ...KN, ...Q })], { hint: 'Alakítsd úgy, hogy a szinusz argumentuma álljon a nevezőben is.' });
+  }
+  if (L === 2) {
+    let a, b; do { a = r(1, 9); b = r(1, 9); } while (a === b); const k = pick(['ss', 'xs', 'ts']); if (k === 'xs' && b === 1) b = a === 2 ? 3 : 2; const v = R(a, 1, b), e = k === 'ss' ? fr(tr('sin', a), tr('sin', b)) : k === 'xs' ? fr(ax(a), tr('sin', b)) : fr(tr('tg', a), ax(b));
+    const st = { ss: [e + ' = ' + fr(tr('sin', a), ax(a)) + '·' + fr(ax(b), tr('sin', b)) + '·{0}', [1, 1], fr(tr('sin', a), ax(a)), fr(ax(b), tr('sin', b))], xs: [e + ' = ' + fr(ax(b), tr('sin', b)) + '·{0}', [1], fr(ax(b), tr('sin', b))], ts: [e + ' = ' + fr(tr('sin', a), ax(a)) + '·' + fr(1, tr('cos', a)) + '·{0}', [1, 1], fr(tr('sin', a), ax(a)), fr(1, tr('cos', a))] }[k];
+    return T('trket', 'Szinusz és tangens hányadosa', HOL + D(L_(0, e)), rh(v), [
+      S('Bontsd ismert határértékű tényezőkre! Mi a konstans szorzó?', st[0], [lr(v, 'konstans szorzó')], (k === 'ts' ? M('tg ' + I('u') + ' = ' + fr('sin ' + I('u'), 'cos ' + I('u'))) + '. ' : '') + 'A szinusz mellé a saját argumentuma kerüljön, és a szorzó egyenlítse ki az eltérést.', st[0].replace('{0}', rh(v)), 'bővítés', KN),
+      S('Mihez tartanak a tényezők?', st.slice(2).map((q, i) => nw(q + ' → {' + i + '}')).join(' &nbsp; '), st[1].map((q, i) => int(q, (i + 1) + '. tényező határértéke')), 'A szinusz és az argumentuma hányadosa 1-hez tart, a reciproka is.' + (k === 'ts' ? ' A koszinusz 0-ban 1.' : ''), st.slice(2).map(q => q + ' → 1').join(', &nbsp; '), SIN1, KN),
+      S('Mennyi a határérték?', L_(0, e) + ' = {0}', [lr(v, 'határérték')], 'Szorozd össze a tényezők határértékét.', L_(0, e) + ' = ' + rh(v), 'szorzat határértéke', { ...KN, ...Q })], { hint: 'Bontsd olyan tényezőkre, amelyekben sin(ax)/(ax) vagy a reciproka áll.' });
+  }
+  const a = r(1, 6), b = r(1, 5), v = R(a * a, 1, 2 * b), dn = ph([b, 0, 0]), e = fr('1 − ' + tr('cos', a), dn), cp = '1 + ' + tr('cos', a), s2 = 'sin' + sup(2) + (a === 1 ? ' ' + x_ : par(ax(a)));
+  return T('trcos', 'Koszinuszos határérték', HOL + D(L_(0, e)), rh(v), [
+    S('Bővíts ezzel: ' + M(par(cp)) + '. Mi lesz a számláló egyetlen szinuszos kifejezéssel?', '(1 − ' + tr('cos', a) + ')(' + cp + ') = {0}', [func('1-(' + trt('cos', a) + ')^2', 'sin^2(' + (a === 1 ? '' : a) + 'x)', 'a számláló', { w: 'xwide' })], 'A szorzat ' + M('1 − cos' + sup(2) + (a === 1 ? ' ' + x_ : par(ax(a)))) + ', és ' + M('sin' + sup(2) + I('u') + ' + cos' + sup(2) + I('u') + ' = 1') + '.', '(1 − ' + tr('cos', a) + ')(' + cp + ') = ' + s2, 'sin' + sup(2) + I('u') + ' + cos' + sup(2) + I('u') + ' = 1', { keys: ['sin(', 'cos(', '^', '(', ')', '−'] }),
+    S('Mennyi ez a két határérték?', nw(L_(0, fr(s2, x_ + sup(2))) + ' = {0}') + ' &nbsp; ' + nw(L_(0, fr(1, cp)) + ' = {1}'), [int(a * a, 'szinuszos rész'), lr(R(1, 1, 2), 'koszinuszos rész')], M(fr(tr('sin', a), x_)) + ' határértéke ' + a + ', ennek a négyzete kell. A másodikba helyettesíts be 0-t.', L_(0, fr(s2, x_ + sup(2))) + ' = ' + (a === 1 ? 1 : a + sup(2) + ' = ' + a * a) + ', &nbsp; ' + L_(0, fr(1, cp)) + ' = ' + fr(1, 2), SIN1, KN),
+    S('Mennyi a határérték?', L_(0, e) + ' = {0}', [lr(v, 'határérték')], b === 1 ? 'Szorozd össze a két határértéket.' : 'Szorozd össze a két határértéket, és oszd el a nevező együtthatójával: ' + b + '.', L_(0, e) + ' = ' + (b === 1 ? '' : fr(1, b) + '·') + a * a + '·' + fr(1, 2) + ' = ' + rh(v), 'szorzat határértéke', { ...KN, ...Q })], { hint: 'Bővíts az 1 + cos kifejezéssel.' });
+}
+
+/* ---------- Féloldali határértékek ---------- */
+const lm = (v, lab) => v === null ? lim('nincs', 'nincs', lab) : lr(v, lab), sv = v => v === null ? 'nem létezik' : rh(v), HN = 'Ha nem létezik, írd be: nincs.';
+const zar = (x0, A, B) => { const same = Math.abs(A.v - B.v) < 1e-12, v = same ? A : null, F = f_ + par(x_); return S('Mennyi a határérték? ' + HN, L_(x0, F) + ' = {0}', [lm(v, 'határérték')], 'Csak akkor létezik, ha a bal és a jobb oldali határérték megegyezik.', same ? L_(x0, F) + ' = ' + rh(A) : L_(x0, F) + ' <span style="font-family:var(--f-body);font-size:.85em">nem létezik</span>', same ? 'a két féloldali határérték egyenlő' : rh(A) + ' ≠ ' + rh(B), { ...KL, ...Q }); };
+const olds = (x0, A, B, eA, eB, hA, hB) => [S('Mennyi a bal oldali határérték?', L_(x0, f_ + par(x_), '−') + ' = {0}', [lr(A, 'bal oldali határérték')], 'Itt ' + M(x_ + ' &lt; ' + num(x0)) + '. ' + hA, L_(x0, f_ + par(x_), '−') + ' = ' + eA + ' = ' + rh(A), x_ + ' &lt; ' + num(x0), KN), S('Mennyi a jobb oldali határérték?', L_(x0, f_ + par(x_), '+') + ' = {0}', [lr(B, 'jobb oldali határérték')], 'Itt ' + M(x_ + ' &gt; ' + num(x0)) + '. ' + hB, L_(x0, f_ + par(x_), '+') + ' = ' + eB + ' = ' + rh(B), x_ + ' &gt; ' + num(x0), KN)];
+const FQ = 'Vizsgáld meg a függvény határértékét az ', win = (x0, ys) => { const lo = Math.min(...ys), hi = Math.max(...ys), c = Math.round((lo + hi) / 2), h = Math.max(4, Math.ceil((hi - lo) / 2) + 3); return { X: [x0 - 4, x0 + 4], Y: [c - h, c + h] }; };
+function genFel(L) {
+  const z = Math.random();
+  if (L === 1 && z < .45 || L === 2 && z < .3) {                                 // leolvasás grafikonról
+    const x0 = r(-2, 2), a = r(-3, 3), same = Math.random() < .5; let b = a; while (!same && b === a) b = r(-3, 3); const p = pick([-1, 0, 1, .5, -.5]), q = pick([-1, 1, .5, -.5, 0]), y0 = L === 1 ? pick([a, b]) : pick([a, b, r(-3, 3)]), K = { keys: ['−', 'nincs'] }, A = R(a), B = R(b), v = same ? A : null;
+    const g = graph({ X: [-5, 5], Y: [-5, 5], cur: [{ f: x => a + p * (x - x0), b: x0 }, { f: x => b + q * (x - x0), a: x0 }], pts: [{ x: x0, y: a, open: true }, { x: x0, y: b, open: true }, { x: x0, y: y0 }], title: 'szakaszos függvény grafikonja' });
+    return T('felgraf', 'Leolvasás grafikonról', 'Olvasd le a grafikonról a függvény határértékeit és értékét az ' + M(x0_ + ' = ' + num(x0)) + ' pontban!', 'bal: ' + num(a) + ', jobb: ' + num(b) + ', határérték: ' + sv(v), [
+      S('Mihez tart a függvény balról és jobbról?', nw(L_(x0, f_ + par(x_), '−') + ' = {0}') + ' &nbsp; ' + nw(L_(x0, f_ + par(x_), '+') + ' = {1}'), [int(a, 'bal oldali határérték'), int(b, 'jobb oldali határérték')], 'Kövesd a görbét balról, majd jobbról az ' + M(x_ + ' = ' + num(x0)) + ' helyig. Nem baj, ha a végén üres karika van.', 'balról ' + num(a) + ', &nbsp; jobbról ' + num(b), 'a görbe két ága', { ...K, say: (_, y) => a !== b && y[0].x === b && y[1].x === a ? 'Felcserélted a két oldalt.' : '' }),
+      S('Mennyi a függvény értéke az ' + x0_ + ' pontban?', f_ + par(num(x0)) + ' = {0}', [int(y0, 'függvényérték')], 'A teli karika mutatja a függvényértéket.', f_ + par(num(x0)) + ' = ' + num(y0), 'teli karika', K),
+      S('Mennyi a határérték? ' + HN, L_(x0, f_ + par(x_)) + ' = {0}', [lm(v, 'határérték')], 'Csak a két féloldali határérték számít, a függvényérték nem.', same ? L_(x0, f_ + par(x_)) + ' = ' + num(a) : L_(x0, f_ + par(x_)) + ' <span style="font-family:var(--f-body);font-size:.85em">nem létezik</span>', same ? 'a két féloldali határérték egyenlő' : num(a) + ' ≠ ' + num(b), { ...K, ...Q })], { fig: fig(g), hint: 'Hasonlítsd össze a két oldalról vett határértéket. A függvényérték nem számít.' });
+  }
+  if (L === 1 || L === 2 && z < .65) {
+    const x0 = r(-3, 3), har = L === 2, same = Math.random() < .5; let P, G, A, B; do { P = pick([() => [1, 0, r(-4, 4)], () => [-1, 0, r(-2, 6)], () => [nz(-3, 3), r(-5, 5)], ...(har ? [() => [r(-4, 4)]] : [])])(); const m = nz(-3, 3); A = pv(P, x0); G = [m, same ? A - m * x0 : r(-6, 6)]; if (har && !same) G = null; if (!G) { const h = nz(-5, 5) / 2; G = [m, h - (h % 1 ? 0 : .5)]; } B = pv(G, x0); } while ((A === B) !== same || Math.abs(A) > 12 || Math.abs(B) > 12);
+    const Rb = R(Math.round(B * 2), 1, 2), Gh = G[1] % 1 ? lin([G[0], x_]) + (G[1] < 0 ? ' − ' : ' + ') + rh(R(Math.abs(G[1] * 2), 1, 2)) : ph(G), Ph = ph(P), lt = x_ + ' &lt; ' + num(x0), gt = x_ + ' &gt; ' + num(x0), y0 = har ? r(-5, 5) : B, rows = har ? [[Ph, lt], [num(y0), x_ + ' = ' + num(x0)], [Gh, gt]] : [[Ph, lt], [Gh, x_ + ' ≥ ' + num(x0)]], W = win(x0, [A, B, y0]);
+    return T(har ? 'felhar' : 'felket', har ? 'Szakaszos függvény külön megadott értékkel' : 'Szakaszos függvény', FQ + M(x0_ + ' = ' + num(x0)) + ' pontban! ' + HN + D(f_ + par(x_) + ' = ' + PW(rows)), 'bal: ' + num(A) + ', jobb: ' + rh(Rb) + ', határérték: ' + sv(same ? R(A) : null), [
+      ...olds(x0, R(A), Rb, P.length > 1 ? L_(x0, pe(Ph), '−') : L_(x0, Ph, '−'), L_(x0, pe(Gh), '+'), 'Az első képlet érvényes.', 'Az ' + (har ? 'utolsó' : 'alsó') + ' képlet érvényes.'), zar(x0, R(A), Rb)],
+      { hint: 'Számítsd ki külön a bal és a jobb oldali határértéket.' + (har ? ' Az x₀-beli függvényérték nem számít.' : ''), solFig: fig(graph({ ...W, cur: [{ f: x => pv(P, x), b: x0 }, { f: x => pv(G, x), a: x0 }], pts: [{ x: x0, y: A, open: true }, { x: x0, y: B, open: har }, ...(har ? [{ x: x0, y: y0 }] : same ? [{ x: x0, y: A }] : [])], title: 'a függvény grafikonja' })) });
+  }
+  if (L === 2 || z < .45) {                                                      // |x − x0| a nevezőben
+    let x0, n, p; do { x0 = r(-5, 5); n = pick([1, 1, 2, -1]); p = r(-7, 7); } while ((L === 2 && n !== 1) || (L === 2 && p !== x0) || (!p && !x0) || LA.gcd(n, p) > 1 && L === 3 || (L === 3 && Math.random() < .5 && n * x0 + p));
+    const l = [1, -x0], N = pmul(l, [n, p]), k = n * x0 + p, A = R(-k), B = R(k), u = ph(l), o = ph([n, p]);
+    return T('felabs', 'Abszolút érték a nevezőben', FQ + M(x0_ + ' = ' + num(x0)) + ' pontban! ' + HN + D(f_ + par(x_) + ' = ' + fr(ph(N), '|' + u + '|')), 'bal: ' + num(-k || 0) + ', jobb: ' + num(k) + ', határérték: ' + sv(k ? null : q0), [
+      S('Alakítsd szorzattá a számlálót!', ph(N) + ' = ' + pe(u) + '·({0})', [func(pt([n, p]), pt([n, p]), 'másik tényező')], 'Az egyik gyök ' + num(x0) + '. ' + (n === 1 && p === x0 ? 'Négyzetek különbsége.' : 'A másikat a megoldóképlet adja.'), ph(N) + ' = ' + pro(u, o), 'szorzattá alakítás', KF),
+      ...olds(x0, A, B, L_(x0, '−' + pe(o), '−'), L_(x0, pe(o), '+'), 'Ekkor ' + M('|' + u + '| = −' + pe(u)) + ', ezért az egyszerűsítés után mínusz előjel marad.', 'Ekkor ' + M('|' + u + '| = ' + u) + ', ezért egyszerűen egyszerűsíthetsz.'), zar(x0, A, B)], { hint: 'Balról |x − x₀| = −(x − x₀), jobbról |x − x₀| = x − x₀.' });
+  }
+  const x0 = nz(-3, 3), P = pick([() => [1, 0, r(-5, 5)], () => [1, nz(-3, 3), r(-5, 5)], () => [nz(-3, 3), r(-6, 6)]])(), A = pv(P, x0), jo = Math.random() < .5; let c, v, Gh, Bh; const p_ = I('p');
+  if (jo) { do { c = r(-6, 6); } while (A === c); v = R(A - c, 1, x0); Gh = p_ + x_ + (c ? (c < 0 ? ' − ' : ' + ') + Math.abs(c) : ''); Bh = (Math.abs(x0) === 1 ? (x0 < 0 ? '−' : '') : num(x0)) + p_ + (c ? (c < 0 ? ' − ' : ' + ') + Math.abs(c) : ''); } else { c = nz(-4, 4); v = R(A - c * x0); Gh = lin([c, x_], [1, p_]); Bh = num(c * x0) + ' + ' + p_; }
+  const F = f_ + par(x_);
+  return T('felpar', 'Paraméter meghatározása', 'Mekkora legyen ' + M(p_) + ', hogy a függvénynek legyen határértéke az ' + M(x0_ + ' = ' + num(x0)) + ' pontban?' + D(F + ' = ' + PW([[ph(P), x_ + ' &lt; ' + num(x0)], [Gh, x_ + ' ≥ ' + num(x0)]])), p_ + ' = ' + rh(v), [
+    S('Mennyi a bal oldali határérték?', L_(x0, F, '−') + ' = {0}', [int(A, 'bal oldali határérték')], 'Az első képletbe helyettesíts be: ' + M(subst(P, x0)) + '.', L_(x0, F, '−') + ' = ' + num(A), x_ + ' &lt; ' + num(x0), KN),
+    S('Írd fel a jobb oldali határértéket ' + M(p_) + '-vel!', L_(x0, F, '+') + ' = {0}', [func(jo ? '(' + x0 + ')*p+(' + c + ')' : c * x0 + '+p', jo ? '(' + x0 + ')*p+(' + c + ')' : c * x0 + '+p', 'jobb oldali határérték', { v: 'p' })], 'Az alsó képletbe írd be ' + x_ + ' helyére: ' + num(x0) + '. A ' + p_ + ' betű megmarad.', L_(x0, F, '+') + ' = ' + Bh, x_ + ' &gt; ' + num(x0), KF),
+    S('A két féloldali határérték legyen egyenlő. Mennyi ' + M(p_) + '?', p_ + ' = {0}', [lr(v, 'p')], 'Oldd meg: ' + M(Bh + ' = ' + num(A)) + '.', Bh + ' = ' + num(A) + ' &nbsp;⇒&nbsp; ' + p_ + ' = ' + rh(v), 'bal oldali = jobb oldali', { ...KN, ...Q })], { hint: 'A bal és a jobb oldali határérték legyen egyenlő.' });
+}
+
+const TOPICS = [
+  { id: 'hely', name: 'Behelyettesítés', ex: L_(1, '(2' + x_ + sup(3) + ' − 5)'), gen: genHely },
+  { id: 'azon', name: '0/0: nevezetes azonosságok', ex: L_(3, fr(x_ + sup(2) + ' − 9', x_ + ' − 3')), gen: genAz },
+  { id: 'gyt', name: '0/0: gyöktényezős alak', ex: I('a') + '(' + x_ + ' − ' + x_ + sub(1) + ')(' + x_ + ' − ' + x_ + sub(2) + ')', gen: genGyt },
+  { id: 'gyok', name: '0/0: gyöktelenítés', ex: L_(0, fr(rt(x_ + ' + 4') + ' − 2', x_)), gen: genGyok },
+  { id: 'trig', name: 'Trigonometrikus határérték', ex: L_(0, fr('sin ' + x_, x_)) + ' = 1', gen: genTrig },
+  { id: 'fel', name: 'Féloldali határértékek', ex: x_ + ' → ' + x0_ + sup('−') + ', &nbsp; ' + x_ + ' → ' + x0_ + sup('+'), gen: genFel },
+  { id: 'eps', name: 'Az ε–δ definíció', ex: '|' + f_ + '(' + x_ + ') − ' + I('L') + '| &lt; ' + e_, gen: genEps },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'Függvények határértéke, ', SUBS = LIM(x0_, f_ + par(x_)) + ' = ' + f_ + '(' + x0_ + ')', KET = LIM(x0_, f_ + par(x_)) + ' = ' + I('L') + ' &nbsp;⇔&nbsp; ' + LIM(x0_, f_ + par(x_), '−') + ' = ' + LIM(x0_, f_ + par(x_), '+') + ' = ' + I('L');
+const RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), A2 = I('a') + sup(2) + ' − ' + I('b') + sup(2) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + ' + ' + I('b') + ')', GT = I('a') + x_ + sup(2) + ' + ' + I('b') + x_ + ' + ' + I('c') + ' = ' + I('a') + '(' + x_ + ' − ' + x_ + sub(1) + ')(' + x_ + ' − ' + x_ + sub(2) + ')';
+const TGT = 'Mindkét kifejezésnek gyöke az a hely, ahol a határértéket keressük. Szorzattá alakítunk, egyszerűsítünk a 0-hoz tartó tényezővel, majd behelyettesítünk.', TGY = 'A gyökös kifejezés párjával bővítünk, így eltűnik a gyök, és egyszerűsíthetünk.', TFE = 'A határérték akkor és csak akkor létezik, ha a bal és a jobb oldali határérték létezik és egyenlő. Az x₀ pontban felvett függvényérték nem számít.';
+const RULES = {
+  limpol: RU('Polinom határértéke', SUBS, 'Polinomnál a határérték mindig a helyettesítési érték.', '2. rész, 1. példa, 8. oldal'),
+  limrac: RU('Racionális törtfüggvény', LIM(x0_, fr(f_ + par(x_), g_ + par(x_))) + ' = ' + fr(I('A'), I('B')) + ', ha ' + I('B') + ' ≠ 0', 'Ha a nevező határértéke nem 0, behelyettesíthetünk.', '2. rész, 3. példa, 8. oldal'),
+  limszab: RU('Limeszműveletek', LIM(x0_, '(' + f_ + ' ± ' + g_ + ')') + ' = ' + I('A') + ' ± ' + I('B') + ', &nbsp; ' + LIM(x0_, f_ + g_) + ' = ' + I('AB') + ', &nbsp; ' + LIM(x0_, fr(f_, g_)) + ' = ' + fr(I('A'), I('B')), 'Ha mindkét határérték létezik és véges, a határértékekkel ugyanúgy számolhatunk, mint a számokkal. Hányadosnál a nevező határértéke nem lehet 0.', 'tétel, 7. oldal'),
+  limgy: RU('Gyökös kifejezés', SUBS, 'Az elemi függvények határértéke az értelmezési tartomány belsejében a helyettesítési érték.', '7. oldal, és 2. rész, 4. példa, 8. oldal'),
+  limelemi: RU('Elemi függvények', 'cos 0 = 1, &nbsp; sin 0 = 0, &nbsp; ' + I('e') + sup(0) + ' = 1', 'Az elemi függvények határértéke az értelmezési tartomány belsejében a helyettesítési érték.', '7. oldal, és 2. rész, 2. példa, 8. oldal'),
+  epsl: RU('A határérték definíciója', '0 &lt; |' + x_ + ' − ' + x0_ + '| &lt; ' + d_ + ' &nbsp;⇒&nbsp; |' + f_ + par(x_) + ' − ' + I('L') + '| &lt; ' + e_, 'Bármely pozitív ε-hoz kell találni olyan pozitív δ-t, hogy az x₀-hoz δ-nál közelebbi helyeken a függvényérték ε-nál közelebb legyen L-hez.', '1. rész, Cauchy-féle definíció, 6–7. oldal'),
+  epsn: RU('A határérték definíciója', '0 &lt; |' + x_ + ' − ' + x0_ + '| &lt; ' + d_ + ' &nbsp;⇒&nbsp; |' + f_ + par(x_) + ' − ' + I('L') + '| &lt; ' + e_, 'Megkeressük azt az intervallumot, amelyen a függvényérték az ε sugarú sávban marad. A δ az x₀-hoz közelebbi végpont távolsága.', '1. rész, Cauchy-féle definíció, 6–7. oldal'),
+  azon2: RU('0/0: négyzetek különbsége', A2, TGT, '3.1., 1. feladat, 8. oldal'), azonv: RU('0/0: négyzetek különbsége', A2, TGT, '3.1., 8. oldal, és a segédlet a 10. oldalon'),
+  azon3: RU('0/0: köbök különbsége', I('a') + sup(3) + ' − ' + I('b') + sup(3) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + sup(2) + ' + ' + I('ab') + ' + ' + I('b') + sup(2) + ')', TGT, '3.1., 2. feladat, 8. oldal'),
+  gyt1: RU('0/0: gyöktényezős alak', GT, TGT, '3.2., 4. feladat, 9–10. oldal'), gyt2: RU('0/0: gyöktényezős alak', GT, TGT, '3.2., 3. feladat, 9. oldal'), gyt3: RU('0/0: gyöktényezős alak', GT, TGT + ' Ne felejtsd el a főegyütthatót!', '3.2., 3–4. feladat, 9–10. oldal'),
+  gyok1: RU('0/0: gyöktelenítés', A2, TGY, '5. feladat, 10. oldal'), gyok2: RU('0/0: gyöktelenítés', A2, TGY, '5. feladat, 10. oldal'), gyok3: RU('0/0: gyöktelenítés', A2, TGY, '5. feladat, 10. oldal'),
+  trsin: RU('Nevezetes határérték', L_(0, fr('sin(' + I('a') + x_ + ')', I('a') + x_)) + ' = 1', 'Kis szögeknél a szinusz értéke szinte megegyezik a radiánban mért szöggel. Az a szám nem lehet 0.', '4. rész, 1. feladat, 11–12. oldal'),
+  trket: RU('Nevezetes határérték', L_(0, fr('sin(' + I('a') + x_ + ')', I('a') + x_)) + ' = 1, &nbsp; ' + L_(0, fr(I('a') + x_, 'sin(' + I('a') + x_ + ')')) + ' = 1', 'Olyan tényezőkre bontunk, amelyeknek ismerjük a határértékét. Ami kimarad, az a konstans szorzó.', '4. rész, 11–12. oldal'),
+  trcos: RU('Koszinuszos határérték', '(1 − cos ' + I('u') + ')(1 + cos ' + I('u') + ') = sin' + sup(2) + ' ' + I('u'), 'Az 1 + cos kifejezéssel bővítünk, így a szinuszra vonatkozó nevezetes határértéket használhatjuk.', '4. rész, 2. feladat, 12. oldal'),
+  felgraf: RU('Féloldali határértékek', KET, TFE, '5.1–5.3. rész, 12–14. oldal'), felket: RU('Féloldali határértékek', KET, TFE, '5.4., 2. feladat, 14–15. oldal'), felhar: RU('Féloldali határértékek', KET, TFE, '5.4., 3. feladat, 15. oldal'),
+  felabs: RU('Féloldali határértékek', '|' + I('u') + '| = ' + I('u') + ', ha ' + I('u') + ' ≥ 0, &nbsp; |' + I('u') + '| = −' + I('u') + ', ha ' + I('u') + ' &lt; 0', 'Az abszolút érték a két oldalon más képlettel írható fel. ' + TFE, '5.3. tétel és 5.4., 1. feladat, 14. oldal'),
+  felpar: RU('Féloldali határértékek', KET, 'A paramétert úgy választjuk meg, hogy a két féloldali határérték egyenlő legyen.', '5.3. tétel, 14. oldal'),
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.hatarertek.v1', title: 'Határérték véges helyen', sub: 'Véges határérték kiszámítása és féloldali határértékek.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Hogyan kezdj hozzá?', html: '<ol><li>Helyettesítsd be ' + x_ + ' helyére a megadott számot.</li><li>Ha a nevező nem 0, kész is vagy.</li><li>Ha 0/0 jön ki, alakíts szorzattá vagy gyökteleníts, aztán egyszerűsíts.</li><li>Ha szinusz vagy koszinusz szerepel, keresd a nevezetes határértéket.</li><li>Szakaszos függvénynél és abszolút értéknél számold ki külön a két oldalt.</li></ol>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_hatarertek' });</script>
+</body></html>
