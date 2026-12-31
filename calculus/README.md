@@ -20,6 +20,9 @@ A webfelgen.hu-n csak azok az osztályok látják, amelyeknek a tanár a **Téma
 | `integral/` | Primitív függvény, alapintegrálok, lineáris belső függvény, kezdeti feltétel | `ca_integral` | K1F_2026_07, 1–5. oldal |
 | `parcialis/` | Szereposztás, táblázatos módszer, logaritmus, ciklikus típus | `ca_parcialis` | K1F_2026_07, 5–11. oldal |
 | `helyettesites/` | u = g(x) és x = g(u) helyettesítés, módszerválasztás | `ca_helyettesites` | K1F_2026_08 |
+| `hatarozott/` | Integrálközép, integrálfüggvény, Newton–Leibniz-formula, parciális integrálás és helyettesítés határok között | `ca_hatarozott` | K1F_2026_09, 1–11. oldal |
+| `racionalis/` | Elemi törtekre bontás, teljes négyzet, maradékos osztás | `ca_racionalis` | K1F_2026_09, 11–18. oldal |
+| `terulet/` | Görbe alatti és két grafikon közötti terület | `ca_terulet` | K1F_2026_09, 11. és 18–23. oldal |
 
 A feladatok saját szövegezésűek, véletlen adatokkal.
 
@@ -45,3 +48,6 @@ A feladatok saját szövegezésűek, véletlen adatokkal.
     node integral/tests/verify.js
     node parcialis/tests/verify.js
     node helyettesites/tests/verify.js
+    node hatarozott/tests/verify.js
+    node racionalis/tests/verify.js
+    node terulet/tests/verify.js

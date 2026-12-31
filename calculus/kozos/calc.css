@@ -13,3 +13,5 @@ sup.ix { font-size: .6em; margin-right: -.45em; vertical-align: .75em; line-heig
 .ig { font-size: 1.55em; line-height: 0; vertical-align: -.12em; margin-right: .12em; font-weight: 400; }
 /* hosszú sorok törhetnek, így a megjegyzés oszlopa a lapon marad */
 @media (min-width: 561px) { .rows { grid-template-columns: fit-content(82%) minmax(0, 1fr); width: 100%; } .rows .eq { white-space: normal; line-height: 1.7; } .rows .nt { white-space: normal; } }
+/* integrálási határok, illetve a szögletes zárójel melletti határok */
+small.il { display: inline-flex; flex-direction: column; justify-content: space-between; vertical-align: middle; font-size: .62em; line-height: 1.2; min-height: 2.5em; margin: 0 .3em 0 -.05em; font-weight: 400; }

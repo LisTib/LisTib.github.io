@@ -201,6 +201,8 @@ const CA = (() => {
       '<text class="lab" x="' + (px + W + 11) + '" y="' + (+Y(ay) - 8) + '" font-size="14" font-style="italic" text-anchor="middle">x</text><text class="lab" x="' + (+X(ax) + 12) + '" y="' + (py - 4) + '" font-size="14" font-style="italic">y</text>';
     (o.vl || []).forEach(q => { b += '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" d="M' + X(q) + ' ' + Y(y0) + 'V' + Y(y1) + '"/>'; });
     (o.hl || []).forEach(q => { b += '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" d="M' + X(x0) + ' ' + Y(q) + 'H' + X(x1) + '"/>'; });
+    /* fill: [{ f, g, a, b }] – a két görbe közötti síkrész árnyékolása */
+    (o.fill || []).forEach(c => { const cl = y => Math.max(y0, Math.min(y1, y)), N = 80, xs = Array.from({ length: N + 1 }, (_, i) => c.a + (c.b - c.a) * i / N), pt = h => x => X(x) + ' ' + Y(cl(h(x))); b += '<path stroke="none" style="fill:var(--pen)" fill-opacity=".18" d="M' + xs.map(pt(c.f)).join('L') + 'L' + xs.reverse().map(pt(c.g)).join('L') + 'Z"/>'; });
     const inY = y => y >= y0 - 1e-9 && y <= y1 + 1e-9; let lb = '';
     (o.cur || []).forEach(c => { const a = Math.max(x0, c.a ?? x0), z = Math.min(x1, c.b ?? x1), N = 300; let d = '', p = null, last = null;
       for (let i = 0; i <= N; i++) { const x = a + (z - a) * (1 - Math.cos(Math.PI * i / N)) / 2, y = c.f(x);   /* a végeknél sűrűbben, hogy a végtelenbe tartó ág is kifusson */ if (!Number.isFinite(y)) { p = null; continue; }
