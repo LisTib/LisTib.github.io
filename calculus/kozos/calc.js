@@ -200,7 +200,7 @@ const CA = (() => {
     (o.hl || []).forEach(q => { b += '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" d="M' + X(x0) + ' ' + Y(q) + 'H' + X(x1) + '"/>'; });
     const inY = y => y >= y0 - 1e-9 && y <= y1 + 1e-9; let lb = '';
     (o.cur || []).forEach(c => { const a = Math.max(x0, c.a ?? x0), z = Math.min(x1, c.b ?? x1), N = 300; let d = '', p = null, last = null;
-      for (let i = 0; i <= N; i++) { const x = a + (z - a) * i / N, y = c.f(x); if (!Number.isFinite(y)) { p = null; continue; }
+      for (let i = 0; i <= N; i++) { const x = a + (z - a) * (1 - Math.cos(Math.PI * i / N)) / 2, y = c.f(x);   /* a végeknél sűrűbben, hogy a végtelenbe tartó ág is kifusson */ if (!Number.isFinite(y)) { p = null; continue; }
         const q = [x, y], cut = (s, t) => { const e = t[1] > y1 || s[1] > y1 ? y1 : y0, k = (e - s[1]) / (t[1] - s[1]); return [s[0] + k * (t[0] - s[0]), e]; };
         if (inY(y)) { if (!p) d += 'M' + X(x) + ' ' + Y(y); else if (!inY(p[1])) { const w = cut(p, q); d += 'M' + X(w[0]) + ' ' + Y(w[1]) + 'L' + X(x) + ' ' + Y(y); } else d += 'L' + X(x) + ' ' + Y(y); last = q; }
         else if (p && inY(p[1])) { const w = cut(p, q); d += 'L' + X(w[0]) + ' ' + Y(w[1]); last = w; }
@@ -234,7 +234,7 @@ const CA = (() => {
     const CH = (lbl, opts, a, why, hint, eq, note, o = {}) => ({ lbl, choice: { opts: opts.map(([id, t]) => ({ id, t })), a, why }, hint, eq, note: note || '', ...o });
     /* határérték-értékek: LA.R szám, ±Infinity, 'nincs' vagy { v, h, t } (például π-s érték) */
     const vh = a => a === Infinity ? '+∞' : a === -Infinity ? '−∞' : a === 'nincs' ? '<span style="font-family:var(--f-body);font-size:.85em">nem létezik</span>' : a.h || rh(a);
-    const vs = (a, lab) => a === Infinity ? lim(a, '∞', lab) : a === -Infinity ? lim(a, '-∞', lab) : a === 'nincs' ? lim(a, 'nincs', lab) : lim(a.v, a.t || rtx(a), lab);
+    const vs = (a, lab) => Number.isInteger(a) ? lim(a, String(a), lab) : a === Infinity ? lim(a, '∞', lab) : a === -Infinity ? lim(a, '-∞', lab) : a === 'nincs' ? lim(a, 'nincs', lab) : lim(a.v, a.t || rtx(a), lab);
     const same = (a, b) => (typeof a === 'object' ? a.v : a) === (typeof b === 'object' ? b.v : b), both = (a, b) => same(a, b) ? a : 'nincs';
     const eqv = (l, a) => l + (a === 'nincs' ? ' ' : ' = ') + vh(a);
     /* d + p·π/q alakú érték */

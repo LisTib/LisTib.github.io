@@ -11,6 +11,7 @@ A webfelgen.hu-n csak azok az osztályok látják, amelyeknek a tanár a **Téma
 | `hatarertek/` | Határérték véges helyen, féloldali határértékek | `ca_hatarertek` | K1F_2026_01, 6–15. oldal |
 | `aszimptota/` | Végtelen határérték véges helyen, függőleges aszimptota, Rendőr-elv | `ca_aszimptota` | K1F_2026_02, 1–6. oldal |
 | `vegtelenben/` | Határérték a végtelenben, vízszintes aszimptota | `ca_vegtelenben` | K1F_2026_02, 6–13. oldal |
+| `folytonossag/` | Folytonosság, szakadások, Bolzano–Darboux- és Weierstrass-tétel | `ca_folytonossag` | K1F_2026_03 |
 
 A feladatok saját szövegezésűek, véletlen adatokkal.
 
@@ -27,3 +28,4 @@ A feladatok saját szövegezésűek, véletlen adatokkal.
     node hatarertek/tests/verify.js
     node aszimptota/tests/verify.js
     node vegtelenben/tests/verify.js
+    node folytonossag/tests/verify.js
