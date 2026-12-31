@@ -4,3 +4,6 @@
 .pw { display: inline-grid; grid-template-columns: auto auto; gap: .2em 1.1em; vertical-align: middle; align-items: center; border-left: 2px solid currentColor; border-radius: .7em; padding: .15em .3em .15em .7em; margin-left: .2em; line-height: 1.5; text-align: left; }
 .sheet svg.gr { width: 340px; }
 .slot.set { width: min(15em, 66vw); }
+/* gyökjel, ha tört van alatta: a vonal a tört fölé kerül */
+.rt:has(.fr) { display: inline-flex; align-items: flex-end; vertical-align: middle; }
+.rt:has(.fr) > span { display: inline-block; border-left: 1.5px solid currentColor; padding: .12em .12em 0 .2em; margin-left: -.06em; }

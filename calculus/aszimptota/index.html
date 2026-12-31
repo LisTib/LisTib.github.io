@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Végtelen határérték véges helyen – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=2">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=2"></script>
+<script>
+/* ===== 3. altéma: végtelen határérték véges helyen, függőleges aszimptota, Rendőr-elv =====
+   Elméleti háttér: a K1F_2026_02 segédanyag 1–6. oldala.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { func, graph, LIM } = CA;
+const { par, pe, pro, CH, vh, vs, both, eqv, KV, KN, KF, M, D, nw, sup, sub, x_, ph, pt, pv, pmul, T, S, Q, pn, lr, int, maker } = CA.kit;
+const f_ = I('f'), F = f_ + '(' + x_ + ')', C_ = I('c'), INF = Infinity, HOL = 'Vizsgáld meg a határértéket, és add meg a függőleges aszimptotát!', L_ = (a, e, s) => LIM(typeof a === 'number' ? num(a) : a, e, s);
+const mulInf = (c, s) => (c < 0 ? -s : s) * INF, sg = (s, side) => fr(1, '0' + sup(s > 0 ? '+' : '−'));
+/* k(x − a) kiírása; ha k < 0 és a > 0, akkor a jegyzet szerint 5 − x alakban */
+const lh = (k, a) => k < 0 && a > 0 ? lin([-k * a, ''], [k, x_]) : ph([k, -k * a]);
+const SIGN = { np: 'Balról negatív, jobbról pozitív', pn: 'Balról pozitív, jobbról negatív', pp: 'Mindkét oldalon pozitív', nn: 'Mindkét oldalon negatív' };
+const signStep = (a, dh, l, rr, nm = 'a nevező') => CH('Milyen előjelű ' + nm + ' az ' + M(x_ + ' = ' + num(a)) + ' hely közelében?', Object.entries(SIGN), (l > 0 ? 'p' : 'n') + (rr > 0 ? 'p' : 'n'), () => 'Próbáld ki egy kicsit kisebb és egy kicsit nagyobb számmal, mint ' + num(a) + '.', 'Írj be egy olyan számot, amely alig kisebb, mint ' + num(a) + ', majd egy alig nagyobbat. Milyen előjelű ekkor ' + M(dh) + '?', nw(x_ + ' &lt; ' + num(a) + ': ' + (l > 0 ? 'pozitív' : 'negatív')) + ', &nbsp; ' + nw(x_ + ' &gt; ' + num(a) + ': ' + (rr > 0 ? 'pozitív' : 'negatív')), l === rr ? 'az előjel állandó' : 'előjelváltás');
+const sides = (a, e, A, B, hA, hB, eA, eB) => [S('Mennyi a bal oldali határérték?', L_(a, e, '−') + ' = {0}', [vs(A, 'bal oldali határérték')], hA, L_(a, e, '−') + ' = ' + eA + ' = ' + vh(A), x_ + ' &lt; ' + num(a), KV), S('Mennyi a jobb oldali határérték?', L_(a, e, '+') + ' = {0}', [vs(B, 'jobb oldali határérték')], hB, L_(a, e, '+') + ' = ' + eB + ' = ' + vh(B), x_ + ' &gt; ' + num(a), KV)];
+const last = (a, e, A, B) => { const v = both(A, B); return S('Mennyi a határérték, és mi a függőleges aszimptota egyenlete?', nw(L_(a, e) + ' = {0}') + ' &nbsp; ' + nw('aszimptota: ' + x_ + ' = {1}'), [vs(v, 'határérték'), int(a, 'az aszimptota helye')], 'A határérték csak akkor létezik, ha a két oldali megegyezik. Az aszimptotához elég, ha az egyik oldalon végtelen.', eqv(L_(a, e), v) + ', &nbsp; aszimptota: ' + x_ + ' = ' + num(a), v === 'nincs' ? vh(A) + ' ≠ ' + vh(B) : 'a két oldali megegyezik', { ...KV, ...Q }); };
+const ansT = (a, A, B) => 'bal: ' + vh(A) + ', jobb: ' + vh(B) + ', határérték: ' + vh(both(A, B)) + ', aszimptota: ' + x_ + ' = ' + num(a);
+const plot = (f, a, d = 0) => fig(graph({ X: [a - 5, a + 5], Y: [d - 5, d + 5], cur: [{ f, b: a }, { f, a }], vl: [a], title: 'a függvény grafikonja' }), 'A szaggatott egyenes a függőleges aszimptota.');
+
+/* ---------- c/0 típusú határértékek ---------- */
+function genC0(L) {
+  if (L < 3) {
+    const n = L === 1 ? 1 : pick([2, 2, 3, 4]), a = r(-6, 6), k = L === 1 ? pick([1, 1, -1, -1, 2, -2, 3]) : a ? pick([1, 1, -1]) : 1, c = nz(-7, 7), s = L === 2 && Math.random() < .3 ? -1 : 1, b = lh(k, a), dh = (s < 0 ? '−' : '') + (n === 1 ? b : pe(b) + sup(n)), sr = s * Math.sign(k) ** n, sl = sr * (n % 2 ? -1 : 1), A = mulInf(c, sl), B = mulInf(c, sr), e = fr(num(c), dh), f = x => c / (s * (k * (x - a)) ** n), t = q => (c === 1 ? '' : num(c) + '·') + sg(q);
+    return T(L === 1 ? 'vlin' : 'vhatv', L === 1 ? 'Elsőfokú nevező' : 'Hatvány a nevezőben', HOL + D(L_(a, e)), ansT(a, A, B), [
+      S('Mihez tart a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(c, 'a számláló határértéke'), int(0, 'a nevező határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(a)) + '.', 'számláló → ' + num(c) + ', &nbsp; nevező → 0', 'típusa: ' + fr(num(c), 0), KN),
+      signStep(a, dh, sl, sr), ...sides(a, e, A, B, 'A számláló ' + (c > 0 ? 'pozitív' : 'negatív') + ', a nevező balról ' + (sl > 0 ? 'pozitív' : 'negatív') + '. Milyen előjelű a hányados?', 'A számláló ' + (c > 0 ? 'pozitív' : 'negatív') + ', a nevező jobbról ' + (sr > 0 ? 'pozitív' : 'negatív') + '. Milyen előjelű a hányados?', t(sl), t(sr)), last(a, e, A, B)], { hint: 'Vizsgáld meg a nevező előjelét a hely két oldalán.', solFig: plot(f, a) });
+  }
+  let a, b, p, q, n, ex; do { a = r(-5, 5); b = r(-6, 6); p = pick([1, 1, 2, -1]); q = r(-7, 7); n = pick([1, 1, 2]); ex = n === 1 && Math.random() < .5; } while (a === b || !(p * a + q) || p * b + q === 0 || LA.gcd(p, q) > 1);
+  const C = R(p * a + q, 1, a - b), N = ph([p, q]), u = ph([1, -a]), w = ph([1, -b]), un = n === 1 ? u : pe(u) + sup(2), De = pmul([1, -b], [1, -a]), dh = ex ? ph(De) : a ? pe(w) + pe(un) : n === 1 ? pro(u, w) : un + pe(w), sr = 1, sl = n === 1 ? -1 : 1, A = mulInf(C.v, sl), B = mulInf(C.v, sr), e = fr(N, dh), g = fr(N, w);
+  return T('vszorz', 'A véges tényező leválasztása', HOL + D(L_(a, e)), ansT(a, A, B), [
+    ...(ex ? [S('Alakítsd szorzattá a nevezőt!', ph(De) + ' = ' + (a ? pe(u) : u + '·') + (a ? '·' : '') + '({0})', [func(pt([1, -b]), pt([1, -b]), 'másik tényező')], 'A nevező egyik gyöke ' + num(a) + ', a másikat a megoldóképlet adja.', ph(De) + ' = ' + pro(u, w), 'gyöktényezős alak', KF)] : []),
+    S('Válaszd le a 0-hoz tartó tényezőt! Mennyi a maradék határértéke?', L_(a, g) + ' = {0}', [lr(C, 'a véges tényező határértéke')], 'Az ' + M(e + ' = ' + g + '·' + fr(1, un)) + ' alakban az első tényezőbe behelyettesíthetsz.', L_(a, g) + ' = ' + rh(C), '', { ...KN, rows: [{ eq: e + ' = ' + g + '·' + fr(1, un), note: 'két tényezőre bontás' }, { eq: L_(a, g) + ' = ' + rh(C), note: 'a véges tényező' }] }),
+    signStep(a, un, sl, sr, 'a leválasztott ' + M(un) + ' nevező'),
+    ...sides(a, e, A, B, 'Az első tényező előjele: ' + (C.v > 0 ? 'pozitív' : 'negatív') + '. A második itt ' + vh(sl * INF) + '.', 'Az első tényező előjele: ' + (C.v > 0 ? 'pozitív' : 'negatív') + '. A második itt ' + vh(INF) + '.', pn(C) + '·(' + vh(sl * INF) + ')', pn(C) + '·(' + vh(INF) + ')'), last(a, e, A, B)], { hint: 'Válaszd szét a véges határértékű és a 0-hoz tartó tényezőt.', solFig: fig(graph({ X: [a - 5, a + 5], Y: [-8, 8], cur: (a < b ? [[null, a], [a, b], [b, null]] : [[null, b], [b, a], [a, null]]).map(([l, h]) => ({ f: x => (p * x + q) / ((x - b) * (x - a) ** n), ...(l === null ? {} : { a: l }), ...(h === null ? {} : { b: h }) })).filter(z => (z.a ?? -99) < a + 5 && (z.b ?? 99) > a - 5), vl: [a, b].filter(z => Math.abs(z - a) <= 5), title: 'a függvény grafikonja' }), 'A szaggatott egyenesek a függőleges aszimptoták.') });
+}
+
+/* ---------- Függőleges aszimptoták keresése ---------- */
+function genAsz(L) {
+  if (L < 3 && Math.random() < .45) {
+    const a = r(-3, 3), n = pick([1, 2]), s = pick([1, -1]), d = r(-2, 2), f = x => s * (n === 1 ? 1.2 : 1) / (x - a) ** n + d, B = s * INF, A = n === 1 ? -s * INF : B, v = both(A, B);
+    return T('aszgraf', 'Leolvasás grafikonról', 'Olvasd le a grafikonról a függvény viselkedését a szakadási hely közelében!', ansT(a, A, B), [
+      S('Hol van a függvény függőleges aszimptotája?', x_ + ' = {0}', [int(a, 'az aszimptota helye')], 'Melyik függőleges egyeneshez simul a grafikon?', 'aszimptota: ' + x_ + ' = ' + num(a), 'függőleges aszimptota', KN),
+      S('Mihez tart a függvény ennek a helynek a két oldalán?', nw(L_(a, F, '−') + ' = {0}') + ' &nbsp; ' + nw(L_(a, F, '+') + ' = {1}'), [vs(A, 'bal oldali határérték'), vs(B, 'jobb oldali határérték')], 'Kövesd a görbét balról, majd jobbról. Felfelé vagy lefelé fut el?', L_(a, F, '−') + ' = ' + vh(A) + ', &nbsp; ' + L_(a, F, '+') + ' = ' + vh(B), 'a görbe két ága', KV),
+      S('Mennyi a határérték?', L_(a, F) + ' = {0}', [vs(v, 'határérték')], 'Csak akkor létezik, ha a két oldali megegyezik.', eqv(L_(a, F), v), v === 'nincs' ? vh(A) + ' ≠ ' + vh(B) : 'a két oldali megegyezik', { ...KV, ...Q })], { fig: fig(graph({ X: [-5, 5], Y: [-5, 5], cur: [{ f, b: a }, { f, a }], title: 'függvény grafikonja szakadással' })), hint: 'Hasonlítsd össze a két oldalt!' });
+  }
+  const ASK = 'Add meg a függvény összes függőleges aszimptotáját!', H = 'Ott lehet függőleges aszimptota, ahol a nevező 0.';
+  if (L === 1) {
+    let p, q, k, s, x0, v; do { p = pick([0, 1, 2, 3, -1, -2]); q = nz(-9, 9); k = pick([1, 2, 3, 4, -1, -2]); s = nz(-9, 9); x0 = R(-s, 1, k); v = R(p * -s + q * k, 1, k); } while (!v.n || (p && LA.gcd(p, q) > 1) || LA.gcd(k, s) > 1);
+    const N = p ? ph([p, q]) : num(q), De = ph([k, s]), e = fr(N, De);
+    return T('asz1', 'Elsőfokú nevező gyöke', ASK + D(F + ' = ' + e), x_ + ' = ' + rh(x0), [
+      S('Hol lesz a nevező 0?', x_ + ' = {0}', [lr(x0, 'a nevező gyöke')], 'Oldd meg: ' + M(De + ' = 0') + '.', De + ' = 0 &nbsp;⇒&nbsp; ' + x_ + ' = ' + rh(x0), 'a nevező gyöke', KN),
+      S('Mennyi itt a számláló értéke?', 'számláló = {0}', [lr(v, 'a számláló értéke')], 'Helyettesítsd be a kapott ' + x_ + ' értéket a számlálóba.', 'számláló = ' + rh(v) + ' ≠ 0', 'típusa: ' + fr(rh(v), 0), KN),
+      S('Írd fel az aszimptota egyenletét!', x_ + ' = {0}', [lr(x0, 'az aszimptota helye')], 'A nevező 0, a számláló nem 0, ezért itt a féloldali határértékek végtelenek.', 'aszimptota: ' + x_ + ' = ' + rh(x0), 'a féloldali határértékek végtelenek', { ...KN, ...Q })], { hint: H });
+  }
+  if (L === 2) {
+    let a, b, p, q; do { a = r(-7, 7); b = r(-7, 7); p = pick([0, 1, 2, 3]); q = nz(-9, 9); } while (a >= b || p * a + q === 0 || p * b + q === 0 || (p && LA.gcd(p, q) > 1)); const De = [1, -(a + b) || 0, a * b || 0], N = p ? ph([p, q]) : num(q), va = p * a + q, vb = p * b + q;
+    return T('asz2', 'Másodfokú nevező', ASK + D(F + ' = ' + fr(N, ph(De))), x_ + ' = ' + num(a) + ' és ' + x_ + ' = ' + num(b), [
+      S('Mik a nevező gyökei?', x_ + sub(1) + ' = {0} &nbsp; ' + x_ + sub(2) + ' = {1}', [int(a, 'első gyök'), int(b, 'második gyök')], 'Használd a megoldóképletet: ' + M(ph(De) + ' = 0') + '.', ph(De) + ' = ' + pro(ph([1, -a]), ph([1, -b])), 'gyökök: ' + num(a) + ' és ' + num(b), { ...KN, pair: true }),
+      S('Mennyi a számláló ezeken a helyeken?', nw(x_ + ' = ' + num(a) + ': {0}') + ' &nbsp; ' + nw(x_ + ' = ' + num(b) + ': {1}'), [int(va, 'számláló az első helyen'), int(vb, 'számláló a második helyen')], 'Helyettesíts be a számlálóba. Ha nem 0, a határérték ' + fr(C_, 0) + ' típusú.', nw(x_ + ' = ' + num(a) + ': ' + num(va)) + ', &nbsp; ' + nw(x_ + ' = ' + num(b) + ': ' + num(vb)), 'egyik sem 0', KN),
+      S('Írd fel a két aszimptota egyenletét!', nw(x_ + ' = {0}') + ' &nbsp; ' + nw(x_ + ' = {1}'), [int(a, 'első aszimptota'), int(b, 'második aszimptota')], 'Mindkét helyen végtelenek a féloldali határértékek.', 'aszimptoták: ' + x_ + ' = ' + num(a) + ' és ' + x_ + ' = ' + num(b), 'két függőleges aszimptota', { ...KN, ...Q, pair: true })], { hint: H });
+  }
+  let a, b, d; do { a = r(-6, 6); b = r(-6, 6); d = r(-6, 6); } while (a === b || a === d || b === d); const l = [1, -a], N = pmul(l, [1, -d]), De = pmul(l, [1, -b]), e = fr(ph(N), ph(De)), v = R(a - d, 1, a - b), nb = pv(N, b);
+  return T('asz3', 'Kieső gyök a nevezőben', ASK + ' Vigyázz: a nevező nem minden gyöke ad aszimptotát.' + D(F + ' = ' + e), x_ + ' = ' + num(b), [
+    S('Mik a nevező gyökei?', x_ + sub(1) + ' = {0} &nbsp; ' + x_ + sub(2) + ' = {1}', [int(a, 'első gyök'), int(b, 'második gyök')], 'Használd a megoldóképletet: ' + M(ph(De) + ' = 0') + '.', ph(De) + ' = ' + pro(ph(l), ph([1, -b])), 'gyökök: ' + num(a) + ' és ' + num(b), { ...KN, pair: true }),
+    S('Mennyi a számláló ezeken a helyeken?', nw(x_ + ' = ' + num(a) + ': {0}') + ' &nbsp; ' + nw(x_ + ' = ' + num(b) + ': {1}'), [int(0, 'számláló az első helyen'), int(nb, 'számláló a második helyen')], 'Helyettesíts be a számlálóba.', nw(x_ + ' = ' + num(a) + ': 0') + ', &nbsp; ' + nw(x_ + ' = ' + num(b) + ': ' + num(nb)), 'az egyik helyen ' + fr(0, 0) + ' típusú', KN),
+    S('Az ' + M(x_ + ' = ' + num(a)) + ' helyen a határérték 0/0 típusú. Egyszerűsíts, és számítsd ki!', L_(a, F) + ' = {0}', [lr(v, 'véges határérték')], 'Egyszerűsítés után: ' + M(fr(ph([1, -d]), ph([1, -b]))) + '.', L_(a, F) + ' = ' + L_(a, fr(ph([1, -d]), ph([1, -b]))) + ' = ' + rh(v), 'véges, tehát itt nincs aszimptota', KN),
+    S('Melyik egyenes a függőleges aszimptota?', x_ + ' = {0}', [int(b, 'az aszimptota helye')], 'Az a hely, ahol a nevező 0, a számláló viszont nem.', 'aszimptota: ' + x_ + ' = ' + num(b), 'itt a féloldali határértékek végtelenek', { ...KN, ...Q })], { hint: 'Ellenőrizd, hogy a számláló is 0-e a nevező gyökeinél.' });
+}
+
+/* ---------- Rendőr-elv ---------- */
+function genRend(L) {
+  if (L < 3) {
+    const a = L === 1 ? 0 : nz(-5, 5), n = pick([1, 1, 2, 3]), c = L === 1 ? nz(-6, 6) : pick([1, 1, -1, 2, 3, -4]), k = pick([1, 1, 2, 3, 5]), d = L === 1 ? 0 : nz(-9, 9), tg = pick(['sin', 'cos']), u = a ? ph([1, -a]) : x_, un = n === 1 ? pe(u) : pe(u) + sup(n), C = Math.abs(c), cc = c === 1 ? '' : c === -1 ? '−' : num(c), P = cc + un + '·' + tg + '(' + fr(k, u) + ')', E = P + (d ? (d < 0 ? ' − ' : ' + ') + Math.abs(d) : ''), bh = (C === 1 ? '' : C) + '|' + u + '|' + (n > 1 ? sup(n) : ''), bt = (C === 1 ? '' : C + '·') + '|' + pt([1, -a]) + '|' + (n > 1 ? '^' + n : ''), LE = d ? pe(E) : E;
+    return T(L === 1 ? 'rend0' : 'rendk', L === 1 ? 'Nullához tartó tényező szorozva korlátossal' : 'Rendőr-elv eltolt helyen', 'Számítsd ki a határértéket!' + D(L_(a, LE)), num(d), [
+      S('Milyen határok között marad a trigonometrikus tényező?', '{0} ≤ ' + tg + '(' + fr(k, u) + ') ≤ {1}', [int(-1, 'alsó korlát'), int(1, 'felső korlát')], 'A szinusz és a koszinusz bármilyen számra ugyanabban a sávban marad.', '|' + tg + '(' + fr(k, u) + ')| ≤ 1', 'korlátos függvény', KN),
+      S('Adj felső becslést a szorzat abszolút értékére!', '|' + P + '| ≤ {0}', [func(bt, bt, 'felső becslés', { dom: [a - 3, a + 3.3] })], 'A trigonometrikus tényező abszolút értéke legfeljebb 1, így elhagyható. A többi tényező abszolút értéke marad.', '−' + bh + ' ≤ ' + P + ' ≤ ' + bh, 'két oldalról becsülünk', KF),
+      S('Mihez tart az alsó és a felső becslés?', nw(L_(a, '(−' + bh + ')') + ' = {0}') + ' &nbsp; ' + nw(L_(a, bh) + ' = {1}'), [int(0, 'alsó becslés határértéke'), int(0, 'felső becslés határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(a)) + '.', 'mindkettő → 0', 'a két „rendőr” ugyanoda tart', KN),
+      S('Mennyi a határérték?', L_(a, LE) + ' = {0}', [int(d, 'határérték')], 'A Rendőr-elv szerint a szorzat határértéke 0.' + (d ? ' A konstans tag megmarad.' : ''), L_(a, LE) + ' = ' + (d ? '0' + (d < 0 ? ' − ' : ' + ') + Math.abs(d) + ' = ' : '') + num(d), 'Rendőr-elv', { ...KN, ...Q })], { hint: 'Nullához tartó tényező és korlátos függvény szorzata 0-hoz tart.' });
+  }
+  const x0 = r(-3, 4), v = r(-6, 6), m = r(-3, 3), p = r(1, 3), q = r(1, 3), qd = s => [s, m - 2 * s * x0, s * x0 * x0 - m * x0 + v].map(z => z || 0), lo = qd(-p), hi = qd(q);
+  return T('rendf', 'Két függvény közé szorítva', 'Az ' + M(f_) + ' függvényről csak ennyit tudunk (minden ' + M(x_ + ' ≠ ' + num(x0)) + ' esetén). Mennyi a határértéke az ' + M(x_ + sub(0) + ' = ' + num(x0)) + ' pontban?' + D(ph(lo) + ' ≤ ' + F + ' ≤ ' + ph(hi)), num(v), [
+    S('Mihez tart az alsó becslés?', L_(x0, pe(ph(lo))) + ' = {0}', [int(v, 'alsó becslés határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(x0)) + '.', L_(x0, pe(ph(lo))) + ' = ' + num(v), 'behelyettesítés', KN),
+    S('Mihez tart a felső becslés?', L_(x0, pe(ph(hi))) + ' = {0}', [int(v, 'felső becslés határértéke')], 'Helyettesítsd be: ' + M(x_ + ' = ' + num(x0)) + '.', L_(x0, pe(ph(hi))) + ' = ' + num(v), 'behelyettesítés', KN),
+    S('Mennyi ' + M(f_) + ' határértéke?', L_(x0, F) + ' = {0}', [int(v, 'határérték')], 'A két becslés ugyanoda tart, ezért a közéjük szorított függvény is.', L_(x0, F) + ' = ' + num(v), 'Rendőr-elv', { ...KN, ...Q })], { hint: 'Számítsd ki a két becslés határértékét!', solFig: fig(graph({ X: [x0 - 4, x0 + 4], Y: [v - 6, v + 6], cur: [{ f: x => pv(lo, x) }, { f: x => pv(hi, x), cls: 'alt' }], pts: [{ x: x0, y: v, open: true }], title: 'a két becslés grafikonja' }), 'Az ' + M(f_) + ' grafikonja a két görbe között halad, ezért csak a közös pontjuk felé tarthat.') });
+}
+
+/* ---------- K–δ definíció ---------- */
+function genKd(L) {
+  const a = r(-6, 6), u = a ? pe(ph([1, -a])) : x_, d_ = 'δ', K_ = I('K'), neg = L === 3; let c, K, dl;
+  if (L === 1) { const n = pick([2, 3, 4, 5, 10, 20, 100]); c = 1; K = n * n; dl = R(1, 1, n); } else if (L === 2) { let m, n; do { m = r(2, 6); n = pick([3, 5, 7, 10, 20, 30]); } while (LA.gcd(m, n) > 1); c = m * m; K = n * n; dl = R(m, 1, n); } else { do { c = r(1, 9); K = pick([10, 20, 50, 100, 200, 1000]); dl = R(1, c * K, K); } while (dl.q > 1000); }
+  const e = (neg ? '−' : '') + fr(c, u + sup(2)), rel = neg ? '&lt; ' : '&gt; ', k = neg ? -K : K, q = R(c, 1, K);
+  return T('kdelta', 'A végtelen határérték definíciója', 'Legyen ' + M(F + ' = ' + e) + ' és ' + M(x_ + sub(0) + ' = ' + num(a)) + '. Add meg a ' + M(K_ + ' = ' + num(k)) + ' korláthoz tartozó legnagyobb ' + M(d_) + ' számot!' + (L === 3 ? ' Pontos alak kell.' : '') + D('0 &lt; |' + (a ? ph([1, -a]) : x_) + '| &lt; ' + d_ + ' &nbsp;⇒&nbsp; ' + F + ' ' + rel + num(k)), d_ + ' = ' + rh(dl), [
+    S('Rendezd az egyenlőtlenséget! Milyen szám alatt kell maradnia a négyzetnek?', u + sup(2) + ' &lt; {0}', [lr(q, 'felső korlát')], M(e + ' ' + rel + num(k)) + (neg ? '. Szorozz (−1)-gyel, ekkor megfordul a reláció.' : '.') + ' A nevező pozitív, szorozhatsz vele.', e + ' ' + rel + num(k) + ' &nbsp;⇔&nbsp; ' + u + sup(2) + ' &lt; ' + rh(q), 'rendezés', KN),
+    S('Mennyi lehet legfeljebb ' + d_ + '?', d_ + ' = {0}', [lr(dl, 'δ')], 'Vonj gyököt mindkét oldalból.', '|' + (a ? ph([1, -a]) : x_) + '| &lt; ' + rh(dl) + ' &nbsp;⇒&nbsp; ' + d_ + ' = ' + rh(dl), 'gyökvonás', { keys: ['−', '/', '√', '(', ')'], ...Q })], { hint: 'Oldd meg az egyenlőtlenséget |x − x₀|-ra.' });
+}
+
+const TOPICS = [
+  { id: 'c0', name: 'c/0 típusú határérték', ex: L_(5, fr(1, '5 − ' + x_)), gen: genC0 },
+  { id: 'asz', name: 'Függőleges aszimptoták', ex: x_ + ' = ' + x_ + sub(0), gen: genAsz },
+  { id: 'rend', name: 'Rendőr-elv', ex: L_(0, x_ + '·sin(' + fr(1, x_) + ')'), gen: genRend },
+  { id: 'kd', name: 'A K–δ definíció', ex: F + ' &gt; ' + I('K'), gen: genKd },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const x0_ = x_ + sub(0), J = 'K1F_2026_02, ', B0 = fr(1, '0' + sup('+')) + ' = +∞, &nbsp; ' + fr(1, '0' + sup('−')) + ' = −∞', RO = I('f') + ' ≤ ' + I('g') + ' ≤ ' + I('h') + ', &nbsp; ' + I('f') + ' → ' + I('L') + ', ' + I('h') + ' → ' + I('L') + ' &nbsp;⇒&nbsp; ' + I('g') + ' → ' + I('L');
+const RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), TA = 'Az x = x₀ egyenes függőleges aszimptota, ha ott legalább az egyik féloldali határérték végtelen. Ehhez a határértéknek nem kell léteznie.', AB = L_(x0_, F, '±') + ' = ±∞';
+const RULES = {
+  vlin: RU('A nevező előjele dönt', B0, 'Ha a nevező előjelet vált, a két féloldali határérték ellentétes előjelű végtelen, ezért a határérték nem létezik. Negatív számláló megfordítja az előjelet.', '1. és 3. feladat, 2–4. oldal'),
+  vhatv: RU('A nevező előjele dönt', B0, 'Páros kitevőnél a nevező nem vált előjelet, ezért a határérték +∞ vagy −∞. Páratlan kitevőnél előjelet vált, és a határérték nem létezik.', '2. feladat, 2–3. oldal'),
+  vszorz: RU('A véges tényező leválasztása', C_ + '·(±∞) = ±∞, ha ' + C_ + ' &gt; 0; &nbsp; ∓∞, ha ' + C_ + ' &lt; 0', 'A törtet két tényezőre bontjuk: az egyiknek véges a határértéke, a másik 1/0 típusú. A végeredmény előjelét a két tényező előjele együtt adja.', '4. feladat, 4–5. oldal'),
+  aszgraf: RU('Függőleges aszimptota', AB, TA, 'definíció, 2. oldal'), asz1: RU('Függőleges aszimptota', AB, TA + ' Törtfüggvénynél a nevező gyökeit kell megvizsgálni.', 'definíció, 2. oldal'), asz2: RU('Függőleges aszimptota', AB, TA + ' Törtfüggvénynél a nevező gyökeit kell megvizsgálni.', 'definíció, 2. oldal'),
+  asz3: RU('Függőleges aszimptota', AB, TA + ' Ha a számláló is 0, a határérték 0/0 típusú, és lehet véges is: ekkor ott nincs aszimptota.', 'definíció, 2. oldal'),
+  rend0: RU('Rendőr-elv', RO, 'Ha egy 0-hoz tartó tényezőt korlátos függvénnyel szorzunk, a szorzat is 0-hoz tart.', '5. feladat és tétel, 5–6. oldal'), rendk: RU('Rendőr-elv', RO, 'Ha egy 0-hoz tartó tényezőt korlátos függvénnyel szorzunk, a szorzat is 0-hoz tart. Ez tetszőleges x₀ helyen igaz.', '5. feladat és általánosítása, 5–6. oldal'),
+  rendf: RU('Rendőr-elv', RO, 'Ha két függvény ugyanahhoz a számhoz tart, akkor a közéjük szorított függvény is oda tart.', 'tétel, 5. oldal'),
+  kdelta: RU('A végtelen határérték definíciója', '0 &lt; |' + x_ + ' − ' + x0_ + '| &lt; δ &nbsp;⇒&nbsp; ' + F + ' &gt; ' + I('K'), 'A határérték +∞, ha bármilyen nagy K korláthoz van olyan δ, hogy az x₀-hoz δ-nál közelebbi helyeken a függvényérték nagyobb K-nál. A −∞ esetben a függvényérték kisebb K-nál.', 'definíció, 1. oldal'),
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.aszimptota.v1', title: 'Végtelen határérték véges helyen', sub: 'Függőleges aszimptota és Rendőr-elv.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Hogyan dönts az előjelről?', html: '<table class="tbl"><tr><th>Számláló</th><th>Nevező</th><th>Határérték</th></tr><tr><td>pozitív</td><td class="f">0' + sup('+') + '</td><td class="f">+∞</td></tr><tr><td>pozitív</td><td class="f">0' + sup('−') + '</td><td class="f">−∞</td></tr><tr><td>negatív</td><td class="f">0' + sup('+') + '</td><td class="f">−∞</td></tr><tr><td>negatív</td><td class="f">0' + sup('−') + '</td><td class="f">+∞</td></tr></table>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_aszimptota' });</script>
+</body></html>

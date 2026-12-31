@@ -8,7 +8,7 @@ V('sin 2x', .7, S(1.4)); V('sin x cos x', .7, S(.7) * K(.7)); V('sin x·cos x', 
 V('sin^2 x', .7, S(.7) ** 2); V('sin²x', .7, S(.7) ** 2); V('sin(x)^2', .7, S(.7) ** 2); V('sin x^2', .7, S(.49)); V('3sin²(2x)', .7, 3 * S(1.4) ** 2);
 V('ln x / x', .7, L(.7) / .7); V('ln|x|', -.7, L(.7)); V('e^(2x)', .7, E(1.4)); V('e^-x', .7, E(-.7)); V('e^x·x', .7, E(.7) * .7); V('xe^x', .7, E(.7) * .7);
 V('-x^2', 3, -9); V('2^-1', 0, .5); V('x^3^2', 1.1, 1.1 ** 9); V('x⁻²', 2, .25); V('0,5x', 3, 1.5); V('√(x+1)', 3, 2); V('√x', 9, 3); V('2√3x', 1, 2 * Math.sqrt(3));
-V('log2(x)', 8, 3); V('log_2(8)', 0, 3); V('lg(1000)', 0, 3); V('ch(x)', 1, Math.cosh(1)); V('arcctg(x)', 1, Math.PI / 4); V('1/cos^2(x)', .7, K(.7) ** -2); V('exp(x)', 1, Math.E); V('(x+1)(x-1)', 3, 8); V('|x-2|·3', 1, 3); V('5·3−2', 0, 13);
+V('log2(x)', 8, 3); V('log_2(8)', 0, 3); V('lg(1000)', 0, 3); V('ch(x)', 1, Math.cosh(1)); V('arcctg(x)', 1, Math.PI / 4); V('1/cos^2(x)', .7, K(.7) ** -2); V('exp(x)', 1, Math.E); V('(x+1)(x-1)', 3, 8); V('|x-2|·3', 1, 3); V('5·3−2', 0, 13); V('3|x|', -2, 6); V('|x||x-1|', -2, 6); V('2|x|^3/|x|', -2, 8); V('||x|-3|', 1, 2);
 const d = CA.func('2x·cos(x)-x^2·sin(x)', '2x·cos(x)-x^2·sin(x)');
 t(d, 'x(2cosx − x sinx)', 'ok'); t(d, '2x cos x - x² sin x', 'ok'); t(d, '2x·cos x + x²·sin x', 'rossz'); t(d, '-2x cos x + x^2 sin x', 'rossz'); t(d, '2x·cos(x', 'info'); t(d, 'y+1', 'info'); t(d, '', 'rossz');
 const e = CA.func(x => 2 * E(2 * x), '2e^(2x)'); t(e, '2e^(2x)', 'ok'); t(e, '2e^2x', 'info'); t(e, '2(e^x)^2', 'ok'); t(e, 'e^(2x)', 'rossz');

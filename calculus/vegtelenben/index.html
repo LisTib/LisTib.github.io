@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Határérték a végtelenben – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=2">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=2"></script>
+<script>
+/* ===== 4. altéma: határérték a végtelenben, vízszintes aszimptota =====
+   Elméleti háttér: a K1F_2026_02 segédanyag 6–13. oldala.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx, lin } = LA, { func, graph, LIM } = CA;
+const { par, pe, pro, CH, vh, vs, both, eqv, piv, KV, KN, KF, M, D, nw, sup, sub, x_, ph, pt, pv, pmul, addR, T, S, Q, QO, pn, lr, int, maker } = CA.kit;
+const f_ = I('f'), g_ = I('g'), t_ = I('t'), F = f_ + '(' + x_ + ')', G = g_ + '(' + x_ + ')', INF = Infinity, HOL = 'Számítsd ki a határértéket!', P_ = '+∞', N_ = '−∞';
+const L_ = (s, e) => LIM(s > 0 ? P_ : N_, e), LX = (a, e, sd) => LIM(a, e, sd), Lt = (to, e) => LIM(to, e).replace('<i>x</i>→', '<i>t</i>→'), dir = () => pick([1, -1]), xp = n => n === 0 ? '1' : x_ + (n > 1 ? sup(n) : ''), KT = { keys: ['−', '/', '∞', '−∞'], tip: 'Végtelen: ∞ vagy −∞.' }, KP = { keys: ['−', '/', 'π', '+', '∞', '−∞'], tip: 'Pontos alakban add meg, például π/2 vagy 3−π.' };
+const sgn = (n, s) => s > 0 || n % 2 === 0 ? 1 : -1, mulI = (c, v) => v === 0 ? R(0) : Math.sign(c) * v, coef = c => c === 1 ? '' : c === -1 ? '−' : num(c) + '·', plus = d => d ? (d < 0 ? ' − ' : ' + ') + Math.abs(d) : '';
+/* ritka polinom: fokszám, főegyüttható, egy vagy két alacsonyabb fokú tag */
+function spoly(n, a, k = 2) { const c = Array(n + 1).fill(0); c[0] = a; const ix = shuffle(Array.from({ length: n }, (_, i) => i + 1)).slice(0, Math.min(k, n)); ix.forEach(i => { c[i] = nz(-9, 9); }); return c; }
+/* c·xⁿ + … = xⁿ(a + b/x…) zárójeles része */
+const inner = c => c.reduce((s, k, i) => !k ? s : i === 0 ? num(k) : s + (k < 0 ? ' − ' : ' + ') + fr(Math.abs(k), xp(i)), '');
+const hasym = (v, s) => v instanceof Object ? 'vízszintes aszimptota: ' + I('y') + ' = ' + vh(v) : 'nincs vízszintes aszimptota';
+
+/* ---------- Racionális törtfüggvény ---------- */
+function genRac(L) {
+  const s = L === 1 ? 1 : dir(); let n, m, a, b, Nh, Dh, ni, di, exN = '';
+  if (L < 3) {
+    const k = L === 1 ? pick([0, 0, -1, -2, -3]) : pick([0, -1, 1, 2, 3, 1, 2]); do { m = r(1, 6); n = m + k; } while (n < 1 || n > 8); a = nz(-9, 9); b = nz(-9, 9); if (L === 1) { a = Math.abs(a); b = Math.abs(b); }
+    const A = spoly(n, a), B = spoly(m, b); Nh = ph(A); Dh = ph(B); ni = inner(A); di = inner(B);
+  } else {
+    let p, u, v, w, z; do { p = pick([2, 2, 3]); u = pick([1, 2, 3, -1, -2]); v = nz(-5, 5); w = nz(-4, 4); z = nz(-6, 6); n = p + 1; m = pick([n, n, n + 1, n - 1, n - 2]); b = nz(-6, 6); } while (m < 1 || LA.gcd(u, v) > 1 || LA.gcd(w, z) > 1);
+    a = u ** p * w; const B = spoly(m, b, 1); Nh = par(ph([u, v])) + sup(p) + pe(ph([w, z])); Dh = ph(B); ni = par(inner([u, v])) + sup(p) + par(inner([w, z])); di = inner(B); exN = '(' + num(u) + ')' + sup(p) + '·' + pn(w) + ' = ' + num(a);
+  }
+  const k = n - m, e = fr(Nh, Dh), q = R(a, 1, b), xl = k > 0 ? sgn(k, s) * INF : 0, v = k < 0 ? R(0) : k === 0 ? q : mulI(q.v, xl), fac = k === 0 ? '' : k > 0 ? xp(k) + '·' : fr(1, xp(-k)) + '·', rest = fr(ni, di), kf = k === 0 ? '' : k > 0 ? xp(k) : fr(1, xp(-k));
+  return T(['', 'racegy', 'racir', 'racszorz'][L], ['', 'Törtfüggvény a +∞-ben', 'Törtfüggvény bármelyik irányban', 'Szorzat alakú számláló'][L], HOL + ' Ha van, gondolj a vízszintes aszimptotára is.' + D(L_(s, e)), vh(v), [
+    S('Hányadfokú a számláló és a nevező?', nw('számláló: {0}') + ' &nbsp; ' + nw('nevező: {1}'), [int(n, 'a számláló foka'), int(m, 'a nevező foka')], L === 3 ? 'Ha kibontanád a zárójeleket, mi lenne a legnagyobb kitevő? A fokszámok összeadódnak.' : 'Keresd meg a legnagyobb kitevőt! Nem biztos, hogy az első tagban van.', 'domináns tagok: ' + nw(xp(n)) + ' és ' + nw(xp(m)), 'típusa: ' + fr('∞', '∞'), KN),
+    S('Emeld ki a domináns tagokat, és egyszerűsíts! Mihez tart a megmaradó tört?', rest + ' → {0}', [lr(q, 'a megmaradó tört határértéke')], 'Az ' + M(fr(1, x_)) + ', ' + M(fr(1, x_ + sup(2))) + ' típusú tagok 0-hoz tartanak.' + (exN ? ' A számlálóé: ' + M(exN) + '.' : ''), e + ' = ' + fac + rest, 'a megmaradó tört → ' + rh(q), KN),
+    ...(k === 0 ? [] : [S('Mihez tart a kiemelt tényező?', L_(s, kf) + ' = {0}', [vs(k > 0 ? xl : R(0), 'a kiemelt tényező határértéke')], k < 0 ? 'A nevező minden határon túl nő, a számláló 1.' : s < 0 ? 'Negatív szám páros hatványa pozitív, páratlan hatványa negatív.' : 'Nagy pozitív szám hatványa.', L_(s, kf) + ' = ' + vh(k > 0 ? xl : R(0)), k < 0 ? '1 osztva végtelennel' : 'a kitevő ' + (k % 2 ? 'páratlan' : 'páros'), KT)]),
+    S('Mennyi a határérték?', L_(s, e) + ' = {0}', [vs(v, 'határérték')], k === 0 ? 'A kiemelt tagok kiestek, csak a megmaradó tört számít.' : k < 0 ? '0-t szorzunk egy számmal.' : 'Végtelent szorzunk egy számmal: figyelj a szám előjelére.', L_(s, e) + ' = ' + (k === 0 ? '' : (k > 0 ? par(vh(xl)) : '0') + '·' + pn(q) + ' = ') + vh(v), hasym(v, s), { ...KT, ...Q })], { hint: 'Emeld ki a számlálóból és a nevezőből is a legmagasabb fokú tagot.' });
+}
+
+/* ---------- Szimbolikus szabályok, polinomok, ∞ − ∞ ---------- */
+const HAT = 'h', OPT = [['p', P_], ['n', N_], ['0', '0'], [HAT, 'Határozatlan alak']];
+function genMuv(L) {
+  if (L === 1 && Math.random() < .6) {
+    const A = dir() * INF, w = pick(['+', '−', '·', '/', '·0', 'c+']), c = nz(-5, 5), ps = q => par(q); let B = dir() * INF, e, sy, a;
+    if (w === '+' || w === '−') { const b = w === '+' ? B : -B; e = F + ' ' + w + ' ' + G; sy = ps(vh(A)) + ' ' + w + ' ' + ps(vh(B)); a = A === b ? A : HAT; }
+    else if (w === '·') { e = F + '·' + G; sy = ps(vh(A)) + '·' + ps(vh(B)); a = Math.sign(A) * B; }
+    else if (w === '/') { e = fr(F, G); sy = fr(vh(A), vh(B)); a = HAT; }
+    else if (w === '·0') { B = Math.random() < .6 ? 0 : c; e = F + '·' + G; sy = ps(vh(A)) + '·' + (B < 0 ? ps(num(B)) : num(B)); a = B ? mulI(B, A) : HAT; }
+    else { const k = nz(-6, 6); B = c; e = lin([k, F], [1, G]); sy = pn(k) + '·' + ps(vh(A)) + plus(c); a = mulI(k, A); }
+    const id = a === HAT ? HAT : a > 0 ? 'p' : 'n', Bh = typeof B === 'number' && Number.isFinite(B) ? num(B) : vh(B);
+    return T('szimb', 'Számolás a végtelennel', 'Tudjuk, hogy ' + M(nw(L_(1, F) + ' = ' + vh(A))) + ' és ' + M(nw(L_(1, G) + ' = ' + Bh)) + '. Mit mondhatunk erről a határértékről?' + D(L_(1, /[+−]/.test(w) || w === 'c+' ? par(e) : e)), a === HAT ? 'határozatlan alak' : vh(a), [
+      CH('Mi a határérték?', OPT, id, o => o === HAT ? 'Ez nem határozatlan alak, a szabályokból eldönthető.' : a === HAT ? 'Ennyi adatból nem dönthető el: f és g választásától függ.' : 'Írd be a két határértéket, és nézd meg az előjeleket: ' + M(sy) + '.', 'Írd be jelképesen a két határértéket: ' + M(sy) + '. Határozatlan alakok: (+∞) − (+∞), ∞/∞, 0·∞, 0/0.', sy + (a === HAT ? ' <span style="font-family:var(--f-body);font-size:.85em">határozatlan</span>' : ' = ' + vh(a)), a === HAT ? 'további átalakítás kell' : 'szimbolikus szabály', Q)], { hint: 'Határozatlan alakok: (+∞) − (+∞), ∞/∞, 0·∞, 0/0.' });
+  }
+  if (L < 3) {
+    const s = L === 1 ? 1 : -1, n = r(2, 7), a = nz(-6, 6), C = spoly(n, a, 2); if (C.filter(k => k).length > 1) { const j = C.findIndex((k, i) => i && k); if (Math.random() < .8 && Math.sign(C[j] * sgn(n - j, s)) === Math.sign(a * sgn(n, s))) C[j] = -C[j]; }
+    const xl = sgn(n, s) * INF, v = mulI(a, xl), e = par(ph(C));
+    return T('polv', 'Polinom a végtelenben', HOL + D(L_(s, e)), vh(v), [
+      S('Emeld ki a domináns tagot! Mihez tart a zárójel?', ph(C) + ' = ' + xp(n) + '·' + par(inner(C)) + ', &nbsp; a zárójel → {0}', [int(a, 'a zárójel határértéke')], 'A törtes tagok 0-hoz tartanak.', ph(C) + ' = ' + xp(n) + '·' + par(inner(C)), 'a zárójel → ' + num(a), KN),
+      S('Mihez tart a kiemelt hatvány?', L_(s, xp(n)) + ' = {0}', [vs(xl, 'a hatvány határértéke')], s < 0 ? 'Negatív szám páros hatványa pozitív, páratlan hatványa negatív.' : 'Nagy pozitív szám hatványa.', L_(s, xp(n)) + ' = ' + vh(xl), 'a kitevő ' + (n % 2 ? 'páratlan' : 'páros'), KT),
+      S('Mennyi a határérték?', L_(s, e) + ' = {0}', [vs(v, 'határérték')], 'Szorozd össze a kettőt: figyelj a zárójel előjelére.', L_(s, e) + ' = ' + par(vh(xl)) + '·' + pn(a) + ' = ' + vh(v), 'szimbolikus szorzás', { ...KT, ...Q })], { hint: 'Emeld ki a legmagasabb fokú tagot: csak ez számít.' });
+  }
+  const a = pick([1, 1, 2, 3, 4]), b = nz(-9, 9), c = r(-6, 9), rev = Math.random() < .35, w = rt(ph([a * a, b, c])), wt = '√(' + pt([a * a, b, c]) + ')', ax = ph([a, 0]), v = R(rev ? -b : b, 1, 2 * a), e = rev ? ax + ' − ' + w : w + ' − ' + ax, pq = rev ? ph([-b, -c]) : ph([b, c]), pr = rev ? pt([-b, -c]) : pt([b, c]), B = w + ' + ' + ax, dm = { dom: [12, 19], w: 'xwide' }, k = rev ? -b : b, cc = rev ? -c : c;
+  return T('gyokk', '∞ − ∞ gyöktelenítéssel', HOL + D(L_(1, par(e))), vh(v), [
+    S('A határérték (+∞) − (+∞) típusú. Mivel bővítsünk?', 'bővítés ezzel: {0}', [func(wt + '+' + pt([a, 0]), wt + '+' + pt([a, 0]), 'bővítő kifejezés', dm)], 'Az ' + M(I('a') + sup(2) + ' − ' + I('b') + sup(2) + ' = (' + I('a') + ' − ' + I('b') + ')(' + I('a') + ' + ' + I('b') + ')') + ' azonossághoz a kifejezés párja kell, összeadással.', 'bővítés: ' + par(B), 'típusa: (+∞) − (+∞)', KF),
+    S('Mi lesz a számláló a bővítés után?', par(e) + par(B) + ' = {0}', [func(pr, pr, 'a számláló', dm)], 'Az első négyzetéből vond ki a második négyzetét. Az ' + M(ph([a * a, 0, 0])) + ' tagok kiesnek.', par(e) + par(B) + ' = ' + pq, I('a') + sup(2) + ' − ' + I('b') + sup(2), KF),
+    S('Emelj ki ' + x_ + '-et, és egyszerűsíts! Mihez tart a számláló és a nevező?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(k, 'a számláló határértéke'), int(2 * a, 'a nevező határértéke')], 'Mivel ' + M(x_ + ' &gt; 0') + ', a gyök alól ' + x_ + ' hozható ki: ' + M(w + ' = ' + x_ + '·' + rt(inner([a * a, b, c]))) + '.', fr(pq, B) + ' = ' + fr(inner([k, cc]), rt(inner([a * a, b, c])) + ' + ' + a), 'egyszerűsítés ' + x_ + '-szel', KN),
+    S('Mennyi a határérték?', L_(1, par(e)) + ' = {0}', [lr(v, 'határérték')], 'Oszd el a két határértéket.', L_(1, par(e)) + ' = ' + (LA.gcd(k, 2 * a) === 1 ? '' : fr(num(k), num(2 * a)) + ' = ') + rh(v), hasym(v), { ...KN, ...Q })], { hint: 'Bővíts a kifejezés párjával, ahogy a 0/0 típusú gyökös feladatoknál.' });
+}
+
+/* ---------- Abszolút érték, négyzetgyök: két vízszintes aszimptota ---------- */
+function genAbs(L) {
+  let a, b, c, d; do { a = L === 1 ? pick([1, 1, 2, 3]) : nz(-6, 6); b = L === 1 ? 0 : nz(-9, 9); c = L === 1 ? pick([1, 1, 2, -1]) : nz(-5, 5); d = nz(-9, 9); } while (LA.gcd(c, d) > 1 || (b && LA.gcd(a, b) > 1));
+  const q = r(1, 3), gy = L === 3, sq = gy ? pick([1, 4, 9, 16, 2, 3, 5]) : 1; if (gy) b = r(1, 9);
+  const N = gy ? rt(ph([sq, 0, b])) : lin([a, '|' + x_ + '|'], [b, '']), De = ph([c, d]), e = fr(N, De), top = gy ? R(1, sq) : R(a), vp = LA.divR(top, R(c)), vn = LA.mulR(vp, R(-1)), KR = { keys: ['−', '/', '√'] }, inP = gy ? rt(num(sq) + ' + ' + fr(b, x_ + sup(2))) : inner([a, b]), inN = gy ? '−' + inP : inner([-a, b]), di = inner([c, d]), f = x => (gy ? Math.sqrt(sq * x * x + b) : a * Math.abs(x) + b) / (c * x + d), p0 = -d / c, H = Math.max(3, Math.ceil(Math.abs(vp.v)) + 2);
+  return T(gy ? 'absgy' : 'absz', gy ? 'Négyzetgyök a számlálóban' : 'Abszolút érték a törtben', 'Számítsd ki a határértéket a +∞-ben és a −∞-ben is, és add meg a vízszintes aszimptotákat!' + D(F + ' = ' + e), I('y') + ' = ' + rh(vp) + ' (+∞), &nbsp; ' + I('y') + ' = ' + rh(vn) + ' (−∞)', [
+    CH(gy ? 'Mivel egyenlő ' + M(rt(x_ + sup(2))) + '?' : 'Hogyan bontható fel az abszolút érték?', [['jo', nw('+∞ felé ' + x_) + ', ' + nw('−∞ felé −' + x_)], ['x', 'Mindkét irányban ' + x_], ['m', nw('+∞ felé −' + x_) + ', ' + nw('−∞ felé ' + x_)]], 'jo', () => 'Próbáld ki a 100 és a −100 behelyettesítésével!', 'A −∞ felé haladva ' + x_ + ' negatív, az abszolút értéke viszont pozitív.', (gy ? rt(x_ + sup(2)) + ' = |' + x_ + '|, &nbsp; ' : '') + nw(x_ + ' &gt; 0: |' + x_ + '| = ' + x_) + ', &nbsp; ' + nw(x_ + ' &lt; 0: |' + x_ + '| = −' + x_), 'az előjel számít'),
+    S('Mennyi a határérték a +∞-ben?', L_(1, F) + ' = {0}', [lr(vp, 'határérték a +∞-ben')], 'Emelj ki ' + x_ + '-et, és egyszerűsíts: ' + M(fr(inP, di)) + '.', L_(1, F) + ' = ' + L_(1, fr(inP, di)) + ' = ' + rh(vp), '|' + x_ + '| = ' + x_, KR),
+    S('Mennyi a határérték a −∞-ben?', L_(-1, F) + ' = {0}', [lr(vn, 'határérték a −∞-ben')], 'Emelj ki ' + x_ + '-et, és egyszerűsíts: ' + M(fr(inN, di)) + '.', L_(-1, F) + ' = ' + L_(-1, fr(inN, di)) + ' = ' + rh(vn), '|' + x_ + '| = −' + x_, KR),
+    S('Add meg a két vízszintes aszimptotát!', nw('+∞-ben: ' + I('y') + ' = {0}') + ' &nbsp; ' + nw('−∞-ben: ' + I('y') + ' = {1}'), [lr(vp, 'aszimptota a +∞-ben'), lr(vn, 'aszimptota a −∞-ben')], 'A véges határérték adja az aszimptota egyenletét.', I('y') + ' = ' + rh(vp) + ' &nbsp;és&nbsp; ' + I('y') + ' = ' + rh(vn), 'két vízszintes aszimptota', { ...KR, ...Q })],
+    { hint: '+∞ felé |x| = x, −∞ felé |x| = −x.', solFig: fig(graph({ free: true, X: [-15, 15], Y: [-H, H], cur: [{ f, b: p0 }, { f, a: p0 }], hl: [vp.v, vn.v], title: 'a függvény grafikonja' }), 'A szaggatott egyenesek a vízszintes aszimptoták.') });
+}
+
+/* ---------- Összetett függvények: aᵗ és arctg ---------- */
+const bs = () => pick([['2', 2], ['3', 3], ['5', 5], [I('e'), 'e']]), ltx = (k, c) => k < 0 && c > 0 ? lin([c, ''], [k, x_]) : ph([k, c]), HE = Lt(N_, I('a') + sup(t_)) + ' = 0, &nbsp; ' + Lt(P_, I('a') + sup(t_)) + ' = +∞', HA = 'arctg ' + t_ + ' → ' + fr('π', 2) + ', ha ' + t_ + ' → +∞, és −' + fr('π', 2) + ', ha ' + t_ + ' → −∞.';
+function genOssz(L) {
+  if (L < 3 && Math.random() < .5) {
+    const s = L === 1 ? 1 : dir(), k = L === 1 ? pick([1, 1, 2, -1, -2, -3]) : nz(-4, 4), c = r(-4, 5), m = L === 1 ? 1 : nz(-5, 5), d = nz(-9, 9), [bh] = bs(), tl = s * Math.sign(k), pw = bh + sup(ltx(k, c)), e = lin([m, pw], [d, '']), v = tl > 0 ? Math.sign(m) * INF : R(d), al = tl > 0 ? INF : R(0);
+    return T('expv', 'Exponenciális függvény', HOL + D(L_(s, par(e))), vh(v), [
+      S('Vezesd be a kitevőt új változónak: ' + M(t_ + ' = ' + ltx(k, c)) + '! Mihez tart ' + t_ + '?', L_(s, pe(ltx(k, c))) + ' = {0}', [vs(tl * INF, 't határértéke')], 'Csak az ' + x_ + '-es tag előjele számít.', t_ + ' = ' + ltx(k, c) + ' → ' + vh(tl * INF), 'belső függvény', KT),
+      S('Mihez tart a hatvány?', Lt(vh(tl * INF), bh + sup(t_)) + ' = {0}', [vs(al, 'a hatvány határértéke')], M(HE) + ', ha ' + I('a') + ' &gt; 1.', Lt(vh(tl * INF), bh + sup(t_)) + ' = ' + vh(al), 'külső függvény', KT),
+      S('Mennyi a határérték?', L_(s, par(e)) + ' = {0}', [vs(v, 'határérték')], 'Írd be a hatvány határértékét, és végezd el a többi műveletet.', L_(s, par(e)) + ' = ' + vh(v), hasym(v), { ...KT, ...Q })], { hint: 'Először a kitevő határértékét keresd meg.' });
+  }
+  if (L < 3) {
+    const s = dir(), k = L === 1 ? pick([1, 2, 3, 4, -1, -2]) : nz(-5, 5), c = r(-5, 5), m = L === 1 ? pick([1, 1, 2, -1]) : nz(-4, 4), d = L === 1 ? 0 : r(-5, 5), tl = s * Math.sign(k), at = 'arctg(' + ltx(k, c) + ')', al = piv(0, tl, 2);
+    if (L === 1 || Math.random() < .5) { const v = piv(d, m * tl, 2), e = lin([m, at], [d, '']), E = d ? par(e) : e;
+      return T('arctv', 'Arkusz tangens', HOL + D(L_(s, E)), vh(v), [
+        S('Mihez tart a belső függvény?', L_(s, pe(ltx(k, c))) + ' = {0}', [vs(tl * INF, 'a belső függvény határértéke')], 'Csak az ' + x_ + '-es tag előjele számít.', t_ + ' = ' + ltx(k, c) + ' → ' + vh(tl * INF), 'belső függvény', KT),
+        S('Mihez tart az arkusz tangens?', Lt(vh(tl * INF), 'arctg ' + t_) + ' = {0}', [vs(al, 'az arkusz tangens határértéke')], HA, Lt(vh(tl * INF), 'arctg ' + t_) + ' = ' + vh(al), 'külső függvény', KP),
+        S('Mennyi a határérték?', L_(s, E) + ' = {0}', [vs(v, 'határérték')], 'Írd be a kapott értéket, és végezd el a többi műveletet.', L_(s, E) + ' = ' + vh(v), hasym(v), { ...KP, ...Q })], { hint: 'Először a belső függvény határértékét keresd meg.' }); }
+    const [bh] = bs(), k2 = -s * r(1, 3), c2 = r(-3, 4), pw = bh + sup(ltx(k2, c2)), sm = m < 0 ? ' − ' : ' + ', e = pw + sm + (Math.abs(m) === 1 ? '' : Math.abs(m) + '·') + at + plus(d), v = piv(d, m * tl, 2);
+    return T('exparc', 'Exponenciális és arkusz tangens', HOL + D(L_(s, par(e))), vh(v), [
+      S('Mihez tart a hatvány?', L_(s, pw) + ' = {0}', [vs(R(0), 'a hatvány határértéke')], 'A kitevő: ' + M(ltx(k2, c2)) + ' → −∞. ' + M(HE) + '.', t_ + ' = ' + ltx(k2, c2) + ' → −∞, &nbsp; ' + L_(s, pw) + ' = 0', bh + sup(t_) + ' → 0', KT),
+      S('Mihez tart az arkusz tangens?', L_(s, at) + ' = {0}', [vs(al, 'az arkusz tangens határértéke')], 'A belső függvény: ' + M(ltx(k, c)) + ' → ' + vh(tl * INF) + '. ' + HA, ltx(k, c) + ' → ' + vh(tl * INF) + ', &nbsp; ' + L_(s, at) + ' = ' + vh(al), 'arctg ' + t_, KP),
+      S('Mennyi a határérték?', L_(s, par(e)) + ' = {0}', [vs(v, 'határérték')], 'Add össze a tagok határértékét, figyelj az együtthatóra.', L_(s, par(e)) + ' = ' + vh(v), hasym(v), { ...KP, ...Q })], { hint: 'Számold ki külön a két összetett függvény határértékét.' });
+  }
+  const w = pick(['rec', 'rec', 'neg', 'sq']), [bh] = bs(); const c = nz(-6, 6), d = nz(-5, 5); const inn = w === 'rec' ? fr(1, x_) : w === 'neg' ? '−' + fr(1, x_) : fr(1, x_ + sup(2)), pw = bh + sup(w === 'rec' ? '1/' + x_ : w === 'neg' ? '−1/' + x_ : '1/' + x_ + sup(2)), e = fr(num(c), pw + plus(d)), tr = w === 'neg' ? -INF : INF, tl = w === 'rec' ? -INF : INF, val = t => t > 0 ? R(0) : R(c, 1, d), B = val(tr), A = val(tl), v = both(A, B), o = t => t > 0 ? 'A hatvány +∞-hez tart, ezért a nevező is. Szám osztva végtelennel 0.' : 'A hatvány 0-hoz tart, a nevező tehát ehhez: ' + num(d) + '.';
+  return T('expre', 'Reciprok a kitevőben', 'Számítsd ki a bal és a jobb oldali határértéket, majd döntsd el, létezik-e a határérték!' + D(LX('0', e)), 'jobb: ' + vh(B) + ', bal: ' + vh(A) + ', határérték: ' + vh(v), [
+    S('Mihez tart a kitevő a 0 két oldalán?', nw(LX('0', inn, '+') + ' = {0}') + ' &nbsp; ' + nw(LX('0', inn, '−') + ' = {1}'), [vs(tr, 'a kitevő jobbról'), vs(tl, 'a kitevő balról')], M(fr(1, '0' + sup('+')) + ' = +∞') + ' és ' + M(fr(1, '0' + sup('−')) + ' = −∞') + '.', nw(LX('0', inn, '+') + ' = ' + vh(tr)) + ', &nbsp; ' + nw(LX('0', inn, '−') + ' = ' + vh(tl)), 'belső függvény', KT),
+    S('Mennyi a jobb oldali határérték?', LX('0', e, '+') + ' = {0}', [vs(B, 'jobb oldali határérték')], o(tr), LX('0', e, '+') + ' = ' + vh(B), bh + sup(t_) + ' → ' + (tr > 0 ? P_ : '0'), KT),
+    S('Mennyi a bal oldali határérték?', LX('0', e, '−') + ' = {0}', [vs(A, 'bal oldali határérték')], o(tl), LX('0', e, '−') + ' = ' + vh(A), bh + sup(t_) + ' → ' + (tl > 0 ? P_ : '0'), KT),
+    S('Mennyi a határérték?', LX('0', e) + ' = {0}', [vs(v, 'határérték')], 'Csak akkor létezik, ha a két oldali megegyezik.', eqv(LX('0', e), v), v === 'nincs' ? vh(B) + ' ≠ ' + vh(A) : 'a két oldali megegyezik', { ...KV, ...Q })], { hint: 'Nézd meg külön, mihez tart a kitevő a 0 két oldalán.' });
+}
+
+/* ---------- Rendőr-elv a végtelenben ---------- */
+function genRend(L) {
+  const s = L === 3 ? 1 : dir(), tg = pick(['sin', 'cos']);
+  if (L === 1) {
+    const c = nz(-7, 7), k = r(1, 5), n = pick([1, 1, 2, 3]), tr = tg + (k === 1 ? ' ' + x_ : '(' + k + x_ + ')'), N = lin([c, tr]), e = fr(N, xp(n)), C = Math.abs(c), bh = fr(C, '|' + x_ + '|' + (n > 1 ? sup(n) : '')), bt = C + '/|x|' + (n > 1 ? '^' + n : '');
+    return T('korl1', 'Korlátos függvény osztva hatvánnyal', HOL + D(L_(s, e)), '0', [
+      S('Milyen határok között marad a számláló?', '{0} ≤ ' + N + ' ≤ {1}', [int(-C, 'alsó korlát'), int(C, 'felső korlát')], M('−1 ≤ ' + tr + ' ≤ 1') + ', ezt szorozd meg az együtthatóval.', '−' + C + ' ≤ ' + N + ' ≤ ' + C, 'korlátos függvény', KN),
+      S('Adj felső becslést a tört abszolút értékére!', '|' + e + '| ≤ {0}', [func(bt, bt, 'felső becslés', { dom: s > 0 ? [1, 5] : [-5, -1] })], 'A számláló abszolút értéke legfeljebb ' + C + '. A nevező abszolút értéke marad.', '−' + bh + ' ≤ ' + e + ' ≤ ' + bh, 'két oldalról becsülünk', KF),
+      S('Mennyi a határérték?', L_(s, e) + ' = {0}', [int(0, 'határérték')], 'Az alsó és a felső becslés is ugyanoda tart.', L_(s, e) + ' = 0', 'Rendőr-elv, aszimptota: ' + I('y') + ' = 0', { ...KN, ...Q })], { hint: 'A számláló korlátos, a nevező minden határon túl nő.' });
+  }
+  if (L === 2) {
+    let a, b, p, q; a = nz(-7, 7); b = nz(-6, 6); p = nz(-4, 4); q = pick([0, 0, nz(-4, 4)]); const t2 = tg === 'sin' ? 'cos' : 'sin', z = nz(-9, 9), N = lin([a, x_], [p, tg + ' ' + x_]), De = q ? lin([b, x_], [q, t2 + ' ' + x_]) : ph([b, z]), e = fr(N, De), v = R(a, 1, b), ck = q ? lin([q, fr(t2 + ' ' + x_, x_)]) : fr(z, x_), C = fr(tg + ' ' + x_, x_);
+    return T('korl2', 'Korlátos tag a törtben', HOL + D(L_(s, e)), vh(v), [
+      S('Oszd el a számlálót és a nevezőt is ' + x_ + '-szel! Mihez tartanak ezek a tagok?', nw(C + ' → {0}') + ' &nbsp; ' + nw(ck + ' → {1}'), [int(0, 'az első tag határértéke'), int(0, 'a második tag határértéke')], 'Korlátos kifejezést osztunk egy minden határon túl növő abszolút értékű számmal.', nw(C + ' → 0') + ', &nbsp; ' + nw(ck + ' → 0'), 'Rendőr-elv', KN),
+      S('Mihez tart a számláló és a nevező az osztás után?', nw('számláló → {0}') + ' &nbsp; ' + nw('nevező → {1}'), [int(a, 'a számláló határértéke'), int(b, 'a nevező határértéke')], 'Csak az ' + x_ + '-es tagok együtthatója marad meg.', e + ' = ' + fr(num(a) + (p < 0 ? ' − ' : ' + ') + (Math.abs(p) === 1 ? '' : Math.abs(p) + '·') + C, num(b) + (q ? (q < 0 ? ' − ' : ' + ') + (Math.abs(q) === 1 ? '' : Math.abs(q) + '·') + fr(t2 + ' ' + x_, x_) : (z < 0 ? ' − ' : ' + ') + fr(Math.abs(z), x_))), 'egyszerűsítés ' + x_ + '-szel', KN),
+      S('Mennyi a határérték?', L_(s, e) + ' = {0}', [lr(v, 'határérték')], 'Oszd el a két határértéket.', L_(s, e) + ' = ' + rh(v), hasym(v), { ...KN, ...Q })], { hint: 'Osztás x-szel után a korlátos tagok 0-hoz tartanak.' });
+  }
+  let a, b; do { a = nz(-7, 7); b = r(1, 6); } while (LA.gcd(a, b) > 1); const p = r(1, 9), q = r(1, 9), v = R(a, 1, b), lo = fr(ph([a, -p]), ph([b, 0])), hi = fr(ph([a, 0, q]), ph([b, 0, 0]));
+  return T('korl3', 'Két függvény közé szorítva', 'Az ' + M(f_) + ' függvényről csak ennyit tudunk (minden ' + M(x_ + ' &gt; 0') + ' esetén). Mennyi a határértéke a +∞-ben?' + D(lo + ' ≤ ' + F + ' ≤ ' + hi), vh(v), [
+    S('Mihez tart az alsó becslés?', L_(1, lo) + ' = {0}', [lr(v, 'alsó becslés határértéke')], 'Emelj ki ' + x_ + '-et, és egyszerűsíts.', L_(1, lo) + ' = ' + rh(v), 'azonos fokszám', KN),
+    S('Mihez tart a felső becslés?', L_(1, hi) + ' = {0}', [lr(v, 'felső becslés határértéke')], 'Emelj ki ' + M(x_ + sup(2)) + '-et, és egyszerűsíts.', L_(1, hi) + ' = ' + rh(v), 'azonos fokszám', KN),
+    S('Mennyi ' + M(f_) + ' határértéke?', L_(1, F) + ' = {0}', [lr(v, 'határérték')], 'A két becslés ugyanoda tart.', L_(1, F) + ' = ' + rh(v), 'Rendőr-elv', { ...KN, ...Q })], { hint: 'Számítsd ki a két becslés határértékét!' });
+}
+
+/* ---------- Helyettesítés, nevezetes határértékre visszavezetés ---------- */
+const co = (c, e) => (c === 1 ? '' : c === -1 ? '−' : num(c)) + e, st = (f, a) => f + (a === 1 ? ' ' + t_ : '(' + a + t_ + ')'), HS = Lt('0', fr('sin(' + I('at') + ')', I('at'))) + ' = 1', TS = { v: 't' };
+function genTrig(L) {
+  if (L === 1) {
+    const s = dir(), a = r(1, 7), b = nz(-5, 5), v = R(a * b), e = co(b, x_) + '·sin(' + fr(a, x_) + ')';
+    return T('xsin', 'x·sin(1/x) típus', HOL + D(L_(s, e)), num(a * b), [
+      S('Vezesd be a ' + M(t_ + ' = ' + fr(1, x_)) + ' új változót! Mihez tart ' + t_ + ', és mennyi ' + x_ + '?', nw(t_ + ' → {0}') + ' &nbsp; ' + nw(x_ + ' = {1}'), [int(0, 't határértéke'), func('1/t', '1/t', 'x kifejezve t-vel', TS)], 'Ha ' + x_ + ' abszolút értéke nagy, a reciproka kicsi.', t_ + ' = ' + fr(1, x_) + ' → 0' + sup(s > 0 ? '+' : '−') + ', &nbsp; ' + x_ + ' = ' + fr(1, t_), 'helyettesítés', KF),
+      S('Emeld ki a konstans szorzót!', coef(b) + fr(1, t_) + '·' + st('sin', a) + ' = {0} · ' + fr(st('sin', a), a === 1 ? t_ : a + t_), [int(a * b, 'konstans szorzó')], 'A nevezőbe a szinusz argumentuma kell. Bővíts ezzel: ' + a + '.', coef(b) + fr(1, t_) + '·' + st('sin', a) + ' = ' + num(a * b) + '·' + fr(st('sin', a), a === 1 ? t_ : a + t_), 'konstans kiemelése', KN),
+      S('Mennyi a határérték?', L_(s, e) + ' = {0}', [int(a * b, 'határérték')], M(HS) + '.', L_(s, e) + ' = ' + num(a * b) + '·1 = ' + num(a * b), HS, { ...KN, ...Q })], { hint: 'Legyen t = 1/x, így a 0-ban vett nevezetes határértéket kapod.' });
+  }
+  if (L === 2) {
+    if (Math.random() < .5) { const s = dir(), a = r(1, 6), v = R(a * a, 1, 2), e = x_ + sup(2) + '·(1 − cos(' + fr(a, x_) + '))';
+      return T('xcos', 'x²·(1 − cos(1/x)) típus', HOL + D(L_(s, e)), vh(v), [
+        S('Vezesd be a ' + M(t_ + ' = ' + fr(1, x_)) + ' új változót! Mivel egyenlő ' + M(x_ + sup(2)) + '?', nw(t_ + ' → {0}') + ' &nbsp; ' + nw(x_ + sup(2) + ' = {1}'), [int(0, 't határértéke'), func('1/t^2', '1/t^2', 'x² kifejezve t-vel', TS)], x_ + ' = ' + fr(1, t_) + ', ezt emeld négyzetre.', t_ + ' → 0, &nbsp; ' + x_ + sup(2) + ' = ' + fr(1, t_ + sup(2)), 'helyettesítés', KF),
+        S('Bővíts ezzel: ' + M('1 + ' + st('cos', a)) + '. Mennyi a két tényező határértéke?', nw(Lt('0', fr('sin' + sup(2) + (a === 1 ? t_ : '(' + a + t_ + ')'), t_ + sup(2))) + ' = {0}') + ' &nbsp; ' + nw(Lt('0', fr(1, '1 + ' + st('cos', a))) + ' = {1}'), [int(a * a, 'szinuszos tényező'), lr(R(1, 1, 2), 'koszinuszos tényező')], M(fr(st('sin', a), t_)) + ' határértéke ' + a + ', ennek a négyzete kell. A másodikba helyettesíts be 0-t.', fr('1 − ' + st('cos', a), t_ + sup(2)) + ' = ' + fr('sin' + sup(2) + (a === 1 ? t_ : '(' + a + t_ + ')'), t_ + sup(2)) + '·' + fr(1, '1 + ' + st('cos', a)), 'a két tényező: ' + a * a + ' és ' + fr(1, 2), KN),
+        S('Mennyi a határérték?', L_(s, e) + ' = {0}', [lr(v, 'határérték')], 'Szorozd össze a két tényezőt.', L_(s, e) + ' = ' + a * a + '·' + fr(1, 2) + ' = ' + rh(v), 'szorzat határértéke', { ...KN, ...Q })], { hint: 'Legyen t = 1/x, aztán bővíts az 1 + cos kifejezéssel.' }); }
+    const k = r(1, 6), m = pick([1, 1, 2, 3]), od = k % 2, v = R(od ? -k : k, 1, m), sk = 'sin' + (k === 1 ? ' ' + x_ : '(' + k + x_ + ')'), dn = m === 1 ? x_ + ' − π' : m + '(' + x_ + ' − π)', e = fr(sk, dn), kp = k === 1 ? 'π' : k + 'π';
+    return T('eltol', 'Eltolás a 0-ba', HOL + D(LX('π', e)), vh(v), [
+      S('Legyen ' + M(t_ + ' = ' + x_ + ' − π') + '. Mihez tart ' + t_ + ', és mennyi ' + x_ + '?', nw(t_ + ' → {0}') + ' &nbsp; ' + nw(x_ + ' = {1}'), [int(0, 't határértéke'), func('t+π', 't+π', 'x kifejezve t-vel', TS)], 'Rendezd ' + x_ + '-re.', t_ + ' → 0, &nbsp; ' + x_ + ' = ' + t_ + ' + π', 'helyettesítés', { keys: ['π', '+', '−'] }),
+      CH('Mivel egyenlő ' + M('sin(' + (k === 1 ? '' : k) + t_ + ' + ' + kp + ')') + '?', [['p', st('sin', k)], ['m', '−' + st('sin', k)], ['c', st('cos', k)]], od ? 'm' : 'p', () => 'Az addíciós tétel szerint sin(u + kπ) = sin u · cos(kπ).', M('cos(' + kp + ') = ' + (od ? '−1' : '1')) + ', és ' + M('sin(' + kp + ') = 0') + '. Használd az addíciós tételt!', 'sin(' + (k === 1 ? '' : k) + t_ + ' + ' + kp + ') = ' + (od ? '−' : '') + st('sin', k), 'addíciós tétel'),
+      S('Mennyi a határérték?', LX('π', e) + ' = {0}', [lr(v, 'határérték')], M(HS) + '. A konstans szorzó: ' + M(rh(v)) + '.', LX('π', e) + ' = ' + Lt('0', fr((od ? '−' : '') + st('sin', k), m === 1 ? t_ : m + t_)) + ' = ' + rh(v), 'nevezetes határérték', { ...KN, ...Q })], { hint: 'Told el a helyet a 0-ba: t = x − π.' });
+  }
+  const k = pick([1, 2, 3, 4, 5, -1, -2, -3]), l = 2 * k, kp = Math.abs(k) === 1 ? 'π' : Math.abs(k) + 'π', u = lin([l, x_]) + (k > 0 ? ' − ' : ' + ') + kp, U = k < 0 ? kp + ' − ' + lin([-l, x_]) : u, e = par(U) + '·tg ' + x_, h2 = fr('π', 2);
+  return T('tgel', '0·∞ tangenssel', HOL + D(LX('π/2', e)), num(-l), [
+    S('Legyen ' + M(t_ + ' = ' + x_ + ' − ' + h2) + '. Írd fel az első tényezőt ' + t_ + '-vel!', U + ' = {0}', [func(l + 't', l + 't', 'az első tényező', TS)], 'Írd be: ' + M(x_ + ' = ' + t_ + ' + ' + h2) + ', és vond össze a tagokat.', U + ' = ' + co(l, t_), t_ + ' → 0', KF),
+    CH('Mivel egyenlő ' + M('tg(' + t_ + ' + ' + h2 + ')') + '?', [['a', '−' + fr('cos ' + t_, 'sin ' + t_)], ['b', fr('cos ' + t_, 'sin ' + t_)], ['c', '−' + fr('sin ' + t_, 'cos ' + t_)]], 'a', () => 'Írd fel külön a szinuszt és a koszinuszt az addíciós tétellel.', M('sin(' + t_ + ' + ' + h2 + ') = cos ' + t_) + ' és ' + M('cos(' + t_ + ' + ' + h2 + ') = −sin ' + t_) + '.', 'tg(' + t_ + ' + ' + h2 + ') = ' + fr('cos ' + t_, '−sin ' + t_), 'addíciós tételek'),
+    S('Rendezd át ilyen alakra: ' + M(I('c') + '·' + fr(t_, 'sin ' + t_) + '·cos ' + t_) + '. Mennyi a ' + M(I('c')) + ' konstans?', I('c') + ' = {0}', [int(-l, 'konstans szorzó')], 'Szorozd össze az első tényező együtthatóját és a tangens előjelét.', num(-l) + '·' + fr(t_, 'sin ' + t_) + '·cos ' + t_, 'a másik két tényező 1-hez tart', KN),
+    S('Mennyi a határérték?', LX('π/2', e) + ' = {0}', [int(-l, 'határérték')], M(fr(t_, 'sin ' + t_) + ' → 1') + ' és ' + M('cos ' + t_ + ' → 1') + '.', LX('π/2', e) + ' = ' + num(-l) + '·1·1 = ' + num(-l), 'szorzat határértéke', { ...KN, ...Q })], { hint: 'Told el a helyet a 0-ba: t = x − π/2.' });
+}
+
+/* ---------- Definíciók: ε–M és K–M ---------- */
+function genDef(L) {
+  const e_ = 'ε', M_ = I('M'), K_ = I('K');
+  if (L < 3) {
+    let a, b, d, c; do { a = nz(-5, 5); d = L === 1 ? 0 : nz(-5, 5); b = nz(-9, 9); c = b - a * d; } while (!c || Math.abs(c) > 20); const C = Math.abs(c), ep = R(1, 1, pick([10, 100, 1000, 2, 5])), mm = C * ep.d - d, De = d ? ph([1, d]) : x_, e = fr(ph([a, b]), De), pz = d ? x_ + ' &gt; ' + num(-d) : x_ + ' &gt; 0';
+    return T('epsm', 'ε-hoz tartozó küszöbszám', 'Legyen ' + M(F + ' = ' + e) + ', ahol ' + M(pz) + '. Add meg az ' + M(e_ + ' = ' + rh(ep)) + ' értékhez tartozó legkisebb ' + M(M_) + ' küszöbszámot!' + D(x_ + ' &gt; ' + M_ + ' &nbsp;⇒&nbsp; |' + F + ' − ' + I('L') + '| &lt; ' + e_), M_ + ' = ' + num(mm), [
+      S('Mennyi a határérték a +∞-ben?', I('L') + ' = ' + L_(1, e) + ' = {0}', [int(a, 'határérték')], 'Azonos fokszám: a főegyütthatók hányadosa.', I('L') + ' = ' + num(a), 'azonos fokszám', KN),
+      S('Írd fel az eltérést egyetlen törtként! Mi lesz a számláló?', '|' + F + ' − ' + pn(a) + '| = {0} : ' + pe(De), [int(C, 'a számláló')], 'Hozz közös nevezőre: ' + M(fr(ph([a, b]) + (a < 0 ? ' + ' : ' − ') + (Math.abs(a) === 1 ? '' : Math.abs(a) + (d ? '' : '')) + pe(De), De)) + ', és vedd az abszolút értékét.', '|' + F + ' − ' + pn(a) + '| = ' + fr(C, De), 'közös nevező', KN),
+      S('Mennyi a legkisebb küszöbszám?', M_ + ' = {0}', [int(mm, 'M')], 'Oldd meg: ' + M(fr(C, De) + ' &lt; ' + rh(ep)) + '.', De + ' &gt; ' + num(C * ep.d) + (d ? ' &nbsp;⇒&nbsp; ' + x_ + ' &gt; ' + num(mm) : ''), M_ + ' = ' + num(mm), { ...KN, ...Q })], { hint: 'Oldd meg az |f(x) − L| < ε egyenlőtlenséget x-re.' });
+  }
+  const s = dir(), c = r(-9, 9), up = Math.random() < .5, n = pick([5, 10, 20, 30, 100]), K0 = Math.random() < .6 ? n * n + c : pick([50, 100, 200, 1000]), g = R(1, K0 - c), v = s > 0 ? g : LA.mulR(g, R(-1)), e = up ? ph([1, 0, c]) : ph([-1, 0, -c]), K = up ? K0 : -K0, rel = up ? '&gt;' : '&lt;', rx = s > 0 ? '&gt;' : '&lt;';
+  return T('kkuszob', 'K-hoz tartozó küszöbszám', 'Legyen ' + M(F + ' = ' + e) + '. Add meg a ' + M(K_ + ' = ' + num(K)) + ' korláthoz tartozó ' + (s > 0 ? 'legkisebb' : 'legnagyobb') + ' ' + M(M_) + ' küszöbszámot! Pontos alak kell.' + D(x_ + ' ' + rx + ' ' + M_ + ' &nbsp;⇒&nbsp; ' + F + ' ' + rel + ' ' + num(K)), M_ + ' = ' + rh(v), [
+    S('Mennyi a határérték ebben az irányban?', L_(s, pe(e)) + ' = {0}', [vs(up ? INF : -INF, 'határérték')], 'Az ' + M(x_ + sup(2)) + '-es tag dönt.', L_(s, pe(e)) + ' = ' + vh(up ? INF : -INF), 'domináns tag', KT),
+    S('Rendezd az egyenlőtlenséget! Minél legyen nagyobb a négyzet?', x_ + sup(2) + ' &gt; {0}', [int(K0 - c, 'alsó korlát')], M(e + ' ' + rel + ' ' + num(K)) + (up ? '.' : '. Ha (−1)-gyel szorzol, megfordul a reláció.'), e + ' ' + rel + ' ' + num(K) + ' &nbsp;⇔&nbsp; ' + x_ + sup(2) + ' &gt; ' + num(K0 - c), 'rendezés', KN),
+    S('Mennyi a küszöbszám?', M_ + ' = {0}', [lr(v, 'M')], s > 0 ? 'Vonj gyököt: itt ' + x_ + ' pozitív.' : 'Vonj gyököt, de vigyázz: itt ' + x_ + ' negatív.', x_ + ' ' + rx + ' ' + rh(v) + ' &nbsp;⇒&nbsp; ' + M_ + ' = ' + rh(v), 'gyökvonás', { keys: ['−', '/', '√'], ...Q })], { hint: 'Oldd meg az egyenlőtlenséget x-re.' });
+}
+
+const TOPICS = [
+  { id: 'rac', name: 'Racionális törtfüggvény', ex: L_(1, fr('2' + x_ + sup(3) + ' − 1', x_ + sup(3) + ' + ' + x_)), gen: genRac },
+  { id: 'muv', name: 'Polinomok, ∞ − ∞', ex: '(+∞) − (+∞) = ?', gen: genMuv },
+  { id: 'absz', name: 'Két vízszintes aszimptota', ex: fr('|' + x_ + '|', x_ + ' − 1'), gen: genAbs },
+  { id: 'ossz', name: 'Exponenciális és arctg', ex: I('a') + sup(t_) + ', &nbsp; arctg ' + t_, gen: genOssz },
+  { id: 'rend', name: 'Rendőr-elv a végtelenben', ex: L_(-1, fr('cos ' + x_, x_)) + ' = 0', gen: genRend },
+  { id: 'trig', name: 'Helyettesítés', ex: L_(1, x_ + '·sin(' + fr(1, x_) + ')') + ' = 1', gen: genTrig },
+  { id: 'def', name: 'A küszöbszám', ex: x_ + ' &gt; ' + I('M') + ' ⇒ |' + F + ' − ' + I('L') + '| &lt; ε', gen: genDef },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'K1F_2026_02, ', RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), RC = fr(I('a') + x_ + sup(I('n')) + ' + …', I('b') + x_ + sup(I('m')) + ' + …') + ' = ' + x_ + sup(I('n') + ' − ' + I('m')) + '·' + fr(I('a') + ' + …', I('b') + ' + …'), TR = 'Kiemeljük a legmagasabb fokú tagot a számlálóból és a nevezőből, majd egyszerűsítünk. Azonos foknál a főegyütthatók hányadosa a határérték. Ha a nevező foka nagyobb, 0. Ha a számlálóé nagyobb, végtelen.';
+const RO = I('f') + ' ≤ ' + I('g') + ' ≤ ' + I('h') + ', &nbsp; ' + I('f') + ' → ' + I('L') + ', ' + I('h') + ' → ' + I('L') + ' &nbsp;⇒&nbsp; ' + I('g') + ' → ' + I('L'), AR = Lt(P_, 'arctg ' + t_) + ' = ' + fr('π', 2) + ', &nbsp; ' + Lt(N_, 'arctg ' + t_) + ' = −' + fr('π', 2), TH = 'Belülről kifelé haladunk: először a belső függvény határértékét keressük meg, aztán a külsőét.', N1 = Lt('0', fr('sin ' + t_, t_)) + ' = 1';
+const RULES = {
+  racegy: RU('Domináns tag kiemelése', RC, TR, 'segédlet, 7. oldal, 2. feladat, 8–9. oldal'), racir: RU('Domináns tag kiemelése', RC, TR + ' A −∞ felé a páratlan kitevőjű hatvány negatív.', '8–9. oldal, és 1–2. feladat, 10. oldal'), racszorz: RU('Domináns tag kiemelése', RC, TR + ' Szorzatnál a fokszámok összeadódnak, a főegyütthatók összeszorzódnak.', 'segédlet, 7. oldal, 1–2. feladat, 10. oldal'),
+  szimb: RU('Szimbolikus szabályok', '(+∞) + (+∞) = +∞, &nbsp; (+∞)·(−∞) = −∞, &nbsp; ' + I('c') + ' ± ∞ = ±∞', 'Határozatlan alakok, amelyeket át kell alakítani: (+∞) − (+∞), ∞/∞, 0·∞ és 0/0. Negatív számmal szorozva a végtelen előjelet vált.', 'tétel, 9–10. oldal'),
+  polv: RU('Polinom a végtelenben', x_ + sup(I('n')) + '·(' + I('a') + ' + ' + fr(I('b'), x_) + ' + …) → ±∞', 'Csak a legmagasabb fokú tag számít. Az előjelet a főegyüttható és a hatvány előjele együtt adja.', 'szimbolikus szabályok, 9–10. oldal'),
+  gyokk: RU('∞ − ∞ gyökös kifejezéssel', I('a') + ' − ' + I('b') + ' = ' + fr(I('a') + sup(2) + ' − ' + I('b') + sup(2), I('a') + ' + ' + I('b')), 'A (+∞) − (+∞) határozatlan alak. Gyöktelenítéssel törtté alakítjuk, majd kiemelünk.', 'határozatlan alakok, 10. oldal'),
+  absz: RU('Abszolút érték a végtelenben', '|' + x_ + '| = ' + x_ + ', ha ' + x_ + ' → +∞; &nbsp; |' + x_ + '| = −' + x_ + ', ha ' + x_ + ' → −∞', 'A két irányban külön számolunk. Ha a határérték y₀, akkor az y = y₀ egyenes vízszintes aszimptota.', '1. feladat, 7–8. oldal'),
+  absgy: RU('Négyzetgyök a végtelenben', rt(x_ + sup(2)) + ' = |' + x_ + '|', 'A gyök alól |x| hozható ki, ezért a két irányban ellentétes előjelű határértéket kapunk.', '1. feladat módszerével, 7–8. oldal'),
+  expv: RU('Exponenciális függvény', HE, 'Itt a > 1. ' + TH, 'segédlet, 11. oldal, 4. feladat, 11–12. oldal'), arctv: RU('Arkusz tangens', AR, TH, 'segédlet, 11. oldal, 4. feladat, 11–12. oldal'), exparc: RU('Összetett függvények összege', HE, 'Arkusz tangensnél a két határérték π/2 és −π/2. ' + TH, '4. feladat, 11–12. oldal'),
+  expre: RU('Reciprok a kitevőben', LX('0', fr(1, x_), '+') + ' = +∞, &nbsp; ' + LX('0', fr(1, x_), '−') + ' = −∞', TH + ' A 0 két oldalát külön kell vizsgálni.', '5. feladat, 12. oldal'),
+  korl1: RU('Rendőr-elv', RO, 'Korlátos kifejezést osztunk minden határon túl növő abszolút értékű kifejezéssel: a határérték 0.', '3. feladat, 10–11. oldal'), korl2: RU('Rendőr-elv', RO, 'Osztás után a korlátos tagok 0-hoz tartanak, így csak az x-es tagok együtthatója számít.', '3. feladat, 10–11. oldal'), korl3: RU('Rendőr-elv', RO, 'A tétel a végtelenben vett határértékekre is érvényes.', 'tétel és megjegyzés, 5. oldal'),
+  xsin: RU('Visszavezetés a 0-ra', t_ + ' = ' + fr(1, x_) + ', &nbsp; ' + N1, 'A reciprok új változóval a végtelenben vett határértékből 0-ban vett nevezetes határérték lesz.', '6. feladat, 12. oldal'), xcos: RU('Visszavezetés a 0-ra', t_ + ' = ' + fr(1, x_) + ', &nbsp; (1 − cos ' + t_ + ')(1 + cos ' + t_ + ') = sin' + sup(2) + ' ' + t_, 'Helyettesítés után az előző jegyzet koszinuszos feladatát kapjuk.', '6. feladat, 12. oldal, és K1F_2026_01, 12. oldal'),
+  eltol: RU('Eltolás a 0-ba', t_ + ' = ' + x_ + ' − ' + x_ + sub(0), 'Nem 0 helyen vett határértéket eltolással vezetünk vissza a 0-ban ismert nevezetes határértékre.', '8. feladat, 13. oldal'), tgel: RU('0·∞ típus', 'sin(' + t_ + ' + ' + fr('π', 2) + ') = cos ' + t_ + ', &nbsp; cos(' + t_ + ' + ' + fr('π', 2) + ') = −sin ' + t_, 'Eltoljuk a helyet a 0-ba, a tangenst szinusz és koszinusz hányadosaként írjuk fel, majd a nevezetes határértéket használjuk.', '8. feladat, 13. oldal'),
+  epsm: RU('Véges határérték a végtelenben', x_ + ' &gt; ' + I('M') + ' &nbsp;⇒&nbsp; |' + F + ' − ' + I('L') + '| &lt; ε', 'Bármely pozitív ε-hoz van olyan M küszöbszám, amelynél nagyobb x-ekre a függvényérték ε-nál közelebb van L-hez.', 'definíció, 6. oldal'), kkuszob: RU('Végtelen határérték a végtelenben', x_ + ' &gt; ' + I('M') + ' &nbsp;⇒&nbsp; ' + F + ' &gt; ' + I('K'), 'Bármilyen K korláthoz van olyan M küszöbszám, amelyen túl a függvényérték átlépi a korlátot. A −∞ felé x < M, a −∞ határértéknél f(x) < K szerepel.', 'definíció, 9. oldal'),
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.vegtelenben.v1', title: 'Határérték a végtelenben', sub: 'Domináns tag, vízszintes aszimptota, összetett függvények.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Mi történik a végtelenben?', html: '<table class="tbl"><tr><th>Kifejezés</th><th>' + x_ + ' → +∞</th><th>' + x_ + ' → −∞</th></tr><tr><td class="f">' + fr(1, x_) + '</td><td class="f">0' + sup('+') + '</td><td class="f">0' + sup('−') + '</td></tr><tr><td class="f">' + x_ + sup(2) + '</td><td class="f">+∞</td><td class="f">+∞</td></tr><tr><td class="f">' + x_ + sup(3) + '</td><td class="f">+∞</td><td class="f">−∞</td></tr><tr><td class="f">2' + sup(x_) + '</td><td class="f">+∞</td><td class="f">0</td></tr><tr><td class="f">arctg ' + x_ + '</td><td class="f">' + fr('π', 2) + '</td><td class="f">−' + fr('π', 2) + '</td></tr></table>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_vegtelenben' });</script>
+</body></html>

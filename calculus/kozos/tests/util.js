@@ -11,7 +11,7 @@ function text(h) {
 const fn = (s, v = 'x') => { const q = CA.parse(s, v); if (!q.f) throw Error('nem olvasható: ' + s + ' – ' + q.err); return q.f; };
 const disp = q => { const m = [...q.ask.matchAll(/<span class="disp">(.*?)<\/span>$/gs)].pop(); return m && m[1]; };
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e * Math.max(1, Math.abs(a), Math.abs(b));
-function run(dir, check, N = 500) {
+function run(dir, check, N = 500, plain = /^(limszab|limpol|trsin|limrac|limgy)$/) {
   const html = fs.readFileSync(path.join(dir, '..', 'index.html'), 'utf8'), A = new Function('LA', 'CA', html.split('// ENGINE START')[1].split('// ENGINE END')[0] + ';return {TOPICS, makeTask};')(LA, CA);
   const rules = html.split('const RULES = {')[1].split('\n};')[0]; let n = 0, ind = 0, bad = 0; const seen = {}, cnt = {};
   const fail = (m, q) => { bad++; const k = (q ? q.code : '') + m.slice(0, 20); cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] < 3) console.log('HIBA:', q ? q.code + ' |' : '', m, q ? '| ' + strip(q.ask) + ' => ' + strip(q.ans) : ''); };
@@ -19,7 +19,7 @@ function run(dir, check, N = 500) {
     let q; try { q = A.makeTask(t.id, L, ''); } catch (e) { fail(t.id + L + ' ' + e.stack.slice(0, 200)); continue; } n++; (seen[q.code] = seen[q.code] || new Set()).add(L);
     if (!new RegExp('(^|[ ,{\\n])' + q.code + ': ').test(rules)) fail('nincs szabály', q);
     const all = JSON.stringify(q, (k, x) => typeof x === 'function' || k === 'val' ? undefined : x); if (/NaN|undefined|null|Infinity|\[object/.test(all)) fail('hibás szöveg ' + /.{30}(NaN|undefined|null|Infinity|\[object)/.exec(all)[0], q);
-    if (/(^|[^\d,.])1(<i>|·<i>)|\+ −|− −|--|−0(?!,)|·1<|\+ 0(?!\d)/.test((q.ask + q.steps.map(s => s.eq).join('|')).replace(/ style=".*?"/g, '')) && !/^(limszab|limpol|trsin|limrac|limgy)$/.test(q.code)) fail('csúnya kiírás ' + strip(q.steps.map(s => s.eq).join(' | ')).slice(0, 200), q);
+    if (/(^|[^\d,.])1(<i>|·<i>)|\+ −|− −|--|−0(?!,)|·1<|\+ 0(?!\d)/.test((q.ask + q.steps.map(s => s.eq).join('|')).replace(/ style=".*?"/g, '')) && !plain.test(q.code)) fail('csúnya kiírás ' + strip(q.steps.map(s => s.eq).join(' | ')).slice(0, 200), q);
     if (q.steps.filter(s => s.quick).length !== 1) fail('végeredmény-lépések száma', q);
     for (const s of q.steps) {
       if (!s.hint) fail('nincs segítség', q); if (!s.quickOnly && !s.eq) fail('nincs levezetéssor', q);
@@ -27,11 +27,17 @@ function run(dir, check, N = 500) {
       if ([...s.line.matchAll(/\{(\d+)\}/g)].map(m => +m[1]).sort((a, b) => a - b).join() !== s.slots.map((_, j) => j).join()) fail('mezők és helyek', q);
       for (const z of s.slots) { if (!LA.check(z, z.show).ok) fail('jó választ elutasít: ' + z.show, q); if (LA.check(z, '(' + z.show + ')+77').ok) fail('rossz választ elfogad: ' + z.show, q); if (z.kind === 'func') { const w = LA.check(z, '(' + z.show + ')·1,01'); if (w.ok) fail('közeli rossz választ elfogad: ' + z.show, q); } }
       /* a levezetéssorban szereplő „= képlet” is legyen azonos a mező elvárt függvényével */
-      if (s.eq && s.slots.length === 1 && s.slots[0].kind === 'func') { const v = s.slots[0].lab.includes('y-nal') ? 'y' : q.code === 'felpar' ? 'p' : 'x', last = text(s.eq).split(/ = |: /).pop(); let ok = false; try { ok = LA.check(s.slots[0], last).ok || (/szorzat|tényező/.test(s.slots[0].lab) || q.code === 'trcos'); } catch (e) { ok = false; } if (!ok) fail('a levezetéssor eltér a mezőtől: ' + last + ' ≠ ' + s.slots[0].show + ' ' + v, q); }
+      if (s.eq && s.slots.length === 1 && s.slots[0].kind === 'func') { const v = s.slots[0].lab.includes('y-nal') ? 'y' : q.code === 'felpar' ? 'p' : 'x', last = text(s.eq).split(/ = |: | ≤ /).pop(); let ok = false; try { ok = LA.check(s.slots[0], last).ok || (/szorzat|tényező/.test(s.slots[0].lab) || q.code === 'trcos'); } catch (e) { ok = false; } if (!ok) fail('a levezetéssor eltér a mezőtől: ' + last + ' ≠ ' + s.slots[0].show + ' ' + v, q); }
     }
     try { const r = check(q, L); if (r === true) ind++; else fail(r || 'az eredmény nem egyezik', q); } catch (e) { fail('ellenőrző: ' + e.message, q); }
   }
   console.log(n + ' feladat, függetlenül ellenőrzött végeredmény: ' + ind + ', hibák: ' + bad); console.log(Object.entries(seen).map(([k, v]) => k + ' ' + [...v].join('')).join(', '));
   process.exit(bad ? 1 : 0);
 }
-module.exports = { run, text, strip, fn, disp, near };
+/* a határérték jele a kiírásban: [hely szövege, a képlet többi része] */
+const LM = /<span class="lm"><span>lim<\/span><small><i>x<\/i>→(.*?)<\/small><\/span>/, n_ = s => fn(text(s).replace(/−/g, '-'))(0);
+/* f értéke tart-e v-hez a megadott pontsorozaton (v: szám, ±Infinity) */
+const tends = (f, xs, v, eps = 1e-4) => { const y = xs.map(x => f(x)).filter(q => !Number.isNaN(q)); if (y.length < 2) return false; const l = y[y.length - 1], k = y[y.length - 2]; return v === Infinity ? l > 500 && l >= k : v === -Infinity ? l < -500 && l <= k : near(l, v, eps) || Math.abs(l - v) < eps; };
+const at = (x0, s) => [1e-3, 1e-4, 1e-5].map(h => x0 + s * h), inf = s => [1e4, 1e5, 1e6].map(x => s * x);
+const slot = a => typeof a === 'object' ? a.v : a;
+module.exports = { LM, n_, tends, at, inf, run, text, strip, fn, disp, near };

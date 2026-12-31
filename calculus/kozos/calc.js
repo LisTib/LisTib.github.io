@@ -29,7 +29,7 @@ const CA = (() => {
 
   /* Beolvasás: { f(x, c), s, hasV, hasC } vagy { err } vagy { empty } */
   function parse(str, v = 'x') {
-    const s = norm(str); let i = 0, depth = 0, hasV = false, hasC = false;
+    const s = norm(str); let i = 0, depth = 0, abs = 0, hasV = false, hasC = false;
     const fnAt = () => NAMES.find(n => s.startsWith(n, i)) || (s.startsWith('log', i) ? 'log' : '');
     const starts = () => s[i] !== undefined && (/[\d(√πe]/.test(s[i]) || s[i] === v || s[i] === 'c' || !!fnAt());
     const sum = () => {
@@ -39,7 +39,7 @@ const CA = (() => {
       depth--; return a;
     };
     const mul = (l, b) => (x, c) => l(x, c) * b(x, c);
-    const term = () => { let a = fac(); for (;;) { if (s[i] === '*') { i++; a = mul(a, fac()); } else if (s[i] === '/') { i++; const l = a, b = fac(); a = (x, c) => l(x, c) / b(x, c); } else if (starts()) a = mul(a, fac()); else return a; } };
+    const term = () => { let a = fac(); for (;;) { if (s[i] === '*') { i++; a = mul(a, fac()); } else if (s[i] === '/') { i++; const l = a, b = fac(); a = (x, c) => l(x, c) / b(x, c); } else if (starts() || (s[i] === '|' && !abs)) a = mul(a, fac()); else return a; } };
     const fac = () => {
       if (s[i] === '-') { i++; const a = fac(); return (x, c) => -a(x, c); }
       if (s[i] === '+') { i++; return fac(); }
@@ -57,7 +57,7 @@ const CA = (() => {
       const h = s[i];
       if (h === undefined) throw Error('A kifejezés vége hiányzik.');
       if (h === '(') { i++; const a = sum(); if (s[i] !== ')') throw Error('Hiányzik egy zárójel.'); i++; return a; }
-      if (h === '|') { i++; const a = sum(); if (s[i] !== '|') throw Error('Hiányzik az abszolútérték záró jele.'); i++; return (x, c) => Math.abs(a(x, c)); }
+      if (h === '|') { i++; abs++; const a = sum(); abs--; if (s[i] !== '|') throw Error('Hiányzik az abszolútérték záró jele.'); i++; return (x, c) => Math.abs(a(x, c)); }
       if (h === '√') { i++; const a = atom(); return (x, c) => Math.sqrt(a(x, c)); }
       const n = fnAt();
       if (n) {
@@ -187,15 +187,17 @@ const CA = (() => {
   } });
 
   /* ===== Grafikon =====
-     o: { X: [a, b], Y: [a, b], cur: [{ f, a, b, cls: 'alt' | 'dash', lab, at }], pts: [{ x, y, open, lab }], title } */
+     o: { X: [a, b], Y: [a, b], cur: [{ f, a, b, cls: 'alt' | 'dash', lab }], vl, hl: függőleges, vízszintes szaggatott egyenesek, free: a két tengely léptéke eltérhet, pts: [{ x, y, open, lab }], title } */
   function graph(o) {
-    const [x0, x1] = o.X, [y0, y1] = o.Y, W = 300, u = W / (x1 - x0), v = Math.min(u, 300 / (y1 - y0)), H = v * (y1 - y0), px = 20, py = 20;
+    const [x0, x1] = o.X, [y0, y1] = o.Y, W = 300, u = W / (x1 - x0), v = o.free ? 240 / (y1 - y0) : Math.min(u, 300 / (y1 - y0)), H = v * (y1 - y0), px = 20, py = 20;
     const X = x => (px + (x - x0) * u).toFixed(1), Y = y => (py + (y1 - y) * v).toFixed(1), st = n => [1, 2, 5, 10, 20, 50].find(q => n / q <= 9) || 100; let b = '';
     const sx = st(x1 - x0), sy = st(y1 - y0), ax = Math.max(x0, Math.min(x1, 0)), ay = Math.max(y0, Math.min(y1, 0));
     for (let q = Math.ceil(x0 / sx) * sx; q <= x1; q += sx) b += '<path class="soft" d="M' + X(q) + ' ' + Y(y0) + 'V' + Y(y1) + '"/>' + (q ? '<text class="lab" x="' + X(q) + '" y="' + (+Y(ay) + 13) + '" font-size="10" text-anchor="middle">' + LA_.num(q) + '</text>' : '');
     for (let q = Math.ceil(y0 / sy) * sy; q <= y1; q += sy) b += '<path class="soft" d="M' + X(x0) + ' ' + Y(q) + 'H' + X(x1) + '"/>' + (q ? '<text class="lab" x="' + (+X(ax) - 5) + '" y="' + (+Y(q) + 3.5) + '" font-size="10" text-anchor="end">' + LA_.num(q) + '</text>' : '');
     b += '<path d="M' + X(x0) + ' ' + Y(ay) + 'H' + (px + W + 8) + 'M' + X(ax) + ' ' + Y(y0) + 'V' + (py - 8) + '" stroke="currentColor" stroke-width="1.4" fill="none"/><path fill="currentColor" d="M' + (px + W + 14) + ' ' + Y(ay) + 'l-8 -4v8zM' + X(ax) + ' ' + (py - 14) + 'l-4 8h8z"/>' +
       '<text class="lab" x="' + (px + W + 11) + '" y="' + (+Y(ay) - 8) + '" font-size="14" font-style="italic" text-anchor="middle">x</text><text class="lab" x="' + (+X(ax) + 12) + '" y="' + (py - 4) + '" font-size="14" font-style="italic">y</text>';
+    (o.vl || []).forEach(q => { b += '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" d="M' + X(q) + ' ' + Y(y0) + 'V' + Y(y1) + '"/>'; });
+    (o.hl || []).forEach(q => { b += '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" d="M' + X(x0) + ' ' + Y(q) + 'H' + X(x1) + '"/>'; });
     const inY = y => y >= y0 - 1e-9 && y <= y1 + 1e-9; let lb = '';
     (o.cur || []).forEach(c => { const a = Math.max(x0, c.a ?? x0), z = Math.min(x1, c.b ?? x1), N = 300; let d = '', p = null, last = null;
       for (let i = 0; i <= N; i++) { const x = a + (z - a) * i / N, y = c.f(x); if (!Number.isFinite(y)) { p = null; continue; }
@@ -228,7 +230,17 @@ const CA = (() => {
     const S = (lbl, line, slots, hint, eq, note, o = {}) => ({ lbl, line, slots, hint, eq, note: note || '', keys: KEYS, wrap: true, ...o });
     const pn = a => { const v = typeof a === 'number' ? R(a) : a; return v.v < 0 ? '(' + rh(v) + ')' : rh(v); };
     const maker = TOPICS => (topic, level, prevKey) => { const t = TOPICS.find(q => q.id === topic); let q, g = 0; do { q = t.gen(level); q.key = q.ask + q.v + (q.fig || ''); } while (q.key === prevKey && ++g < 30); return q; };
-    return { M, D, nw, sup, sub: q => '<sub>' + q + '</sub>', x_, ph, pt, pv, pmul, addR, T, S, Q: { quick: true }, QO: { quick: true, quickOnly: true }, pn, maker, lr: (a, lab) => lim(a.v, rtx(a), lab), int: (a, lab) => lim(a, String(a), lab) };
+    const par = q => '(' + q + ')', pe = q => /[ −]/.test(q) ? par(q) : q, pro = (a, b) => /[ −]/.test(b) ? pe(a) + pe(b) : pe(b) + pe(a);
+    const CH = (lbl, opts, a, why, hint, eq, note, o = {}) => ({ lbl, choice: { opts: opts.map(([id, t]) => ({ id, t })), a, why }, hint, eq, note: note || '', ...o });
+    /* határérték-értékek: LA.R szám, ±Infinity, 'nincs' vagy { v, h, t } (például π-s érték) */
+    const vh = a => a === Infinity ? '+∞' : a === -Infinity ? '−∞' : a === 'nincs' ? '<span style="font-family:var(--f-body);font-size:.85em">nem létezik</span>' : a.h || rh(a);
+    const vs = (a, lab) => a === Infinity ? lim(a, '∞', lab) : a === -Infinity ? lim(a, '-∞', lab) : a === 'nincs' ? lim(a, 'nincs', lab) : lim(a.v, a.t || rtx(a), lab);
+    const same = (a, b) => (typeof a === 'object' ? a.v : a) === (typeof b === 'object' ? b.v : b), both = (a, b) => same(a, b) ? a : 'nincs';
+    const eqv = (l, a) => l + (a === 'nincs' ? ' ' : ' = ') + vh(a);
+    /* d + p·π/q alakú érték */
+    const piv = (d, p, q) => { if (!p) return R(d); const c = R(p, 1, q), n = Math.abs(c.n), k = (n === 1 ? '' : n) + 'π', h = c.d === 1 ? k : fr_(k, c.d), t = k + (c.d === 1 ? '' : '/' + c.d), g = c.n < 0; return { v: d + c.v * Math.PI, h: d ? num(d) + (g ? ' − ' : ' + ') + h : (g ? '−' : '') + h, t: d ? d + (g ? '-' : '+') + t : (g ? '-' : '') + t }; };
+    const fr_ = LA_.fr, KV = { keys: ['−', '/', '∞', '−∞', 'nincs'], tip: 'Végtelen: ∞ vagy −∞. Ha a határérték nem létezik, írd be: nincs.' }, KN = { keys: ['−', '/'] }, KF = { keys: ['^', '√', '(', ')', '/', '·', '−', '|'] };
+    return { par, pe, pro, CH, vh, vs, same, both, eqv, piv, KV, KN, KF, M, D, nw, sup, sub: q => '<sub>' + q + '</sub>', x_, ph, pt, pv, pmul, addR, T, S, Q: { quick: true }, QO: { quick: true, quickOnly: true }, pn, maker, lr: (a, lab) => lim(a.v, rtx(a), lab), int: (a, lab) => lim(a, String(a), lab) };
   })();
   return { kit, parse, func, prim, lim, SET, set, setH, setT, parseSet, domOf, graph, LIM, PW, KEYS, KEYS_C: [...KEYS, '|', '+C'], KEYS_LIM: ['∞', '−∞', 'nincs', '/', '√', '(', ')', 'e', 'π', 'ln('],
     KEYS_SET: ['(', ')', '[', ']', ',', '∪', '−∞', '∞', '−', '/', 'ℝ'] };
