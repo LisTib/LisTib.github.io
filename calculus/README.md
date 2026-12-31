@@ -15,6 +15,8 @@ A webfelgen.hu-n csak azok az osztályok látják, amelyeknek a tanár a **Téma
 | `derivalas/` | A derivált definíciója, deriválási szabályok, magasabb rendű deriváltak | `ca_derivalas` | K1F_2026_04 |
 | `erinto/` | Érintő, lineáris közelítés, L’Hospital-szabály | `ca_erinto` | K1F_2026_04 |
 | `fuggvenyvizsgalat/` | Monotonitás, szélsőértékek, konvexitás, inflexió | `ca_fuggvenyvizsgalat` | K1F_2026_05 |
+| `teljes/` | Paritás, ferde aszimptota, csúcspont, értékkészlet, teljes függvényvizsgálat | `ca_teljes` | K1F_2026_06 Függvényvizsgálat |
+| `alkalmazas/` | Szöveges szélsőérték-feladatok, fizikai alkalmazások | `ca_alkalmazas` | K1F_2026_06 Gyakorlati alkalmazások |
 
 A feladatok saját szövegezésűek, véletlen adatokkal.
 
@@ -35,3 +37,5 @@ A feladatok saját szövegezésűek, véletlen adatokkal.
     node derivalas/tests/verify.js
     node erinto/tests/verify.js
     node fuggvenyvizsgalat/tests/verify.js
+    node teljes/tests/verify.js
+    node alkalmazas/tests/verify.js
