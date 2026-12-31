@@ -17,6 +17,9 @@ A webfelgen.hu-n csak azok az osztályok látják, amelyeknek a tanár a **Téma
 | `fuggvenyvizsgalat/` | Monotonitás, szélsőértékek, konvexitás, inflexió | `ca_fuggvenyvizsgalat` | K1F_2026_05 |
 | `teljes/` | Paritás, ferde aszimptota, csúcspont, értékkészlet, teljes függvényvizsgálat | `ca_teljes` | K1F_2026_06 Függvényvizsgálat |
 | `alkalmazas/` | Szöveges szélsőérték-feladatok, fizikai alkalmazások | `ca_alkalmazas` | K1F_2026_06 Gyakorlati alkalmazások |
+| `integral/` | Primitív függvény, alapintegrálok, lineáris belső függvény, kezdeti feltétel | `ca_integral` | K1F_2026_07, 1–5. oldal |
+| `parcialis/` | Szereposztás, táblázatos módszer, logaritmus, ciklikus típus | `ca_parcialis` | K1F_2026_07, 5–11. oldal |
+| `helyettesites/` | u = g(x) és x = g(u) helyettesítés, módszerválasztás | `ca_helyettesites` | K1F_2026_08 |
 
 A feladatok saját szövegezésűek, véletlen adatokkal.
 
@@ -39,3 +42,6 @@ A feladatok saját szövegezésűek, véletlen adatokkal.
     node fuggvenyvizsgalat/tests/verify.js
     node teljes/tests/verify.js
     node alkalmazas/tests/verify.js
+    node integral/tests/verify.js
+    node parcialis/tests/verify.js
+    node helyettesites/tests/verify.js

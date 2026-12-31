@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parciális integrálás – Calculus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../linalg/kozos/la.css?v=8">
+<link rel="stylesheet" href="../kozos/calc.css?v=5">
+</head>
+<body>
+<script src="../../linalg/kozos/la.js?v=8"></script>
+<script src="../kozos/calc.js?v=4"></script>
+<script>
+/* ===== 12. altéma: parciális integrálás =====
+   Elméleti háttér: a K1F_2026_07 segédanyag 5–11. oldala.
+   A feladatok saját szövegezésűek, véletlen adatokkal. */
+// ENGINE START
+const { r, pick, shuffle, num, I, fr, fig, nz, R, rt, rh, rtx } = LA;
+const { sj, co, sfr, rtn, KD, par, CH, vh, vs, KN, M, D, nw, sup, x_, ph, pt, pv, T, S, Q, int, maker } = CA.kit;
+/* a beírható szöveg egyszerűbb alakja: (3/1)*x^1 → 3*x */
+const cl = t => typeof t !== 'string' ? t : t.replace(/(?<!\^)\((-?\d+)\/1\)\*/g, '$1*').replace(/(?<!\^)\((-?\d+\/\d+)\)\*/g, '$1*').replace(/x\^\((\d+)\)/g, 'x^$1').replace(/\*x\^0(?!\d)/g, '').replace(/x\^1(?![\d/])/g, 'x').replace(/\+\(-(\d+)\)/g, '-$1').replace(/\+\((\d+)\)/g, '+$1').replace(/(^|[+\-(])1\*(?=[a-z√³(])/g, '$1').replace(/(?<=[+\-(])1(?=x)/g, '').replace(/(?<![a-z√])\(u\)\^/g, 'u^');
+const func = (f, s, ...o) => CA.func(f, cl(s), ...o), prim = (f, s, ...o) => CA.prim(f, cl(s), ...o);
+const f_ = I('f'), e_ = I('e'), W = { w: 'xwide' }, KC = { keys: CA.KEYS_C, tip: 'A végén ne felejtsd el: + C.' }, K = { keys: KD }, C_ = ' + ' + I('C'), IN = e => '<span class="ig">∫</span>' + e + ' d' + x_, LX = 'ln |' + x_ + '|';
+/* q·e racionális együtthatóval, és q·(1/nevező) */
+const rc = (q, e) => (q.n < 0 ? '−' : '') + (q.d === 1 ? co(Math.abs(q.n), e) : fr(co(Math.abs(q.n), e), q.d)), rd = (q, d) => sfr(q.n, co(q.d, d)), ts = (q, e) => `(${q.n}/${q.d})*${e}`, pi_ = (h, t, H, U, o = {}) => ({ h, t, H, T: U, ...o });
+/* egy primitív függvényt váró utolsó lépés */
+const pr = (H, U, o = {}) => prim(U, U + '+C', 'primitív függvény', { ...W, ...o }), PQ = (lbl, f, H, U, hint, note, o = {}, dom) => S(lbl, IN(f) + ' = {0}', [pr(H, U, dom ? { dom } : {})], hint, IN(f) + ' = ' + H + C_, note, { ...KC, ...Q, ...o });
+const g_ = I('g'), Fx = f_ + '(' + x_ + ')', dG = g_ + '′(' + x_ + ')', KC_ = { keys: CA.KEYS_C.filter(k => k !== '+C').concat('arctg(') }, KCC = { keys: [...CA.KEYS_C, 'arctg('], tip: KC.tip }, INTQ = 'Határozd meg a határozatlan integrált!', X = n => n === 1 ? x_ : x_ + sup(n), dp = c => c.length < 2 ? [0] : c.slice(0, -1).map((k, i) => k * (c.length - 1 - i)), sc = (c, k) => c.map(z => z * k || 0), add = (a, b) => { const n = Math.max(a.length, b.length), p = q => Array(n - q.length).fill(0).concat(q); return p(a).map((z, i) => z + p(b)[i]); }, trim = c => { while (c.length > 1 && !c[0]) c = c.slice(1); return c; };
+/* (polinom/D)·függvény */
+function pf(P, D0, fh, ft) { P = trim(P); if (P.every(z => !z)) return null; let g = P.reduce((p, q) => LA.gcd(p, Math.abs(q)), Math.abs(D0)) || 1; if (D0 < 0) g = -g; P = P.map(z => z / g || 0); D0 = D0 / g; const s = P[0] < 0 ? -1 : 1, A = sc(P, s), nzr = A.filter(z => z).length, k = A.findIndex(z => z), n = A.length - 1 - k; if (nzr === 1) { const q = R(s * A[k], 1, D0), xt = n ? 'x^' + n : ''; return { h: rc(q, (n ? X(n) : '') + fh), t: `(${q.n}/${q.d})*${xt ? xt + '*' : ''}${ft}` }; } const c = A.reduce((p, q) => LA.gcd(p, Math.abs(q)), 0), Z = sc(A, 1 / c), q = R(s * c, 1, D0), e = par(ph(Z)) + fh; return { h: rc(q, e), t: `(${q.n}/${q.d})*(${pt(Z)})*${ft}` }; }
+const plus = a => { a = a.filter(Boolean); return { h: sj(a.map(z => z.h)), t: a.map(z => cl(z.t)).reduce((p, q) => !p ? q : q[0] === '-' ? p + q : p + '+' + q, '') }; };
+/* w = e^(kx), sin kx vagy cos kx és egymás utáni primitív függvényei */
+const ar = (n, k) => n + (k === 1 ? ' ' + x_ : par(ph([k, 0]))), at = (n, k) => `${n}(${pt([k, 0])})`, WF = { e: k => ({ h: e_ + sup(ph([k, 0])), t: `e^(${pt([k, 0])})` }), s: k => ({ h: ar('sin', k), t: at('sin', k) }), c: k => ({ h: ar('cos', k), t: at('cos', k) }) };
+const prims = (z, k) => { const E = WF[z](k), o = WF[z === 's' ? 'c' : 's'](k), T = (n, d, q) => ({ q: R(n, 1, d), e: q }); return z === 'e' ? [T(1, k, E), T(1, k * k, E), T(1, k ** 3, E)] : z === 's' ? [T(-1, k, o), T(-1, k * k, E), T(1, k ** 3, o)] : [T(1, k, o), T(-1, k * k, E), T(-1, k ** 3, o)]; }, hT = z => rc(z.q, z.e.h), tT = z => ts(z.q, z.e.t);
+/* ∫ P·w dx */
+function polyInt(P, z, k) { const P1 = dp(P), P2 = dp(P1), E = WF[z](k), o = WF[z === 's' ? 'c' : 's'](k); if (z === 'e') return pf(add(add(sc(P, k * k), sc(P1, -k)), P2), k ** 3, E.h, E.t); const A = add(sc(P, k * k), sc(P2, -1)); return plus(z === 's' ? [pf(sc(A, -1), k ** 3, o.h, o.t), pf(P1, k * k, E.h, E.t)] : [pf(A, k ** 3, o.h, o.t), pf(P1, k * k, E.h, E.t)]); }
+/* a jegyzet elrendezése: bal oszlopban integrálunk, jobb oldalon deriválunk */
+const tbl = (L_, R_, last) => fig('<table class="tbl"><tr><th>integráljuk</th><th></th><th>deriváljuk</th></tr>' + L_.map((l, i) => '<tr><td class="f">' + l + '</td><td class="f">' + (i ? (i % 2 ? '+ ↙' : '− ↙') : '') + '</td><td class="f">' + R_[i] + '</td></tr>').join('') + '</table>', last || 'A ferde nyíl az eggyel feljebb lévő jobb oldali taggal vett szorzatot jelöli, a megadott előjellel. Az utolsó sorból marad az új integrál.');
+const mul = (p, w) => { const n = P0(p); return n === null ? par(ph(p)) + w : (n[0] === 1 ? '' : n[0] === -1 ? '−' : num(n[0])) + X(n[1]) + '·' + w; }, P0 = p => { const k = p.map((z, i) => z ? i : -1).filter(i => i >= 0); return k.length === 1 && p.length - 1 - k[0] > 0 ? [p[k[0]], p.length - 1 - k[0]] : null; }, mt = (p, w) => `(${pt(p)})*${w}`;
+const roleS = (g, o, hint) => CH('Melyik tényező legyen ' + M(g_ + '(' + x_ + ')') + ', vagyis melyiket deriváljuk?', shuffle([['g', g], ['f', o]]).map(z => [z[0], M(z[1])]), 'g', () => hint, hint, g_ + '(' + x_ + ') = ' + g + ', &nbsp; ' + f_ + '′(' + x_ + ') = ' + o, 'szereposztás');
+const fgS = (F, Ft, G, Gt, dom, hint = '') => S('Írd fel ' + M(f_) + '-et és ' + M(g_ + '′') + '-t!', nw(Fx + ' = {0}') + ' &nbsp; ' + nw(dG + ' = {1}'), [func(Ft, Ft, 'f(x)', { dom, w: 'wide' }), func(Gt, Gt, 'g′(x)', { dom, w: 'wide' })], M(f_ + '′') + '-t integráld, ' + M(g_) + '-t deriváld.' + (hint ? ' ' + hint : ''), Fx + ' = ' + F + ', &nbsp; ' + dG + ' = ' + G, 'a táblázat második sora', KC_);
+const DE = [-.9, 1.1], DL = [.2, 5];
+
+/* ---------- Szereposztás ---------- */
+const xq = { h: null };
+const pw = (n, d = 1) => { const q = R(n, 1, d); return q.d === 1 ? (q.n === 1 ? { h: x_, t: 'x' } : { h: x_ + sup(String(q.n).replace('-', '−')), t: `x^(${q.n})` }) : { h: x_ + sup(q.n + '/' + q.d), t: `x^(${q.n}/${q.d})` }; };
+function genSz(L) {
+  let w, g, dg, F, h, t, dom, hint; if (L === 1 || (L === 3 && Math.random() < .4)) { const z = pick(['e', 's', 'c']), k = pick(L === 1 ? [1, 2, 3, -1] : [2, 3, 4, 5, -2, -3]), P = L === 1 ? [1, r(-5, 5)] : [1, r(-3, 3), r(-5, 5)]; if (z !== 'e' && k < 0) return genSz(L); const E = WF[z](k), f1 = prims(z, k)[0], d = dp(P); w = E.h; g = ph(P); dg = { h: ph(d), t: pt(d) }; F = { h: hT(f1), t: tT(f1) }; h = mul(P, E.h); t = mt(P, E.t); dom = DE; hint = 'A polinomot érdemes deriválni, mert úgy csökken a fokszáma.'; const m = pf(sc(d, f1.q.n), f1.q.d, f1.e.h, f1.e.t); xq.m = m; }
+  else if (L === 2 || Math.random() < .5) { const n = L === 2 ? r(1, 6) : pick([-3, -2, 2, 3]); const p = pw(n), P1 = pw(n + 1); w = p.h; g = 'ln ' + x_; dg = { h: fr(1, x_), t: '1/x' }; F = { h: rc(R(1, 1, n + 1), P1.h), t: ts(R(1, 1, n + 1), P1.t) }; h = p.h + '·ln ' + x_; t = p.t + '*ln(x)'; dom = DL; hint = 'A logaritmusnak a deriváltját ismerjük, ezért azt deriváljuk.'; xq.m = { h: rc(R(1, 1, n + 1), p.h), t: ts(R(1, 1, n + 1), p.t) }; }
+  else { w = x_; g = 'arctg ' + x_; dg = { h: fr(1, '1 + ' + X(2)), t: '1/(1+x^2)' }; F = { h: fr(X(2), 2), t: 'x^2/2' }; h = x_ + '·arctg ' + x_; t = 'x*arctg(x)'; dom = DL; hint = 'Az arkuszfüggvénynek a deriváltját ismerjük, ezért azt deriváljuk.'; xq.m = { h: fr(X(2), '2' + par('1 + ' + X(2))), t: 'x^2/(2(1+x^2))' }; }
+  const m = xq.m;
+  return T('sz' + L, ['', 'Szereposztás: polinom szorzója', 'Szereposztás: logaritmus', 'Szereposztás: vegyes'][L], 'Alkalmazd a parciális integrálást egyszer, úgy, hogy az új integrál egyszerűbb legyen!' + D(IN(h)), 'új integrál: ' + IN(m.h), [
+    roleS(g, w, hint), fgS(F.h, F.t, dg.h, dg.t, dom),
+    S('Melyik integrál marad?', IN(h) + ' = ' + M(f_ + g_) + ' − ∫({0}) d' + x_, [func(m.t, m.t, 'f·g′', { dom, ...W })], 'Az új integrandus ' + M(f_ + '·' + g_ + '′ = ' + par(F.h) + '·' + par(dg.h)) + ', egyszerűsítve. A mínuszjel már ott van az integrál előtt.', f_ + g_ + '′ = ' + m.h, 'ezt kell még integrálni', { ...KC_, ...Q })], { hint: hint, solFig: tbl([f_ + '′ = ' + w, f_ + ' = ' + F.h], [g_ + ' = ' + g, g_ + '′ = ' + dg.h]) });
+}
+
+/* ---------- Polinom × exponenciális / trigonometrikus ---------- */
+function genPo(L) {
+  const z = pick(['e', 'e', 's', 'c']), k = L === 1 ? pick(z === 'e' ? [1, -1] : [1]) : pick(z === 'e' ? [2, 3, -2, -3, -1] : [2, 3, 4]), P = L === 1 ? [nz(-4, 4), 0] : L === 2 ? [r(1, 4), nz(-6, 6)] : [pick([1, 1, 2, -1]), r(-5, 5), r(-6, 6)], E = WF[z](k), f = prims(z, k), I0 = polyInt(P, z, k), P1 = dp(P), P2 = dp(P1), under = z === 'e' && k < 0 && L < 3 && Math.random() < .5, h = under ? fr(ph(P), e_ + sup(ph([-k, 0]))) : mul(P, E.h), hint = 'A polinomot deriváljuk, mert úgy csökken a fokszáma.', pre = under ? [S('Írd át szorzattá!', h + ' = {0}', [func(mt(P, E.t), mt(P, E.t), 'szorzat alak', { dom: DE, ...W })], M(fr(1, e_ + sup(ph([-k, 0]))) + ' = ' + E.h) + '.', h + ' = ' + mul(P, E.h), 'negatív kitevő', KC_)] : [], last = (hnt, note) => PQ('Írd fel az integrált!', h, I0.h, I0.t, hnt, note, KCC, DE);
+  if (L < 3) { const m = pf(sc(P1, f[0].q.n), f[0].q.d, f[0].e.h, f[0].e.t), J = { h: rc(R(f[1].q.n * P1[0], 1, f[1].q.d), f[1].e.h), t: ts(R(f[1].q.n * P1[0], 1, f[1].q.d), f[1].e.t) }, fg = pf(sc(P, f[0].q.n), f[0].q.d, f[0].e.h, f[0].e.t);
+    return T('po' + L, ['', 'Elsőfokú tag és alapfüggvény szorzata', 'Elsőfokú polinom, lineáris belső függvény'][L], INTQ + D(IN(h)), I0.h + C_, [...pre, roleS(ph(P), E.h, hint), fgS(hT(f[0]), tT(f[0]), ph(P1), pt(P1), DE),
+      S('Integráld a megmaradó részt! Itt még nem kell a C.', IN(m.h) + ' → {0}', [func(J.t, J.t, 'a megmaradó integrál', { dom: DE, ...W })], 'Az új integrandus ' + M(f_ + '·' + g_ + '′') + '.' + (Math.abs(k) > 1 ? ' A belső együttható miatt megint ossz ' + M(num(k)) + '-' + { 2: 'vel', 3: 'mal', 4: 'gyel' }[Math.abs(k)] + '.' : ''), IN(f_ + g_ + '′') + ' → ' + J.h, 'az új, egyszerűbb integrál', KC_),
+      last('A képlet: ' + M(f_ + g_ + ' − ' + IN(f_ + g_ + '′')) + ', ahol ' + M(f_ + g_ + ' = ' + fg.h) + '.', f_ + g_ + ' − ' + IN(f_ + g_ + '′'))], { hint, solFig: tbl([f_ + '′ = ' + E.h, f_ + ' = ' + hT(f[0])], [g_ + ' = ' + ph(P), g_ + '′ = ' + ph(P1)]) }); }
+  const pr3 = [pf(sc(P, f[0].q.n), f[0].q.d, f[0].e.h, f[0].e.t), pf(sc(P1, -f[1].q.n), f[1].q.d, f[1].e.h, f[1].e.t), pf(sc(P2, f[2].q.n), f[2].q.d, f[2].e.h, f[2].e.t)];
+  return T('po3', 'Másodfokú polinom, táblázatos módszer', INTQ + D(IN(h)), I0.h + C_, [roleS(ph(P), E.h, hint),
+    S('Deriváld a polinomot kétszer!', nw(g_ + '′ = {0}') + ' &nbsp; ' + nw(g_ + '″ = {1}'), [func(pt(P1), pt(P1), 'g′', { w: 'wide' }), vs(P2[0], 'g″')], 'A harmadik derivált már 0, ott megáll a táblázat.', g_ + '′ = ' + ph(P1) + ', &nbsp; ' + g_ + '″ = ' + num(P2[0]) + ', &nbsp; ' + g_ + '‴ = 0', 'jobb oldali oszlop', KC_),
+    S('Integráld a másik tényezőt háromszor egymás után!', ['1.', '2.', '3.'].map((q, i) => nw(q + ' {' + i + '}')).join(' &nbsp; '), f.map((q, i) => func(tT(q), tT(q), (i + 1) + '. integrál', { dom: DE, w: 'wide' })), 'Minden lépésben ossz a belső együtthatóval: ' + M(num(k)) + '.', f.map((q, i) => nw((i + 1) + '. ' + hT(q))).join(', &nbsp; '), 'bal oldali oszlop', KC_),
+    S('Képezd a ferde szorzatokat az előjelükkel!', nw('1. (+): {0}') + ' &nbsp; ' + nw('2. (−): {1}') + ' &nbsp; ' + nw('3. (+): {2}'), pr3.map((q, i) => func(q.t, q.t, (i + 1) + '. szorzat', { dom: DE, w: 'wide' })), 'Az első szorzat ' + M(par(ph(P)) + '·' + par(hT(f[0]))) + ', a másodiknál az előjel is megfordul.', pr3.map((q, i) => nw((i + 1) + '. ' + q.h)).join(',<br>'), 'váltakozó előjel', KC_),
+    last('Add össze a három szorzatot, és emeld ki, amit lehet.', 'a három szorzat összege')], { hint, solFig: tbl([E.h, ...f.map(hT)], [ph(P), ph(P1), num(P2[0]), '0'], 'A ferde nyíl az eggyel feljebb lévő jobb oldali taggal vett szorzatot jelöli, a megadott előjellel. Az utolsó sorban 0 áll, ezért nem marad integrál.') });
+}
+
+/* ---------- Logaritmus, arkuszfüggvény ---------- */
+const xh = q => q.d === 1 ? (q.n < 0 ? null : X(q.n)) : x_ + sup(String(q.n).replace('-', '−') + '/' + q.d), xt = q => `x^(${q.n}/${q.d})`.replace('/1)', ')');
+/* q·x^p·fn, negatív egész p esetén törtként */
+const xe = (q, p, fh = '', ft = '') => ({ h: p.n === 0 ? (fh ? rc(q, fh) : rh(q)) : p.d === 1 && p.n < 0 ? (q.n < 0 ? '−' : '') + fr((Math.abs(q.n) === 1 && fh ? '' : Math.abs(q.n)) + fh, co(q.d, X(-p.n))) : rc(q, xh(p) + fh), t: `(${q.n}/${q.d})*${xt(p)}${ft ? '*' + ft : ''}` });
+function genLo(L) {
+  const LN = 'ln ' + x_;
+  if (L === 3) { const z = pick(['l0', 'l1', 'l2', 'at']); if (z === 'at') { const k = pick([1, 2, 3, 4, 6]), q = R(k, 1, 2), H = plus([{ h: q.d === 1 ? co(q.n, par(X(2) + ' + 1')) + 'arctg ' + x_ : fr(co(q.n, par(X(2) + ' + 1')) + 'arctg ' + x_, 2), t: `(${q.n}/${q.d})*(x^2+1)*arctg(x)` }, { h: rc(R(-k, 1, 2), x_), t: `(${R(-k, 1, 2).n}/${q.d})*x` }]), h = co(k, x_) + '·arctg ' + x_;
+      return T('loa', 'Polinom és arkusztangens szorzata', INTQ + D(IN(h)), H.h + C_, [roleS('arctg ' + x_, co(k, x_), 'Az arkuszfüggvénynek a deriváltját ismerjük, ezért azt deriváljuk.'), fgS(rc(q, X(2)), ts(q, 'x^2'), fr(1, '1 + ' + X(2)), '1/(1+x^2)', DL),
+        S('Integráld a megmaradó részt! Itt még nem kell a C.', IN(q.d === 1 ? fr(co(q.n, X(2)), '1 + ' + X(2)) : fr(co(q.n, X(2)), '2' + par('1 + ' + X(2)))) + ' → {0}', [func(`(${q.n}/${q.d})*(x-arctg(x))`, q.n === 1 && q.d === 1 ? 'x-arctg(x)' : `(${q.n}/${q.d})*(x-arctg(x))`, 'a megmaradó integrál', W)], M(fr(X(2), '1 + ' + X(2)) + ' = 1 − ' + fr(1, '1 + ' + X(2))) + ', ezt már tagonként lehet integrálni.', IN(f_ + g_ + '′') + ' → ' + (q.d === 1 ? (q.n === 1 ? x_ + ' − arctg ' + x_ : co(q.n, par(x_ + ' − arctg ' + x_))) : fr(co(q.n, par(x_ + ' − arctg ' + x_)), 2)), 'számláló kiegészítése', KC_), PQ('Írd fel az integrált!', h, H.h, H.t, M(f_ + g_ + ' = ' + rc(q, X(2)) + '·arctg ' + x_) + ', ebből vond ki a megmaradó részt.', f_ + g_ + ' − ' + IN(f_ + g_ + '′'), KCC)], { hint: 'Az arkusztangenst deriváld.' }); }
+    const n = +z[1], c = pick([1, 1, 2, 3]), q = n + 1, L2 = 'ln' + sup(2) + x_, p = R(q), a = xe(R(c, 1, q), p, L2, 'ln(x)^2'), b = xe(R(-2 * c, 1, q * q), p, LN, 'ln(x)'), d = xe(R(2 * c, 1, q ** 3), p), H = plus([a, b, d]), h = (n ? co(c, X(n)) + '·' : c === 1 ? '' : c) + L2, m = xe(R(2 * c, 1, q), R(n), LN, 'ln(x)'), J = plus([{ h: b.h[0] === '−' ? b.h.slice(1) : b.h, t: cl(b.t).slice(1) }, xe(R(-2 * c, 1, q ** 3), p)]);
+    return T('lo3', 'Logaritmus négyzete', INTQ + D(IN(h)), H.h + C_, [roleS(L2, n ? co(c, X(n)) : num(c), 'A logaritmust deriváljuk, mert a primitív függvényét még nem ismerjük.'), fgS(xe(R(c, 1, q), p).h, xe(R(c, 1, q), p).t, fr('2' + LN, x_), '2ln(x)/x', DL, 'Itt láncszabály kell.'),
+      S('Számítsd ki a megmaradó integrált! Itt még nem kell a C.', IN(m.h) + ' → {0}', [func(J.t, J.t, 'a megmaradó integrál', { dom: DL, ...W })], 'Megint parciálisan: ' + M(g_ + ' = ' + LN) + ', és a hatványt integráld.', IN(f_ + g_ + '′') + ' → ' + J.h, 'még egy parciális integrálás', KC_), PQ('Írd fel az integrált!', h, H.h, H.t, M(f_ + g_ + ' = ' + a.h) + ', ebből vond ki a megmaradó részt.', f_ + g_ + ' − ' + IN(f_ + g_ + '′'), KCC, DL)], { hint: 'Kétszer kell parciálisan integrálni, mindkétszer a logaritmust deriváld.' }); }
+  const c = pick(L === 1 ? [1, 1, 2, 3, 4, -1] : [1, 1, 2, 3, 5]), p = L === 1 ? R(r(0, 4)) : pick([R(1, 1, 2), R(1, 1, 3), R(-1, 1, 2), R(-2), R(-3), R(-4), R(2, 1, 3)]), q = CA.kit.addR(p, R(1)), A = R(c * q.d, 1, q.n), b = R(-c * q.d * q.d, 1, q.n * q.n), a_ = xe(A, q, LN, 'ln(x)'), b_ = xe(b, q), H = plus([a_, b_]), base = { '1/2': co(c, rt(x_)), '1/3': co(c, rtn(3, x_)), '-1/2': fr(c, rt(x_)), '2/3': co(c, rtn(3, X(2))) }[p.n + '/' + p.d], neg = p.n < 0, h = neg ? fr((c === 1 ? '' : c) + LN, p.d === 2 ? rt(x_) : X(-p.n)) : p.n === 0 ? co(c, LN) : (base || co(c, X(p.n))) + '·' + LN, fp = p.n === 0 ? num(c) : base || (neg ? fr(c, X(-p.n)) : co(c, X(p.n))), m = xe(A, p), J = xe(R(-b.n, 1, b.d), q);
+  return T('lo' + L, ['', 'Hatvány és logaritmus szorzata', 'Gyök vagy reciprok és logaritmus szorzata'][L], INTQ + D(IN(h)), H.h + C_, [roleS(LN, fp, 'A logaritmust deriváljuk, mert a primitív függvényét még nem ismerjük.' + (p.n === 0 ? ' Az állandó is lehet tényező.' : '')), fgS(xe(A, q).h, xe(A, q).t, fr(1, x_), '1/x', DL, L === 2 ? 'A hatvány kitevője ' + M(rtx(p).replace('-', '−')) + '.' : ''),
+    S('Integráld a megmaradó részt! Itt még nem kell a C.', IN(m.h) + ' → {0}', [func(J.t, J.t, 'a megmaradó integrál', { dom: DL, ...W })], 'Az új integrandus ' + M(f_ + '·' + g_ + '′') + ', egyszerűsítés után sima hatványfüggvény.', IN(f_ + g_ + '′') + ' → ' + J.h, 'hatványfüggvény integrálja', KC_), PQ('Írd fel az integrált!', h, H.h, H.t, 'A képlet: ' + M(f_ + g_ + ' − ' + IN(f_ + g_ + '′')) + ', ahol ' + M(f_ + g_ + ' = ' + a_.h) + '.', f_ + g_ + ' − ' + IN(f_ + g_ + '′'), KCC, DL)], { hint: 'A logaritmust deriváld, a másik tényezőt integráld.', solFig: tbl([f_ + '′ = ' + fp, f_ + ' = ' + xe(A, q).h], [g_ + ' = ' + LN, g_ + '′ = ' + fr(1, x_)]) });
+}
+
+/* ---------- Ciklikus típus ---------- */
+function genCi(L) {
+  let a, b; if (L === 1) { a = pick([1, 1, -1]); b = 1; } else do { a = pick(L === 2 ? [1, 2, 3, -1, -2] : [2, 3, 4, 5, -2, -3]); b = L === 2 ? pick([1, 1, 2, 3]) : r(2, 5); } while (LA.gcd(Math.abs(a), b) !== 1 || (a === 1 && b === 1) || (L === 2 && a !== 1 && b !== 1));
+  const s = Math.random() < .5, E = WF.e(a), G = WF[s ? 's' : 'c'](b), O = WF[s ? 'c' : 's'](b), N = a * a + b * b, B = s ? -b : b, h = E.h + '·' + G.h, brk = (() => { const q = [[a, G], [B, O]], neg = a < 0; return { h: (neg ? '−' : '') + E.h + par(sj(q.map(z => co(neg ? -z[0] : z[0], z[1].h)))), t: `${E.t}*(${a}*${G.t}+(${B})*${O.t})` }; })(), ov = (n, t) => ({ h: n === 1 ? t.h : t.h[0] === '−' ? '−' + fr(t.h.slice(1), n) : fr(t.h, n), t: n === 1 ? t.t : t.t + '/' + n }), Kn = ov(a * a, brk), H = ov(N, brk), J = I('I'), m = R(b * b, 1, a * a), tot = R(N, 1, a * a), g1 = { h: rc(R(-B), O.h), t: `(${-B}/1)*${O.t}` };
+  return T('ci' + L, ['', 'Ciklikus integrál', 'Ciklikus integrál belső együtthatóval', 'Ciklikus integrál két együtthatóval'][L], INTQ + D(IN(h)), H.h + C_, [
+    fgS(rc(R(1, 1, a), E.h), ts(R(1, 1, a), E.t), g1.h, g1.t, DE, 'Legyen ' + M(f_ + '′ = ' + E.h) + ' és ' + M(g_ + ' = ' + G.h) + '.'),
+    S('Integrálj parciálisan még egyszer, ugyanazzal a szereposztással! Ekkor ' + M(J + ' = ' + IN(h)) + ' visszatér.', nw(J + ' = {0} − {1}·' + J), [func(Kn.t, Kn.t, 'a kiintegrált rész', { dom: DE, ...W }), vs(m.d === 1 ? m.n : m, 'I együtthatója')], 'Az első lépés után: ' + M(J + ' = ' + rc(R(1, 1, a), E.h + '·' + G.h) + ' − ' + IN(rc(R(-B, 1, a), E.h + '·' + O.h))) + '. A második lépésben is az exponenciálist integráld.', J + ' = ' + Kn.h + ' − ' + co(1, m.d === 1 && m.n === 1 ? '' : rh(m)) + J, 'két parciális integrálás után', KC_),
+    S('Rendezd az egyenletet! Mennyi lesz ' + M(J) + ' együtthatója a bal oldalon?', nw('{0}·' + J) + ' = ' + Kn.h, [vs(tot.d === 1 ? tot.n : tot, 'együttható')], 'Add hozzá mindkét oldalhoz: ' + M((m.d === 1 && m.n === 1 ? '' : rh(m)) + J) + '.', rh(tot) + J + ' = ' + Kn.h, 'átrendezés', KN),
+    PQ('Írd fel az integrált!', h, H.h, H.t, 'Szorozd meg mindkét oldalt az együttható reciprokával: ' + M(rh(R(tot.d, 1, tot.n))) + '.', 'osztás ' + J + ' együtthatójával', KCC, DE)], { hint: 'Kétszer integrálj parciálisan, azonos szereposztással. Visszakapod az eredeti integrált, és egyenletként rendezed.', solFig: tbl([E.h, rc(R(1, 1, a), E.h), rc(R(1, 1, a * a), E.h)], [G.h, g1.h, rc(R(-b * b), G.h)], 'Az utolsó sorból ' + M('+' + IN(rc(R(-b * b, 1, a * a), E.h + '·' + G.h))) + ' marad, ez az eredeti integrál számszorosa.') });
+}
+
+const TOPICS = [
+  { id: 'sz', name: 'Szereposztás', ex: IN(f_ + '′' + g_) + ' = ' + f_ + g_ + ' − ' + IN(f_ + g_ + '′'), gen: genSz },
+  { id: 'po', name: 'Polinom × exp / trig', ex: IN(x_ + e_ + sup(x_)), gen: genPo },
+  { id: 'lo', name: 'Logaritmus, arkusz', ex: IN(x_ + ' ln ' + x_), gen: genLo },
+  { id: 'ci', name: 'Ciklikus típus', ex: IN(e_ + sup(x_) + ' sin ' + x_), gen: genCi },
+];
+const makeTask = maker(TOPICS);
+// ENGINE END
+
+const J = 'K1F_2026_07, ', RU = (title, big, text, ref) => ({ title, big, text, ref: J + ref }), PA = IN(f_ + '′' + g_) + ' = ' + f_ + g_ + ' − ' + IN(f_ + g_ + '′'), T1 = 'Polinom és exponenciális vagy trigonometrikus függvény szorzatánál a polinomot deriváljuk.', T2 = 'Ha logaritmus vagy arkuszfüggvény szerepel a szorzatban, mindig azt deriváljuk, a másik tényezőt integráljuk.', T3 = 'A második parciális integrálásnál kötelező megtartani a szereposztást, különben 0 = 0 adódik. A visszatérő integrált egyenletként rendezzük.';
+const RULES = {
+  sz1: RU('Parciális integrálás', PA, T1, '5–7. oldal, tétel és 4. a) feladat'), sz2: RU('Parciális integrálás', PA, T2, '8. oldal, 4. d)–f) feladat'), sz3: RU('Parciális integrálás', PA, T1 + ' ' + T2, '7–8. oldal, módszertani tanulságok'),
+  po1: RU('Polinom × exponenciális / trigonometrikus', PA, T1, '6–7. oldal, 4. a) feladat'), po2: RU('Polinom × exponenciális / trigonometrikus', PA, T1 + ' A belső együtthatóval minden integrálásnál osztani kell.', '7. oldal, 4. b) feladat'), po3: RU('Táblázatos (Thomas-) módszer', '+ , − , + , … előjelek a ferde szorzatoknál', 'A polinomot addig deriváljuk, amíg 0-t kapunk, a másik tényezőt közben folyamatosan integráljuk.', '7. oldal, 4. c) feladat, és 10. oldal'),
+  lo1: RU('Hatvány × logaritmus', PA, T2, '8. oldal, 4. d) és e) feladat'), lo2: RU('Hatvány × logaritmus', PA, T2 + ' A gyököt és a reciprokot hatványként integráljuk.', '8. oldal, 4. f) feladat'), lo3: RU('Hatvány × logaritmus', PA, T2 + ' A négyzet miatt kétszer kell parciálisan integrálni.', '8. oldal, módszertani tanulság'), loa: RU('Hatvány × arkuszfüggvény', PA, T2, '8. oldal, módszertani tanulság'),
+  ci1: RU('Ciklikus integrál', 'két parciális integrálás → egyenlet', T3, '8–9. oldal, 4. g) feladat'), ci2: RU('Ciklikus integrál', 'két parciális integrálás → egyenlet', T3, '9–10. oldal, 4. h) feladat'), ci3: RU('Ciklikus integrál', 'két parciális integrálás → egyenlet', T3, '9–11. oldal, 4. h) feladat és 2. példa'),
+};
+LA.page({
+  area: 'Calculus', key: 'calculus.parcialis.v1', title: 'Parciális integrálás', sub: 'Szereposztás, táblázat, visszatérő integrálok.',
+  types: TOPICS, make: makeTask, rules: RULES,
+  extra: { title: 'Melyik tényezőt deriváljam?', html: '<ul><li><b>Polinom × exponenciális vagy trigonometrikus:</b> a polinomot.</li><li><b>Polinom vagy hatvány × logaritmus vagy arkuszfüggvény:</b> a logaritmust, illetve az arkuszfüggvényt.</li><li><b>Exponenciális × trigonometrikus:</b> bármelyiket, de másodszorra is ugyanúgy.</li></ul>' },
+});
+</script>
+<!-- webfelgen.hu: pontok, szint, napi láng (bejelentkezett tanulóknak) -->
+<script src="https://webfelgen.hu/static/gamify.js"></script>
+<script>if (window.Gamify) Gamify.init({ topic: 'ca_parcialis' });</script>
+</body></html>

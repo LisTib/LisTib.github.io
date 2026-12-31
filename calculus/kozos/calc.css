@@ -9,3 +9,7 @@
 .rt:has(.fr) > span { display: inline-block; border-left: 1.5px solid currentColor; padding: .12em .12em 0 .2em; margin-left: -.06em; }
 /* n-edik gyök kitevője */
 sup.ix { font-size: .6em; margin-right: -.45em; vertical-align: .75em; line-height: 0; }
+/* integráljel */
+.ig { font-size: 1.55em; line-height: 0; vertical-align: -.12em; margin-right: .12em; font-weight: 400; }
+/* hosszú sorok törhetnek, így a megjegyzés oszlopa a lapon marad */
+@media (min-width: 561px) { .rows { grid-template-columns: fit-content(82%) minmax(0, 1fr); width: 100%; } .rows .eq { white-space: normal; line-height: 1.7; } .rows .nt { white-space: normal; } }
